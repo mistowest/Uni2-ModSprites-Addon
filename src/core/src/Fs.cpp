@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <new>
 #include <system_error>
 
 namespace uni2 {
@@ -27,7 +28,14 @@ std::string systemMessage(const std::error_code& ec)
 bool readFile(const std::string& path, std::vector<uint8_t>& out, std::string* error)
 {
 	out.clear();
-	std::ifstream file(toPath(path), std::ios::binary | std::ios::ate);
+	const std::filesystem::path target = toPath(path);
+	std::error_code typeError;
+	if (std::filesystem::is_directory(target, typeError))
+	{
+		setError(error, "cannot read '" + path + "': path is a directory");
+		return false;
+	}
+	std::ifstream file(target, std::ios::binary | std::ios::ate);
 	if (!file)
 	{
 		setError(error, "cannot open '" + path + "' for reading");
@@ -41,7 +49,21 @@ bool readFile(const std::string& path, std::vector<uint8_t>& out, std::string* e
 		return false;
 	}
 
-	out.resize(static_cast<size_t>(size));
+	if (static_cast<uint64_t>(size) > static_cast<uint64_t>(out.max_size()))
+	{
+		setError(error, "cannot read '" + path + "': file is too large");
+		return false;
+	}
+	try
+	{
+		out.resize(static_cast<size_t>(size));
+	}
+	catch (const std::bad_alloc&)
+	{
+		out.clear();
+		setError(error, "cannot read '" + path + "': not enough memory for " + std::to_string(size) + " bytes");
+		return false;
+	}
 	if (size > 0)
 	{
 		file.seekg(0, std::ios::beg);
