@@ -22,6 +22,22 @@ UNI2_UI_LANG=es ./build/uni2-sprite-editor
 
 CLI, schemas MCP e nomes de campos JSON são sempre em inglês (contrato de máquina). A documentação localizada do usuário está em [pt-BR](README.md) e [es](../es/README.md) ao visualizar o conjunto completo de documentos.
 
+## Modo escuro (GTK 3)
+
+O editor GTK 3 usa o tema Adwaita embutido e suporta uma variante clara e uma escura:
+
+- **Exibir → Modo escuro** alterna toda a interface entre claro e escuro em tempo de execução.
+- O AppImage Linux usa **escuro** por padrão, a menos que a área de trabalho informe explicitamente a preferência `prefer-light` de esquema de cores (o hook GTK do linuxdeploy normalmente recorre ao claro quando nenhuma preferência é informada).
+- Defina `UNI2_UI_THEME=dark` ou `UNI2_UI_THEME=light` para forçar o tema inicial (sobrepõe a preferência da área de trabalho e funciona tanto em builds locais quanto no AppImage). Sem isso, um build local mantém o tema GTK do sistema e o item de menu reflete o brilho dele; ao ativar a opção, o editor passa a usar Adwaita.
+- O frontend Win32 usa controles nativos e não tem alternância de tema claro/escuro.
+
+```bash
+UNI2_UI_THEME=light ./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage
+UNI2_UI_THEME=dark ./build/uni2-sprite-editor
+```
+
+A lista *Background* na barra de ferramentas é separada: ela só muda o fundo da tela do sprite para inspeção.
+
 ## Início rápido
 
 1. **Novo projeto** (`Ctrl+N` no Win32 / botão *New* da barra de ferramentas): escolha uma pasta de projeto, nome do projeto, o `chrNNN.cg` obrigatório e, opcionalmente, `chrNNN.pal` (original), `chrNNN.pat`, `chrNNN.ha6` e um `.pal` personalizado. Deixe *Extract all sprites immediately* marcado (padrão).

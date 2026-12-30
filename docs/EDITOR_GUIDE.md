@@ -24,6 +24,25 @@ UNI2_UI_LANG=es ./build/uni2-sprite-editor
 CLI, MCP schemas and JSON field names are always English (machine contract). Localized user documentation is
 in [pt-BR/](pt-BR/README.md) and [es/](es/README.md) when viewing the full docs set.
 
+## Dark mode (GTK 3)
+
+The GTK 3 editor uses the bundled Adwaita theme and supports a light and a dark variant:
+
+- **View → Dark mode** switches the whole UI between light and dark at runtime.
+- The Linux AppImage defaults to **dark** unless the desktop explicitly reports a `prefer-light` color-scheme
+  preference (the linuxdeploy GTK hook normally falls back to light when no preference is reported).
+- Set `UNI2_UI_THEME=dark` or `UNI2_UI_THEME=light` to force the initial theme (it overrides the desktop
+  preference and works for source builds and the AppImage alike). Without it, a source build keeps the host GTK
+  theme and the menu item reflects its brightness; enabling the option switches to Adwaita.
+- The Win32 frontend uses native controls and has no light/dark theme switch.
+
+```bash
+UNI2_UI_THEME=light ./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage
+UNI2_UI_THEME=dark ./build/uni2-sprite-editor
+```
+
+The *Background* combo in the toolbar is separate: it only changes the sprite canvas backdrop for inspection.
+
 ## Quick start
 
 1. **New project** (`Ctrl+N` on Win32 / toolbar *New*): choose a project folder, project name, the required

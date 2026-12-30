@@ -44,8 +44,9 @@ No game files, extracted sprites or proprietary binaries are included in this re
   `.pal`, used-index chart, sprite overview, per-index 1-bit masks, index-count CSV, `layout.json`,
   `manifest.json` and a localized README. See [docs/DIAGNOSTICS_EXPORT.md](docs/DIAGNOSTICS_EXPORT.md).
 - **Desktop editor**: GTK 3 on Linux, Win32/GDI on Windows; English by default with `UNI2_UI_LANG=en|pt-BR|es`
-  (or locale fallback). Create/open project, sprite list with thumbnails, zoom, backgrounds, compare, indexed
-  palette panel, pixel tools, external editor, validate, build/install package.
+  (or locale fallback) and GTK `View -> Dark mode` / `UNI2_UI_THEME=dark|light`. Create/open project, sprite list
+  with thumbnails, zoom, backgrounds, compare, indexed palette panel, pixel tools, external editor, validate,
+  build/install package.
 - **CLI**: `uni2-sprite` (project, sprite, palette, package, game, bundle, diagnostics, Lua commands) and
   `uni2-sprite-audit`.
 - **MCP servers**: `uni2-mcp` plus eleven domain binaries (`uni2-mcp-{projects,formats,sprites,animations,palettes,
@@ -77,7 +78,9 @@ GitHub Actions (`.github/workflows/release.yml`) builds and attaches on tags `v*
 
 - **Windows `.exe` bundle** (`Uni2-ModSprites-Addon-<version>-windows-x64.zip`): editor, CLI, audit tool, MCP
   servers and documentation.
-- **Linux AppImage** (`Uni2-ModSprites-Addon-<version>-x86_64.AppImage`): GTK 3 editor, CLI, audit tool and MCP.
+- **Linux AppImage** (`Uni2-ModSprites-Addon-<version>-x86_64.AppImage`): GTK 3 editor (dark by default when the
+  desktop reports no color-scheme preference, with `View -> Dark mode`), plus CLI, audit tool and MCP servers. The
+  dispatcher runs them without extracting: `cli`, `audit`, `mcp`, any `uni2-*` tool, or no argument for the editor.
 - **Mod** (`Uni2-ModSprites-Addon-<version>-mod.zip`): hybrid UNI2-IM add-on
   (`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`) plus assembled Type B
   packages; add your own packages through `inbox/` or build locally with `tools/build_mod.ps1`.
@@ -118,6 +121,12 @@ ctest --test-dir build --output-on-failure
 
 # MCP (newline-delimited JSON-RPC over stdio; see docs/MCP_INSTALLATION.md)
 ./build/uni2-mcp --list-tools
+
+# Release AppImage dispatcher (default opens the editor; no extraction needed)
+./Uni2-ModSprites-Addon-<version>-x86_64.AppImage --help
+./Uni2-ModSprites-Addon-<version>-x86_64.AppImage cli --help
+./Uni2-ModSprites-Addon-<version>-x86_64.AppImage mcp --list-tools
+./Uni2-ModSprites-Addon-<version>-x86_64.AppImage --appimage-extract  # docs/skills under squashfs-root/usr/share/doc/
 ```
 
 Windows (MSVC) build, MinGW cross-build and the Mod build are documented in [docs/BUILDING.md](docs/BUILDING.md)

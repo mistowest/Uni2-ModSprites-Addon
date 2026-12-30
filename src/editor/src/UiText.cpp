@@ -286,6 +286,9 @@ const Entry kEntries[] = {
 	{"No visible sprite to select.", "Nenhum sprite visível para selecionar.", "Ningún sprite visible para seleccionar."},
 	{"Zoom +", "Zoom +", "Zoom +"},
 	{"Zoom -", "Zoom -", "Zoom -"},
+	{"Dark mode", "Modo escuro", "Modo oscuro"},
+	{"Dark mode enabled.", "Modo escuro ativado.", "Modo oscuro activado."},
+	{"Dark mode disabled.", "Modo escuro desativado.", "Modo oscuro desactivado."},
 };
 
 std::string normalizeLang(const char* value)

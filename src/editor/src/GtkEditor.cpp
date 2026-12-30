@@ -52,6 +52,36 @@ const char* colorName(BackgroundStyle style)
 	return ui("Checker");
 }
 
+std::string lowercaseAscii(std::string value)
+{
+	for (char& ch : value)
+		if (ch >= 'A' && ch <= 'Z')
+			ch = static_cast<char>(ch - 'A' + 'a');
+	return value;
+}
+
+bool isAdwaitaTheme(const char* value)
+{
+	if (value == nullptr)
+		return false;
+	return std::strcmp(value, "Adwaita") == 0 || std::strncmp(value, "Adwaita:", 8) == 0;
+}
+
+bool currentThemeIsDark()
+{
+	GtkWidget* const probe = gtk_label_new("");
+	GtkStyleContext* const context = gtk_widget_get_style_context(probe);
+	GdkRGBA background = { 0.0, 0.0, 0.0, 1.0 };
+	const gboolean hasColor = gtk_style_context_lookup_color(context, "theme_bg_color", &background);
+	g_object_ref_sink(probe);
+	g_object_unref(probe);
+	if (!hasColor)
+		return false;
+	const double luminance =
+		0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue;
+	return luminance < 0.5;
+}
+
 GdkPixbuf* pixbufFromRgba(const RgbaImage& image)
 {
 	if (image.empty())
@@ -86,9 +116,12 @@ struct GtkEditor
 	GtkWidget* brushLabel = nullptr;
 	GtkWidget* compareCheck = nullptr;
 	GtkWidget* backgroundCombo = nullptr;
+	GtkWidget* darkModeItem = nullptr;
 	GtkWidget* externalHint = nullptr;
 
 	bool syncing = false;
+	bool syncingTheme = false;
+	bool darkMode = false;
 	bool compare = false;
 	bool dragging = false;
 	int dragX = 0;
@@ -101,6 +134,26 @@ struct GtkEditor
 	{
 		if (statusLabel != nullptr)
 			gtk_label_set_text(GTK_LABEL(statusLabel), text.c_str());
+	}
+
+	void setDarkMode(bool dark)
+	{
+		GtkSettings* const settings = gtk_settings_get_default();
+		if (settings != nullptr)
+		{
+			// Adwaita ships both variants inside GTK, so switching at runtime
+			// works for source builds and the AppImage alike.
+			g_object_set(settings, "gtk-theme-name", "Adwaita", nullptr);
+			g_object_set(settings, "gtk-application-prefer-dark-theme", dark ? TRUE : FALSE, nullptr);
+		}
+		darkMode = dark;
+		if (darkModeItem != nullptr && !syncingTheme)
+		{
+			syncingTheme = true;
+			gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(darkModeItem), dark ? TRUE : FALSE);
+			syncingTheme = false;
+		}
+		setStatus(dark ? ui("Dark mode enabled.") : ui("Dark mode disabled."));
 	}
 
 	void showError(const std::string& title, const std::string& message)
@@ -1316,6 +1369,16 @@ struct GtkEditor
 			app->refreshView();
 		}), this);
 		gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
+		darkModeItem = gtk_check_menu_item_new_with_label(ui("Dark mode"));
+		gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(darkModeItem), darkMode ? TRUE : FALSE);
+		g_signal_connect(darkModeItem, "toggled", G_CALLBACK(+[](GtkCheckMenuItem* item, gpointer u) {
+			GtkEditor* const app = static_cast<GtkEditor*>(u);
+			if (app->syncingTheme)
+				return;
+			app->setDarkMode(gtk_check_menu_item_get_active(item) != FALSE);
+		}), this);
+		gtk_menu_shell_append(GTK_MENU_SHELL(menu), darkModeItem);
+		gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
 		menuItem(menu, ui("Next sprite (Page Down)"), G_CALLBACK(+[](GtkMenuItem*, gpointer u) {
 			GtkEditor* const app = static_cast<GtkEditor*>(u);
 			if (app->confirmDiscard() && app->model.selectRelative(1, nullptr)) { app->refreshList(); app->refreshView(); }
@@ -1607,9 +1670,47 @@ struct GtkEditor
 
 int main(int argc, char** argv)
 {
+	std::string requestedTheme;
+	if (const char* const envTheme = std::getenv("UNI2_UI_THEME"))
+		requestedTheme = lowercaseAscii(trim(envTheme));
+	const bool hasRequestedTheme = requestedTheme == "dark" || requestedTheme == "light";
+	const bool requestedDark = requestedTheme == "dark";
+
+	const char* const gtkTheme = std::getenv("GTK_THEME");
+	const bool adwaitaMode = std::getenv("APPIMAGE") != nullptr || isAdwaitaTheme(gtkTheme);
+	bool applyTheme = false;
+	bool forceDark = false;
+	if (hasRequestedTheme)
+	{
+		applyTheme = true;
+		forceDark = requestedDark;
+	}
+	else if (adwaitaMode)
+	{
+		applyTheme = true;
+		// The linuxdeploy GTK hook exports GTK_THEME=Adwaita:<variant> from
+		// the desktop color-scheme preference; without a variant, use dark.
+		forceDark = gtkTheme == nullptr || lowercaseAscii(gtkTheme).find("dark") != std::string::npos;
+	}
+	// GTK_THEME overrides gtk-application-prefer-dark-theme, so drop it before
+	// gtk_init when the editor manages the theme itself; this lets the View
+	// menu switch between light and dark at runtime.
+	if (applyTheme && gtkTheme != nullptr)
+		g_unsetenv("GTK_THEME");
+
 	gtk_init(&argc, &argv);
 
+	GtkSettings* const settings = gtk_settings_get_default();
+	if (applyTheme && settings != nullptr)
+	{
+		// Bind the managed theme to Adwaita (bundled inside GTK), so the
+		// light/dark variant always exists and can switch at runtime.
+		g_object_set(settings, "gtk-theme-name", "Adwaita", nullptr);
+		g_object_set(settings, "gtk-application-prefer-dark-theme", forceDark ? TRUE : FALSE, nullptr);
+	}
+
 	GtkEditor editor;
+	editor.darkMode = applyTheme ? forceDark : currentThemeIsDark();
 	editor.buildUi();
 	std::string startupError;
 	if (argc > 1 && argv[1] != nullptr)

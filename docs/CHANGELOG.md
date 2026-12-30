@@ -5,6 +5,25 @@ All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vo
 
 ## Unreleased
 
+### GTK 3 editor dark mode (implemented)
+
+- The GTK 3 editor adds **View -> Dark mode** (localized in English, `pt-BR` and `es`) and toggles the bundled
+  Adwaita light/dark variant at runtime through `GtkSettings` (`gtk-theme-name=Adwaita` +
+  `gtk-application-prefer-dark-theme`). `UNI2_UI_THEME=dark|light` forces the initial theme; the AppImage GTK hook
+  now defaults to dark when the desktop reports no color-scheme preference, while an explicit `prefer-light`
+  preference still selects light. Source builds keep the host GTK theme until the option is toggled. Verified with
+  real GTK window captures for source dark/light, AppImage-simulated `Adwaita:dark`/`Adwaita:light` and live menu
+  toggling; Win32 controls are unchanged.
+
+### AppImage dispatcher for bundled CLI, audit and MCP tools (implemented)
+
+- `packaging/AppRun` (installed by `packaging/build_appimage.sh`) keeps the no-argument default of launching the GTK
+  editor and adds direct tool dispatch without extraction: `cli` -> `uni2-sprite`, `audit` ->
+  `uni2-sprite-audit`, `mcp` -> `uni2-mcp`, any `uni2-*` binary by name, and `--help` for usage. The build smoke-tests
+  `--help`, `cli version` and `mcp --list-tools` on the staged AppDir before packaging. Documentation, Skills and the
+  knowledge base remain bundled under `usr/share/doc/uni2-modsprites-addon/`; `--appimage-extract` still exposes the
+  full AppDir, and MCP clients can point directly at the AppImage with `args: ["mcp"]`.
+
 ### Non-blocking add-on diagnostics export (implemented, in-game verification under investigation)
 
 - Pressing **Diagnostics** in the **Sprite Variations** window no longer blocks the game frame loop. The native

@@ -82,6 +82,28 @@ done
 
 "${linuxdeploy}" "${args[@]}"
 
+# linuxdeploy's GTK hook falls back to the light Adwaita variant when the
+# desktop reports no color-scheme preference (common on Cinnamon/XFCE). Default
+# to dark in that case; an explicit light preference still selects Adwaita:light.
+gtk_hook="${appdir}/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+if [ ! -f "${gtk_hook}" ]; then
+  echo "error: linuxdeploy did not generate ${gtk_hook}" >&2
+  exit 1
+fi
+sed -i '/^[[:space:]]*\*)/s/GTK_THEME_VARIANT="light"/GTK_THEME_VARIANT="dark"/' "${gtk_hook}"
+if ! grep -q '^[[:space:]]*\*)[[:space:]]*GTK_THEME_VARIANT="dark"' "${gtk_hook}"; then
+  echo "error: could not set the AppImage default GTK theme variant to dark" >&2
+  exit 1
+fi
+
+# Provide a dispatcher entry point: no arguments opens the editor, while
+# `cli`, `audit`, `mcp` and `uni2-*` run the bundled tools without extraction.
+cp "${repo_root}/packaging/AppRun" "${appdir}/AppRun"
+chmod +x "${appdir}/AppRun"
+"${appdir}/AppRun" --help >/dev/null
+"${appdir}/AppRun" cli version >/dev/null
+"${appdir}/AppRun" mcp --list-tools >/dev/null
+
 # Include project documentation and licences in the bundle for offline reading.
 doc_dir="${appdir}/usr/share/doc/uni2-modsprites-addon"
 mkdir -p "${doc_dir}"

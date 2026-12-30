@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Entry point for the Uni2-ModSprites-Addon AppImage.
+# With no tool argument it launches the GTK 3 sprite editor. The bundled CLI,
+# audit tool and MCP servers can be run directly without extracting:
+#   AppImage cli --help
+#   AppImage audit --help
+#   AppImage mcp --list-tools
+#   AppImage uni2-mcp-variations --list-tools
+set -euo pipefail
+
+this_dir="$(readlink -f "$(dirname "$0")")"
+
+usage() {
+  local name
+  if [ -n "${APPIMAGE:-}" ]; then
+    name="$(basename "${APPIMAGE}")"
+  else
+    name="$(basename "$0")"
+  fi
+  cat <<EOF
+Uni2-ModSprites-Addon AppImage
+
+Usage:
+  ${name}                  Launch the GTK 3 sprite editor
+  ${name} cli [ARGS...]    Run the bundled CLI (uni2-sprite)
+  ${name} audit [ARGS...]  Run the bundled audit tool (uni2-sprite-audit)
+  ${name} mcp [ARGS...]    Run the bundled unified MCP server (uni2-mcp)
+  ${name} <tool> [ARGS...] Run any bundled tool by name (uni2-sprite,
+                           uni2-sprite-audit, uni2-mcp, uni2-mcp-<domain>)
+  ${name} --help           Show this help
+
+Examples:
+  ${name} cli version
+  ${name} cli palette info --project ~/my-project
+  ${name} cli package list --root ~/UNI2-IM
+  ${name} mcp --list-tools
+  ${name} --appimage-extract   # extract docs, skills, knowledge and binaries
+
+Docs, skills and knowledge are bundled under usr/share/doc/uni2-modsprites-addon/.
+EOF
+}
+
+if [ "$#" -gt 0 ]; then
+  case "$1" in
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    cli)
+      shift
+      exec "${this_dir}/usr/bin/uni2-sprite" "$@"
+      ;;
+    audit)
+      shift
+      exec "${this_dir}/usr/bin/uni2-sprite-audit" "$@"
+      ;;
+    mcp)
+      shift
+      exec "${this_dir}/usr/bin/uni2-mcp" "$@"
+      ;;
+    uni2-sprite-editor)
+      shift
+      ;;
+    uni2-*)
+      tool="$1"
+      shift
+      if [ ! -x "${this_dir}/usr/bin/${tool}" ]; then
+        echo "error: unknown bundled tool: ${tool}" >&2
+        echo "Run '--help' to list the available entry points." >&2
+        exit 2
+      fi
+      exec "${this_dir}/usr/bin/${tool}" "$@"
+      ;;
+  esac
+fi
+
+# Editor path: load the bundled GTK runtime environment first. The hook also
+# selects Adwaita:dark when the desktop has no explicit color-scheme preference.
+export APPDIR="${APPDIR:-${this_dir}}"
+# shellcheck disable=SC1091
+source "${this_dir}/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+exec "${this_dir}/AppRun.wrapped" "$@"

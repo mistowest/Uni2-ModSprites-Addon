@@ -5,8 +5,13 @@ client at the executable. Read-only tools never write; write tools are annotated
 
 ## 1. Get the binaries
 
-- **Linux AppImage**: download `Uni2-ModSprites-Addon-<version>-x86_64.AppImage`, run it once to extract if your
-  client cannot execute inside the AppImage (`--appimage-extract`), or build from source.
+- **Linux AppImage**: download `Uni2-ModSprites-Addon-<version>-x86_64.AppImage` and run the bundled MCP
+  server directly with the `mcp` argument (`./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage mcp --list-tools`), or
+  run a domain server with `./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage uni2-mcp-variations --list-tools`.
+  If your client cannot execute inside the AppImage, extract it once with `--appimage-extract` and point the client
+  at `squashfs-root/usr/bin/uni2-mcp` (or build from source). Bundled docs, skills and knowledge live under
+  `usr/share/doc/uni2-modsprites-addon/` inside the extracted AppDir and are discovered automatically by the MCP
+  server.
 - **Windows zip**: `Uni2-ModSprites-Addon-<version>-windows-x64.zip` contains `uni2-mcp.exe` and the eleven
   `uni2-mcp-<domain>.exe` servers.
 - **From source**:
@@ -63,6 +68,22 @@ On Windows use `C:\\path\\uni2-mcp.exe` and double backslashes in JSON. For a si
   }
 }
 ```
+
+For the Linux AppImage, invoke the dispatcher with `mcp` (or a domain tool name):
+
+```json
+{
+  "mcpServers": {
+    "uni2-modsprites-addon": {
+      "command": "/home/you/Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+The CLI (`cli`, e.g. `...AppImage cli --help`), audit tool (`audit`) and every bundled `uni2-*` binary use the same
+dispatcher; `...AppImage --help` lists the entry points.
 
 ## 4. Verify
 

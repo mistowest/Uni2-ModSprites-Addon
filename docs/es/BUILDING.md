@@ -49,7 +49,25 @@ Las pruebas usan fixtures sintéticos en `tests/fixtures/synthetic/` (regenérel
 `packaging/build_appimage.sh [BUILD_DIR] [OUTPUT_DIR]` empaqueta el editor GTK 3 junto con `uni2-sprite`,
 `uni2-sprite-audit`, `uni2-mcp` y los servidores por dominio en un único AppImage. El script descarga linuxdeploy, el
 plugin GTK de linuxdeploy y appimagetool en un directorio de caché la primera vez que se usa; los flujos de trabajo de release/CI lo ejecutan en
-Ubuntu 22.04. Véanse `packaging/uni2-modsprites-addon.desktop` y el icono generado.
+Ubuntu 22.04. Véanse `packaging/uni2-modsprites-addon.desktop`, el despachador `packaging/AppRun` y el icono generado.
+
+El AppImage abre el editor sin argumentos y también ejecuta directamente la CLI, la herramienta de auditoría y los
+servidores MCP incluidos (el despachador carga el entorno empaquetado sin extraer):
+
+```bash
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage              # editor GTK 3
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage cli --help   # uni2-sprite
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage audit --help # uni2-sprite-audit
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage mcp --list-tools
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage uni2-mcp-variations --list-tools
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage --help       # uso del despachador
+
+# AppDir completo (también expone usr/share/doc/uni2-modsprites-addon/{docs,skills,knowledge,characters})
+./Uni2-ModSprites-Addon-0.1.0-x86_64.AppImage --appimage-extract
+```
+
+El AppImage usa el editor GTK en modo oscuro de forma predeterminada cuando el escritorio no informa preferencia
+de esquema de colores; use `Ver -> Modo oscuro` o `UNI2_UI_THEME=dark|light` para cambiarlo (véase [EDITOR_GUIDE.md](EDITOR_GUIDE.md)).
 
 ## Windows (MSVC, recomendado)
 

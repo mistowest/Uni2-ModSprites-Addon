@@ -35,7 +35,7 @@ REQUIRED = [
     "tools/assemble_mod.py", "tools/build_mod.ps1", "tools/check_repo.py",
     "tools/generate_docs.py", "tools/generate_knowledge.py", "tools/generate_skills.py",
     "tools/generate_mcp_notes.py", "tools/validate_skills.py", "tools/verify_addon.py",
-    "packaging/build_appimage.sh", "packaging/uni2-modsprites-addon.desktop",
+    "packaging/AppRun", "packaging/build_appimage.sh", "packaging/uni2-modsprites-addon.desktop",
     "packaging/uni2-modsprites-addon.png",
     ".github/workflows/ci.yml", ".github/workflows/release.yml",
 ]
@@ -314,6 +314,10 @@ def check_json_and_workflows(errors):
             fail(errors, f"release.yml does not reference {name}")
     if "windows-x64.zip" not in rel or "-mod.zip" not in rel or ".AppImage" not in rel:
         fail(errors, "release.yml must publish Windows zip, Mod zip and AppImage")
+    appimage_script = read("packaging/build_appimage.sh")
+    for needle in ("packaging/AppRun", 'AppRun" --help', 'AppRun" cli version', 'AppRun" mcp --list-tools'):
+        if needle not in appimage_script:
+            fail(errors, f"packaging/build_appimage.sh is missing AppRun dispatcher step: {needle}")
     expected_version_sed = (
         "sed -n 's/.*constexpr const char\\* kVersion = \"\\(.*\\)\";/\\1/p' "
         "src/core/include/sprite/Version.h"
