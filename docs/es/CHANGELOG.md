@@ -8,6 +8,10 @@ real), planificado.
 
 ## Sin publicar
 
+### Paquetes de scripts autónomos para Linux y Windows (implementado)
+
+- `tools/assemble_scripts.py` empaqueta `scripts/linux/*.sh` o `scripts/windows/*.ps1` más los ejemplos Lua de solo lectura compartidos (`scripts/lua/{project-summary,palette-summary,list-edited}.lua`), README de la plataforma y LICENSE en archivos autónomos `Uni2-ModSprites-Addon-<version>-scripts-linux.zip` y `-scripts-windows.zip` (sin binarios ni archivos del juego). Los wrappers reenvían los argumentos al CLI (localizándolo mediante `UNI2_SPRITE`, `UNI2_APPIMAGE`, junto a los scripts o `PATH`; los wrappers Linux llaman al AppImage con `cli`) para importación de personaje, paleta info/set/reset, exportación/importación de bundle, exportación de diagnósticos, construcción/validación/instalación de variación, listado de paquetes y `lua run`; `tool-info` muestra la herramienta resuelta. La CI prueba sintaxis Bash y automatización contra un proyecto sintético y analiza/ejecuta los wrappers PowerShell en Windows; el flujo de release publica ambos zips como assets y las notas de release los enumeran. Docs README, BUILDING y scripts actualizadas en inglés, `pt-BR` y `es`.
+
 ### Modo oscuro del editor GTK 3 (implementado)
 
 - El editor GTK 3 añade **Ver -> Modo oscuro** (traducido en inglés, `pt-BR` y `es`) y alterna la variante clara/oscura del Adwaita incluido en tiempo de ejecución mediante `GtkSettings` (`gtk-theme-name=Adwaita` + `gtk-application-prefer-dark-theme`). `UNI2_UI_THEME=dark|light` fuerza el tema inicial; el hook GTK del AppImage ahora usa oscuro de forma predeterminada cuando el escritorio no informa preferencia de esquema de colores, mientras que una preferencia explícita `prefer-light` sigue seleccionando claro. Las compilaciones locales conservan el tema GTK del sistema hasta alternar la opción. Verificado con capturas reales de ventana GTK para oscuro/claro locales, `Adwaita:dark`/`Adwaita:light` simulados en el AppImage y alternancia en vivo desde el menú; los controles Win32 no cambiaron.

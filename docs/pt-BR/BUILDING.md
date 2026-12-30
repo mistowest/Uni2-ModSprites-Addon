@@ -72,6 +72,28 @@ servidores MCP incluídos (o despachante carrega o ambiente embutido sem precisa
 O AppImage usa o editor GTK em modo escuro por padrão quando a área de trabalho não informa preferência de
 esquema de cores; use `Exibir -> Modo escuro` ou `UNI2_UI_THEME=dark|light` para alterar (veja [EDITOR_GUIDE.md](EDITOR_GUIDE.md)).
 
+### Pacotes de scripts (Linux e Windows)
+
+O workflow de release também publica arquivos autônomos somente de scripts:
+`Uni2-ModSprites-Addon-<version>-scripts-linux.zip` e `Uni2-ModSprites-Addon-<version>-scripts-windows.zip`.
+Eles contêm `scripts/linux/*.sh` ou `scripts/windows/*.ps1`, os exemplos Lua somente leitura compartilhados de
+`scripts/lua/`, o README da plataforma e `LICENSE`; sem binários ou arquivos do jogo. Os wrappers encaminham os
+argumentos para `uni2-sprite` / `uni2-sprite.exe` (os wrappers Linux também chamam o AppImage com `cli`) e localizam
+a ferramenta por `UNI2_SPRITE`, `UNI2_APPIMAGE`, o diretório pai/dos scripts ou `PATH`. Tarefas de exemplo:
+importação de personagem, paleta info/set/reset, exportação/importação de bundle, exportação de diagnósticos,
+construção/validação/instalação de variação, listagem de pacotes e `lua run` com os exemplos incluídos. Veja
+[scripts/README.md](../../scripts/README.md), `scripts/linux/README.md` e `scripts/windows/README.md`.
+
+Compile ambos localmente com:
+
+```bash
+python3 tools/assemble_scripts.py --platform linux --out dist
+python3 tools/assemble_scripts.py --platform windows --out dist
+```
+
+A CI testa os wrappers Bash contra um projeto sintético e os wrappers PowerShell no Windows; o workflow de release
+envia os zips junto com os artefatos Windows e Linux.
+
 ## Windows (MSVC, recomendado)
 
 ```powershell

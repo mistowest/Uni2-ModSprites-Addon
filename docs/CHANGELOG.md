@@ -5,6 +5,18 @@ All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vo
 
 ## Unreleased
 
+### Standalone Linux and Windows script packs (implemented)
+
+- `tools/assemble_scripts.py` packages `scripts/linux/*.sh` or `scripts/windows/*.ps1` plus the shared read-only Lua
+  examples (`scripts/lua/{project-summary,palette-summary,list-edited}.lua`), platform README and LICENSE into
+  self-contained archives `Uni2-ModSprites-Addon-<version>-scripts-linux.zip` and `-scripts-windows.zip` (no
+  binaries or game files). The wrappers forward arguments to the CLI (locating it via `UNI2_SPRITE`,
+  `UNI2_APPIMAGE`, next to the scripts, or `PATH`; Linux wrappers call the AppImage with `cli`) for character import,
+  palette info/set/reset, bundle export/import, diagnostics export, variation build/validate/install, package listing
+  and `lua run`; `tool-info` prints the resolved tool. CI smoke-tests Bash syntax plus automation against a synthetic
+  project and parses/runs the PowerShell wrappers on Windows; the release workflow publishes both zips as assets and
+  the release notes list them. README, BUILDING and scripts docs updated in English, `pt-BR` and `es`.
+
 ### GTK 3 editor dark mode (implemented)
 
 - The GTK 3 editor adds **View -> Dark mode** (localized in English, `pt-BR` and `es`) and toggles the bundled

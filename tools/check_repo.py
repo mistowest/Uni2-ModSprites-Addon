@@ -32,7 +32,10 @@ REQUIRED = [
     "src/addon/ModSpritesAddon.cpp", "src/addon/addon.ini", "src/addon/menu.lua", "src/addon/Uni2ModSpritesAddon.def",
     "mcp/servers/README.md", "mcp/tools/README.md", "skills/README.md",
     "scripts/verify.sh", "scripts/verify_windows.ps1",
-    "tools/assemble_mod.py", "tools/build_mod.ps1", "tools/check_repo.py",
+    "scripts/linux/README.md", "scripts/linux/_common.sh",
+    "scripts/windows/README.md", "scripts/windows/_common.ps1",
+    "scripts/lua/project-summary.lua", "scripts/lua/palette-summary.lua", "scripts/lua/list-edited.lua",
+    "tools/assemble_scripts.py", "tools/assemble_mod.py", "tools/build_mod.ps1", "tools/check_repo.py",
     "tools/generate_docs.py", "tools/generate_knowledge.py", "tools/generate_skills.py",
     "tools/generate_mcp_notes.py", "tools/validate_skills.py", "tools/verify_addon.py",
     "packaging/AppRun", "packaging/build_appimage.sh", "packaging/uni2-modsprites-addon.desktop",
@@ -82,6 +85,12 @@ FORBIDDEN_ARCHITECTURE = [
 ASSEMBLER_FORBIDDEN = ("dinput8.dll", "UNI2ModLoader.exe", "UNI2IMUpdater.exe", "uni2-im-binaries", "SpriteVariants")
 TEXT_SUFFIXES = {".md", ".py", ".yml", ".yaml", ".txt", ".json", ".cpp", ".h", ".ps1", ".sh", ".cmake", ".desktop", ".lua", ".ini"}
 FORBIDDEN_WALK_SKIP = {".git", "build", "build-addon", "build-mod", "dist", "out", ".cache", "__pycache__", "third_party"}
+SCRIPT_COMMANDS = (
+    "uni2-sprite", "tool-info", "game-list", "import-character",
+    "palette-info", "palette-set", "palette-reset",
+    "export-bundle", "import-bundle", "export-diagnostics",
+    "build-variation", "validate-package", "install-variation", "list-packages", "run-lua",
+)
 
 
 def read(path):
@@ -111,6 +120,8 @@ def check_links(errors):
     md_files += sorted((ROOT / "skills").glob("*/*/SKILL.md"))
     md_files += [ROOT / "inbox" / "README.md",
                  ROOT / "scripts" / "README.md",
+                 ROOT / "scripts" / "linux" / "README.md",
+                 ROOT / "scripts" / "windows" / "README.md",
                  ROOT / "mcp" / "servers" / "README.md", ROOT / "mcp" / "tools" / "README.md"]
     for path in md_files:
         if not path.is_file():
@@ -308,12 +319,20 @@ def check_json_and_workflows(errors):
                  "packaging/build_appimage.sh", "uni2_modsprites_addon"):
         if name not in ci:
             fail(errors, f"ci.yml does not reference {name}")
+    if "tools/assemble_scripts.py" not in ci:
+        fail(errors, "ci.yml does not reference tools/assemble_scripts.py")
+    for needle in ("scripts/linux/tool-info.sh", "scripts\\windows\\tool-info.ps1"):
+        if needle not in ci:
+            fail(errors, f"ci.yml does not smoke test {needle}")
     for name in ("tools/build_mod.ps1", "tools/assemble_mod.py", "tools/verify_addon.py",
-                 "packaging/build_appimage.sh"):
+                 "packaging/build_appimage.sh", "tools/assemble_scripts.py"):
         if name not in rel:
             fail(errors, f"release.yml does not reference {name}")
     if "windows-x64.zip" not in rel or "-mod.zip" not in rel or ".AppImage" not in rel:
         fail(errors, "release.yml must publish Windows zip, Mod zip and AppImage")
+    for token in ("-scripts-linux.zip", "-scripts-windows.zip"):
+        if token not in rel:
+            fail(errors, f"release.yml must publish script pack asset pattern {token}")
     appimage_script = read("packaging/build_appimage.sh")
     for needle in ("packaging/AppRun", 'AppRun" --help', 'AppRun" cli version', 'AppRun" mcp --list-tools'):
         if needle not in appimage_script:
@@ -338,10 +357,31 @@ def check_json_and_workflows(errors):
         fail(errors, "LICENSE does not name MrWest")
 
 
+def check_script_packs(errors):
+    for name in SCRIPT_COMMANDS:
+        linux = ROOT / "scripts" / "linux" / f"{name}.sh"
+        windows = ROOT / "scripts" / "windows" / f"{name}.ps1"
+        if not linux.is_file():
+            fail(errors, f"missing Linux script wrapper: {linux.relative_to(ROOT)}")
+        elif not linux.read_text(encoding="utf-8").startswith("#!/usr/bin/env bash"):
+            fail(errors, f"Linux wrapper without bash shebang: {linux.relative_to(ROOT)}")
+        if not windows.is_file():
+            fail(errors, f"missing Windows script wrapper: {windows.relative_to(ROOT)}")
+        elif not windows.read_text(encoding="utf-8").startswith("#Requires -Version 5.1"):
+            fail(errors, f"Windows wrapper without #Requires directive: {windows.relative_to(ROOT)}")
+    for rel in ("scripts/linux/_common.sh", "scripts/windows/_common.ps1",
+                "scripts/linux/README.md", "scripts/windows/README.md",
+                "scripts/lua/project-summary.lua", "scripts/lua/palette-summary.lua",
+                "scripts/lua/list-edited.lua", "tools/assemble_scripts.py"):
+        if not (ROOT / rel).is_file():
+            fail(errors, f"missing script pack component: {rel}")
+
+
 def main():
     errors = []
     check_required(errors)
     check_links(errors)
+    check_script_packs(errors)
     check_binary_and_forbidden(errors)
     check_mcp(errors)
     check_knowledge_and_characters(errors)

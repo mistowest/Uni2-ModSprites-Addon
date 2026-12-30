@@ -71,6 +71,28 @@ directly (the dispatcher loads the bundled environment without extracting):
 The AppImage defaults the GTK editor to dark mode when the desktop reports no color-scheme preference; use
 `View -> Dark mode` or `UNI2_UI_THEME=dark|light` to change it (see [EDITOR_GUIDE.md](EDITOR_GUIDE.md)).
 
+### Script packs (Linux and Windows)
+
+The release workflow also publishes standalone script-only archives:
+`Uni2-ModSprites-Addon-<version>-scripts-linux.zip` and `Uni2-ModSprites-Addon-<version>-scripts-windows.zip`.
+They contain `scripts/linux/*.sh` or `scripts/windows/*.ps1`, the shared read-only Lua examples from `scripts/lua/`,
+the platform README and `LICENSE`; no binaries or game files. The wrappers forward arguments to `uni2-sprite` /
+`uni2-sprite.exe` (Linux wrappers also call the AppImage with `cli`) and locate the tool through `UNI2_SPRITE`,
+`UNI2_APPIMAGE`, the script directory/parent, or `PATH`. Example tasks: character import, palette info/set/reset,
+bundle export/import, diagnostics export, variation build/validate/install, package listing and `lua run` with the
+bundled examples. See [scripts/README.md](../scripts/README.md) plus `scripts/linux/README.md` and
+`scripts/windows/README.md`.
+
+Build both locally with:
+
+```bash
+python3 tools/assemble_scripts.py --platform linux --out dist
+python3 tools/assemble_scripts.py --platform windows --out dist
+```
+
+CI smoke-tests the Bash wrappers against a synthetic project and the PowerShell wrappers on Windows; the release
+workflow uploads the zips with the Windows and Linux artifacts.
+
 ## Windows (MSVC, recommended)
 
 ```powershell

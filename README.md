@@ -81,6 +81,11 @@ GitHub Actions (`.github/workflows/release.yml`) builds and attaches on tags `v*
 - **Linux AppImage** (`Uni2-ModSprites-Addon-<version>-x86_64.AppImage`): GTK 3 editor (dark by default when the
   desktop reports no color-scheme preference, with `View -> Dark mode`), plus CLI, audit tool and MCP servers. The
   dispatcher runs them without extracting: `cli`, `audit`, `mcp`, any `uni2-*` tool, or no argument for the editor.
+- **Standalone script packs** (`Uni2-ModSprites-Addon-<version>-scripts-linux.zip` and
+  `Uni2-ModSprites-Addon-<version>-scripts-windows.zip`): ready-to-use Bash/PowerShell wrappers for the CLI
+  (character import, palettes, bundles, diagnostics, variation packages, Lua sandbox examples) plus read-only Lua
+  examples, README and LICENSE. Point them at the AppImage/binary with `UNI2_APPIMAGE`/`UNI2_SPRITE` or place them
+  next to it; see [scripts/README.md](scripts/README.md).
 - **Mod** (`Uni2-ModSprites-Addon-<version>-mod.zip`): hybrid UNI2-IM add-on
   (`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`) plus assembled Type B
   packages; add your own packages through `inbox/` or build locally with `tools/build_mod.ps1`.

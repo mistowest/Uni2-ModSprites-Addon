@@ -88,6 +88,11 @@ O GitHub Actions (`.github/workflows/release.yml`) compila e anexa em tags `v*` 
   área de trabalho não informa preferência de esquema de cores, com `Exibir -> Modo escuro`), além de CLI, auditoria
   e MCP. O despachante os executa sem extrair: `cli`, `audit`, `mcp`, qualquer ferramenta `uni2-*`, ou sem argumento
   para abrir o editor.
+- **Pacotes de scripts** (`Uni2-ModSprites-Addon-<version>-scripts-linux.zip` e
+  `Uni2-ModSprites-Addon-<version>-scripts-windows.zip`): wrappers Bash/PowerShell prontos para o CLI (importação de
+  personagem, paletas, bundles, diagnósticos, pacotes de variação, exemplos de Lua em sandbox), exemplos Lua somente
+  leitura, README e LICENSE. Aponte para o AppImage/binário com `UNI2_APPIMAGE`/`UNI2_SPRITE` ou coloque-os na mesma
+  pasta; veja [scripts/README.md](scripts/README.md).
 - **Mod** (`Uni2-ModSprites-Addon-<version>-mod.zip`): add-on híbrido do UNI2-IM
   (`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`) mais pacotes Tipo B
   montados; adicione seus próprios pacotes via `inbox/` ou compile localmente com `tools/build_mod.ps1`.

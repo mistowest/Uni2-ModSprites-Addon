@@ -39,14 +39,35 @@ jobs:
           python3 tools/check_repo.py
           python3 tools/validate_skills.py
 
+      - name: Smoke test Linux script pack
+        run: |
+          bash -n scripts/linux/*.sh
+          rm -rf /tmp/uni2-script-smoke
+          ./build/uni2-sprite project create --name "Script Smoke" \
+            --cg tests/fixtures/synthetic/chr000.cg \
+            --pal tests/fixtures/synthetic/chr000.pal \
+            --pat tests/fixtures/synthetic/chr000.pat \
+            --ha6 tests/fixtures/synthetic/chr000.ha6 \
+            --out /tmp/uni2-script-smoke >/dev/null
+          UNI2_SPRITE="$PWD/build/uni2-sprite" scripts/linux/tool-info.sh >/dev/null
+          UNI2_SPRITE="$PWD/build/uni2-sprite" scripts/linux/palette-info.sh \
+            --project /tmp/uni2-script-smoke --json >/dev/null
+          UNI2_SPRITE="$PWD/build/uni2-sprite" scripts/linux/run-lua.sh \
+            --project /tmp/uni2-script-smoke --script scripts/lua/project-summary.lua >/dev/null
+
       - name: Build AppImage
         run: packaging/build_appimage.sh build dist
 
-      - name: Upload AppImage artifact
+      - name: Build Linux script pack
+        run: python3 tools/assemble_scripts.py --platform linux --out dist
+
+      - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
           name: uni2-modsprites-addon-linux-appimage
-          path: dist/*.AppImage
+          path: |
+            dist/*.AppImage
+            dist/*-scripts-linux.zip
           if-no-files-found: error
 
   windows:
@@ -63,6 +84,22 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Smoke test Windows script pack
+        shell: pwsh
+        run: |
+          Get-ChildItem scripts\windows\*.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw "PowerShell syntax error in $($_.Name): $($errors[0].Message)" }
+          }
+          $env:UNI2_SPRITE = (Resolve-Path 'build\Release\uni2-sprite.exe').Path
+          & .\scripts\windows\tool-info.ps1 | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'tool-info.ps1 failed' }
+          & .\scripts\windows\uni2-sprite.ps1 version --json | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw 'uni2-sprite.ps1 failed' }
+          python tools/assemble_scripts.py --platform windows --out dist
 
       - name: Configure add-on (Win32)
         run: cmake -S . -B build-addon -A Win32 -DCMAKE_BUILD_TYPE=Release -DUNI2_SPRITE_BUILD_GUI=OFF -DUNI2_SPRITE_BUILD_TESTS=OFF -DUNI2_SPRITE_ENABLE_LUA=OFF

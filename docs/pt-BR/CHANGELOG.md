@@ -7,6 +7,10 @@ Todas as mudanças notáveis de **Uni2-ModSprites-Addon** (autor: **MrWest**). V
 
 ## Não lançado
 
+### Pacotes de scripts autônomos para Linux e Windows (implementado)
+
+- `tools/assemble_scripts.py` empacota `scripts/linux/*.sh` ou `scripts/windows/*.ps1` mais os exemplos Lua somente leitura compartilhados (`scripts/lua/{project-summary,palette-summary,list-edited}.lua`), README da plataforma e LICENSE em arquivos autônomos `Uni2-ModSprites-Addon-<version>-scripts-linux.zip` e `-scripts-windows.zip` (sem binários ou arquivos do jogo). Os wrappers encaminham os argumentos ao CLI (localizando-o via `UNI2_SPRITE`, `UNI2_APPIMAGE`, ao lado dos scripts ou `PATH`; wrappers Linux chamam o AppImage com `cli`) para importação de personagem, paleta info/set/reset, exportação/importação de bundle, exportação de diagnósticos, construção/validação/instalação de variação, listagem de pacotes e `lua run`; `tool-info` mostra a ferramenta resolvida. A CI testa sintaxe Bash e automação contra um projeto sintético e analisa/executa os wrappers PowerShell no Windows; o workflow de release publica os dois zips como assets e as notas de release os listam. Docs README, BUILDING e scripts atualizados em inglês, `pt-BR` e `es`.
+
 ### Modo escuro do editor GTK 3 (implementado)
 
 - O editor GTK 3 adiciona **Exibir -> Modo escuro** (traduzido em inglês, `pt-BR` e `es`) e alterna a variante clara/escura do Adwaita incluído em tempo de execução via `GtkSettings` (`gtk-theme-name=Adwaita` + `gtk-application-prefer-dark-theme`). `UNI2_UI_THEME=dark|light` força o tema inicial; o hook GTK do AppImage agora usa escuro por padrão quando a área de trabalho não informa preferência de esquema de cores, enquanto uma preferência explícita `prefer-light` continua selecionando claro. Builds locais mantêm o tema GTK do sistema até a opção ser alternada. Verificado com capturas reais de janela GTK para escuro/claro locais, `Adwaita:dark`/`Adwaita:light` simulados no AppImage e alternância ao vivo pelo menu; os controles Win32 não mudaram.
