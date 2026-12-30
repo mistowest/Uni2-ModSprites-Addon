@@ -1,0 +1,74 @@
+{
+  "description": "Apply a UNI2-IM custom .pal file as the project's active palette (saved in palette/palette.pal and referenced by project.json). Sprites are stored as palette indices, so saved edits are preserved; previews and future variation packages use the new palette. Read-only on the source .pal.",
+  "destructive": false,
+  "domain": "palettes",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "pal_path": {
+        "description": "Custom .pal file to apply",
+        "minLength": 1,
+        "type": "string"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir",
+      "pal_path"
+    ],
+    "type": "object"
+  },
+  "name": "palette_set_project",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "creator": {
+        "type": "string"
+      },
+      "custom_palette": {
+        "type": "boolean"
+      },
+      "mode": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "palette_path": {
+        "type": "string"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sha256": {
+        "type": "string"
+      },
+      "unique_opaque_colors_1_to_255": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "mode",
+      "custom_palette",
+      "palette_path",
+      "sha256",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Apply custom palette to project",
+  "writes": "Writes <project_dir>/palette/palette.pal and updates project.json; never modifies original/"
+}

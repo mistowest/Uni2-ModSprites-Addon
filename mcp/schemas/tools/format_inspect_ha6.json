@@ -1,0 +1,93 @@
+{
+  "description": "Parse Hantei6DataFile (.ha6) read-only and report sequences, frames and layer counts. Optionally include layer details for the first sequences. Gameplay tables are skipped and .ha6 is never written.",
+  "destructive": false,
+  "domain": "formats",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "include_layers": {
+        "description": "Include frame/layer details for included sequences (default false)",
+        "type": "boolean"
+      },
+      "max_sequences": {
+        "description": "Sequences to include (default 8)",
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "name": "format_inspect_ha6",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "cg_layer_count": {
+        "type": "integer"
+      },
+      "complete": {
+        "type": "boolean"
+      },
+      "end_offset": {
+        "type": "integer"
+      },
+      "file_bytes": {
+        "type": "integer"
+      },
+      "frame_count": {
+        "type": "integer"
+      },
+      "layer_count": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "pat_layer_count": {
+        "type": "integer"
+      },
+      "path": {
+        "type": "string"
+      },
+      "read_only": {
+        "type": "boolean"
+      },
+      "sequence_count": {
+        "type": "integer"
+      },
+      "sequences": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "sequences_truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "path",
+      "complete",
+      "sequence_count",
+      "frame_count",
+      "layer_count",
+      "sequences"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect .ha6 animation data",
+  "writes": ""
+}

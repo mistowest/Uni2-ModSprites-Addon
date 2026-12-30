@@ -1,0 +1,121 @@
+{
+  "description": "Export a sprite PNG to an explicit output path: by default a rendered RGBA preview (original, working/edited, or comparison); with indexed=true the raw 8-bit palette-indexed PNG suitable for external editing and sprite_import_png (scale 1, no background/compare). Existing files require both allow_overwrite=true and confirm_overwrite=true.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "allow_overwrite": {
+        "description": "Permit replacing an existing output file (default false)",
+        "type": "boolean"
+      },
+      "background": {
+        "enum": [
+          "checker",
+          "transparent",
+          "dark",
+          "light"
+        ],
+        "type": "string"
+      },
+      "compare": {
+        "type": "boolean"
+      },
+      "confirm_overwrite": {
+        "description": "Second explicit confirmation required together with allow_overwrite",
+        "type": "boolean"
+      },
+      "indexed": {
+        "description": "Write the raw 8-bit palette-indexed PNG (for external editing / re-import) instead of a rendered preview (default false)",
+        "type": "boolean"
+      },
+      "output_path": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "scale": {
+        "maximum": 16,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "which": {
+        "enum": [
+          "working",
+          "original"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sprite_id",
+      "output_path"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_export_png",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "background": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "integer"
+      },
+      "height": {
+        "type": "integer"
+      },
+      "indexed": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "output_path": {
+        "type": "string"
+      },
+      "scale": {
+        "type": "integer"
+      },
+      "sha256": {
+        "type": "string"
+      },
+      "sprite_id": {
+        "type": "integer"
+      },
+      "which": {
+        "type": "string"
+      },
+      "width": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "output_path",
+      "sprite_id",
+      "which",
+      "indexed",
+      "scale",
+      "background",
+      "width",
+      "height",
+      "bytes",
+      "sha256"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Export sprite preview PNG",
+  "writes": "Writes one rendered PNG to the explicit output_path (never overwrites without allow_overwrite+confirm_overwrite; never game data paths)"
+}

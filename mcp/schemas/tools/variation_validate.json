@@ -1,0 +1,101 @@
+{
+  "description": "Strictly validate a Type B variation package directory: manifest schema, allowed target paths, safe relative paths, sizes/hashes, archive parse, PNG/index round-trip, palette and absence of unexpected/gameplay files. Read-only.",
+  "destructive": false,
+  "domain": "variations",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "package_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "package_dir"
+    ],
+    "type": "object"
+  },
+  "name": "variation_validate",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "cg_bytes": {
+        "type": "integer"
+      },
+      "cg_images": {
+        "type": "integer"
+      },
+      "cg_sha256": {
+        "type": "string"
+      },
+      "character_folder": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "package_dir": {
+        "type": "string"
+      },
+      "palette_included": {
+        "type": "boolean"
+      },
+      "palette_sha256": {
+        "type": "string"
+      },
+      "sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "target_paths": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "valid": {
+        "type": "boolean"
+      },
+      "variant_id": {
+        "type": "string"
+      },
+      "variant_name": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "package_dir",
+      "valid",
+      "character_id",
+      "character_folder",
+      "variant_id",
+      "variant_name",
+      "version",
+      "target_paths",
+      "sprite_ids",
+      "cg_sha256",
+      "palette_included",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Validate variation package",
+  "writes": ""
+}

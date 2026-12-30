@@ -1,0 +1,277 @@
+{
+  "description": "Export generic palette-index diagnostics for any character from a project or a validated Type B variation package: a valid UNI2-IM counted .pal with distinct artificial colours per used index (unused dark, index 0 black), a 16x16 used-index chart PNG, a 2048px sprite overview PNG, per-index 1-bit mask sheets (4096px wide, shared crop layout), an index counts CSV with original palette row 0 colours, layout.json, manifest.json (file hashes, totals, used indices) and a localized README (language en, pt-BR or es). Palette mode original uses the stock/original row 0, active uses the project custom palette when set (or package palette.pal when present), embedded uses the .cg embedded palette, custom requires palette_file. Outputs are written outside the source folder; an existing non-empty output_dir or zip requires overwrite=true and confirm_overwrite=true.",
+  "destructive": false,
+  "domain": "bundles",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "confirm_overwrite": {
+        "description": "Must also be true with overwrite to replace existing output/zip",
+        "type": "boolean"
+      },
+      "create_zip": {
+        "description": "Also archive the output folder as a zip (default false)",
+        "type": "boolean"
+      },
+      "label": {
+        "description": "Artifact filename prefix (default: sanitized character name)",
+        "maxLength": 80,
+        "type": "string"
+      },
+      "language": {
+        "description": "Language for README.txt (default en)",
+        "enum": [
+          "en",
+          "pt-BR",
+          "es"
+        ],
+        "type": "string"
+      },
+      "output_dir": {
+        "description": "Destination folder for diagnostic artifacts, created outside the project/package",
+        "minLength": 1,
+        "type": "string"
+      },
+      "overwrite": {
+        "description": "Allow replacing existing diagnostic output/zip (default false)",
+        "type": "boolean"
+      },
+      "package_dir": {
+        "description": "Validated Type B variation package directory (provide exactly one of project_dir or package_dir)",
+        "minLength": 1,
+        "type": "string"
+      },
+      "palette_file": {
+        "description": "Custom .pal file; only valid when palette_mode is custom",
+        "type": "string"
+      },
+      "palette_mode": {
+        "description": "Palette row 0 used for original colour columns (default original)",
+        "enum": [
+          "original",
+          "active",
+          "embedded",
+          "custom"
+        ],
+        "type": "string"
+      },
+      "project_dir": {
+        "description": "Editable project directory (provide exactly one of project_dir or package_dir)",
+        "minLength": 1,
+        "type": "string"
+      },
+      "source": {
+        "description": "Project sprite source: working edits or original .cg (default working)",
+        "enum": [
+          "working",
+          "original"
+        ],
+        "type": "string"
+      },
+      "zip_path": {
+        "description": "Optional zip output path; requires create_zip=true and defaults to <output_dir>.zip",
+        "type": "string"
+      }
+    },
+    "required": [
+      "output_dir"
+    ],
+    "type": "object"
+  },
+  "name": "diagnostics_export",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "character_id": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      },
+      "chart": {
+        "type": "string"
+      },
+      "diagnostic_palette": {
+        "type": "string"
+      },
+      "files": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "index_counts_csv": {
+        "type": "string"
+      },
+      "label": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "layout": {
+        "type": "string"
+      },
+      "manifest": {
+        "type": "string"
+      },
+      "manifest_bytes": {
+        "type": "integer"
+      },
+      "manifest_sha256": {
+        "type": "string"
+      },
+      "mask_count": {
+        "type": "integer"
+      },
+      "mask_files": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "mask_sheet_height": {
+        "type": "integer"
+      },
+      "mask_sheet_width": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "opaque_pixels": {
+        "type": "integer"
+      },
+      "output_dir": {
+        "type": "string"
+      },
+      "overview": {
+        "type": "string"
+      },
+      "overview_height": {
+        "type": "integer"
+      },
+      "overview_width": {
+        "type": "integer"
+      },
+      "overwrote_existing": {
+        "type": "boolean"
+      },
+      "palette_description": {
+        "type": "string"
+      },
+      "palette_file": {
+        "type": "string"
+      },
+      "palette_mode": {
+        "type": "string"
+      },
+      "palette_rows": {
+        "type": "integer"
+      },
+      "palette_sha256": {
+        "type": "string"
+      },
+      "palette_used_row": {
+        "type": "integer"
+      },
+      "readme": {
+        "type": "string"
+      },
+      "source_kind": {
+        "type": "string"
+      },
+      "source_name": {
+        "type": "string"
+      },
+      "sprite_count": {
+        "type": "integer"
+      },
+      "sprite_source": {
+        "type": "string"
+      },
+      "total_bytes": {
+        "type": "integer"
+      },
+      "total_pixels": {
+        "type": "integer"
+      },
+      "transparent_pixels": {
+        "type": "integer"
+      },
+      "used_index_count": {
+        "type": "integer"
+      },
+      "used_index_list": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      },
+      "zip_bytes": {
+        "type": "integer"
+      },
+      "zip_path": {
+        "type": "string"
+      },
+      "zip_sha256": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok",
+      "output_dir",
+      "label",
+      "language",
+      "source_kind",
+      "source_name",
+      "character_id",
+      "character_name",
+      "sprite_source",
+      "palette_mode",
+      "palette_file",
+      "palette_sha256",
+      "palette_rows",
+      "palette_used_row",
+      "diagnostic_palette",
+      "chart",
+      "overview",
+      "index_counts_csv",
+      "layout",
+      "readme",
+      "manifest",
+      "manifest_sha256",
+      "manifest_bytes",
+      "sprite_count",
+      "total_pixels",
+      "opaque_pixels",
+      "transparent_pixels",
+      "used_index_count",
+      "used_index_list",
+      "mask_count",
+      "mask_sheet_width",
+      "mask_sheet_height",
+      "overview_width",
+      "overview_height",
+      "mask_files",
+      "files",
+      "total_bytes",
+      "zip_path",
+      "zip_bytes",
+      "zip_sha256",
+      "overwrote_existing",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Export AI-oriented palette-index diagnostics",
+  "writes": "Writes diagnostic artifacts (valid .pal, used-index chart, sprite overview, per-index 1-bit masks, CSV, layout.json, manifest.json, README.txt and optional zip) to output_dir; never modifies project, package or game files"
+}

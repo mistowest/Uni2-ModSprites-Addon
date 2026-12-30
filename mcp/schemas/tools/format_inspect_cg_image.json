@@ -1,0 +1,88 @@
+{
+  "description": "Read one image header from a .cg archive, list its alignment rectangles and byte spans, and decode its indexed pixels read-only (with an index histogram).",
+  "destructive": false,
+  "domain": "formats",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "image_id": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "include_histogram": {
+        "description": "Include nonzero index histogram entries (default true)",
+        "type": "boolean"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path",
+      "image_id"
+    ],
+    "type": "object"
+  },
+  "name": "format_inspect_cg_image",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "alignments": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "decoded": {
+        "type": "boolean"
+      },
+      "histogram": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "image": {
+        "type": "object"
+      },
+      "nonzero_pixels": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "path": {
+        "type": "string"
+      },
+      "pixel_count": {
+        "type": "integer"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "spans": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "transparent_pixels": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "path",
+      "image",
+      "alignments",
+      "spans",
+      "decoded"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect one .cg image",
+  "writes": ""
+}

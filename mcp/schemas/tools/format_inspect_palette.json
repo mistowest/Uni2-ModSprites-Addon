@@ -1,0 +1,79 @@
+{
+  "description": "Identify a stock character .pal (multiple rows after a 16-byte header) or a UNI2-IM custom .pal (raw row, UIPL/UI2E container) and return metadata plus a bounded sample of row colours.",
+  "destructive": false,
+  "domain": "formats",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_colors": {
+        "description": "How many colour entries of row 0 to sample (default 16)",
+        "maximum": 256,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "name": "format_inspect_palette",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "creator": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "file_bytes": {
+        "type": "integer"
+      },
+      "kind": {
+        "enum": [
+          "stock",
+          "custom"
+        ],
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "path": {
+        "type": "string"
+      },
+      "row0_sample": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "row_count": {
+        "type": "integer"
+      },
+      "unique_opaque_colors_1_to_255": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "path",
+      "file_bytes",
+      "kind",
+      "row0_sample"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect .pal file",
+  "writes": ""
+}

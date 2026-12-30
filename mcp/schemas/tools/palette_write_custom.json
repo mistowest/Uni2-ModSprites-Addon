@@ -1,0 +1,130 @@
+{
+  "description": "Create a UNI2-IM custom palette file from a stock .pal (row 0) or existing custom .pal plus RGB overrides for indices 1..255 (index 0 stays transparent). Writes only to an explicit non-game output path; existing files require overwrite=true and confirm_overwrite=true.",
+  "destructive": false,
+  "domain": "palettes",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "base_pal_path": {
+        "description": "Stock .pal (uses row 0) or existing custom .pal",
+        "minLength": 1,
+        "type": "string"
+      },
+      "colors": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "b": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "g": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "index": {
+              "maximum": 255,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "r": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "index",
+            "r",
+            "g",
+            "b"
+          ],
+          "type": "object"
+        },
+        "maxItems": 255,
+        "minItems": 1,
+        "type": "array"
+      },
+      "confirm_overwrite": {
+        "type": "boolean"
+      },
+      "creator": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "output_path": {
+        "description": "Destination .pal file outside game data paths",
+        "minLength": 1,
+        "type": "string"
+      },
+      "overwrite": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "output_path",
+      "base_pal_path",
+      "colors"
+    ],
+    "type": "object"
+  },
+  "name": "palette_write_custom",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "base_pal_path": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "integer"
+      },
+      "changed_indices": {
+        "type": "integer"
+      },
+      "creator": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "output_path": {
+        "type": "string"
+      },
+      "sha256": {
+        "type": "string"
+      },
+      "unique_opaque_colors_1_to_255": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "output_path",
+      "bytes",
+      "sha256",
+      "changed_indices",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Create UNI2-IM custom .pal",
+  "writes": "Writes one UNI2-IM custom .pal file to output_path (never game data/chrNNN); existing files need overwrite+confirm_overwrite"
+}

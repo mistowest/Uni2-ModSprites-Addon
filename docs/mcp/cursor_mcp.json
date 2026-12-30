@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "uni2-modsprites-addon": {
+      "command": "/opt/Uni2-ModSprites-Addon/uni2-mcp",
+      "args": [],
+      "env": {
+        "UNI2_SPRITE_KNOWLEDGE_ROOT": "/opt/Uni2-ModSprites-Addon/knowledge"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "description": "Return the most recent entries of the local MCP write audit log (JSON Lines). Every non-read-only tool call is recorded with timestamp, server, arguments and result summary.",
+  "destructive": false,
+  "domain": "projects",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "limit": {
+        "description": "Number of newest entries to return (default 50)",
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "type": "object"
+  },
+  "name": "audit_tail",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "entries": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "exists": {
+        "type": "boolean"
+      },
+      "log_path": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "total_entries": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "log_path",
+      "exists",
+      "total_entries",
+      "entries"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Read MCP audit log",
+  "writes": ""
+}

@@ -1,0 +1,206 @@
+> Documento em português (pt-BR). A versão canônica em inglês está em [../CHANGELOG.md](../CHANGELOG.md). Nomes de arquivos, comandos e caminhos permanecem inalterados.
+
+# Registro de Alterações
+
+Todas as mudanças notáveis de **Uni2-ModSprites-Addon** (autor: **MrWest**). Vocabulário de status: implementado
+(validado por testes automatizados, salvo indicação em contrário), experimental (precisa de verificação manual/no jogo real), planejado.
+
+## Não lançado
+
+### Exportação de diagnósticos do add-on sem bloquear o jogo (implementado, verificação no jogo em investigação)
+
+- Pressionar **Diagnostics** na janela **Sprite Variations** não bloqueia mais o loop de frames do jogo. O callback
+  nativo `OnFrame` consome `diagnostics.request` com o novo helper `takeDiagnosticsRequest` (testado por unidade
+  para remoção de espaços do seletor, idioma padrão e exclusão da requisição) e inicia uma thread de trabalho Win32
+  de baixa prioridade (`CreateThread` + `THREAD_PRIORITY_BELOW_NORMAL`) que executa `exportVariationDiagnostics` sem
+  chamar APIs do host. A conclusão e os erros são publicados sob uma seção crítica e recolhidos por `OnFrame` na
+  thread do jogo, que registra o resultado no log e mostra os toasts de início/conclusão/falha. Só uma exportação
+  roda por vez (uma requisição recebida enquanto ocupado é consumida e ignorada com um aviso), e
+  `UNI2_AddonShutdown` aguarda e fecha a thread antes de descarregar a DLL. A `Uni2ModSpritesAddon.dll` foi
+  recompilada e instalada ao vivo; a capacidade de resposta dentro do jogo segue em verificação manual.
+- A entrada genérica de diagnósticos de paleta acima compartilha esse caminho não bloqueante do add-on; seu
+  comportamento de CLI/MCP não mudou.
+
+### Bundles cientes de paleta e overrides de paleta do add-on (implementado, captura de paleta no jogo em investigação)
+
+- Captura/validação/importação de paleta em bundles: um `palette/palette.pal` declarado é autoritativo; sem ele,
+  diferenças consistentes nos índices usados entre as tabelas PLTE dos PNGs indexados e uma paleta de projeto
+  stock são capturadas (índice 0 e índices não usados ignorados); diferenças conflitantes ou em projeto não stock
+  são rejeitadas como `palette_inconsistent` / `palette_mismatch`. RGBA é mapeado exatamente contra a paleta alvo
+  (declarada, capturada ou do projeto). A importação aplica a paleta alvo ao final (`paletteApplied` / MCP
+  `palette_applied`), normaliza os PNGs editados para ela, faz rollback de edições e paleta em falha, mantém o
+  dry-run apenas em memória e conta mudanças apenas de paleta em `writes_performed`; `bundle_validate` roda a
+  mesma pré-passagem somente leitura e relata todos os problemas.
+- Override `.pal` do add-on: `manifest.palette` é validado (caminho exatamente `palette.pal`, tamanho, SHA-256,
+  parse `.pal`); a paleta de um pacote selecionado é sintetizada em um `.pal` contado de 130 linhas (cabeçalho de
+  16 bytes `{0x0000ffff,1,0,130}` + 130 linhas idênticas com alpha 255, 133136 bytes) e instalada atomicamente em
+  par com o `.cg` em `UNI2-IM/Mods/data/chrNNN/chrNNN.pal` (somente paleta de batalha; `_csel`/`_coloredit`
+  intactas). Alvos `.cg`/`.pal` gerenciados são registrados em `state.json`, entradas do catálogo expõem
+  `palette` / `paletteTarget`, candidatos com alvos conflitantes são ignorados, um `.cg` ou `.pal` não gerenciado
+  bloqueia o par (`skipped == 2`) e a remoção de paleta gerenciada registra `removed managed palette`. Isso
+  corrige o sintoma de roupa verde em que a PLTE personalizada do PNG era renderizada com o `.pal` stock. Teste
+  unitário `addon_palette_override`.
+- Pacotes de variação Tipo B carregam a paleta do projeto (`variation_build` `palette_override`), e
+  docs/skills descrevem autoria, validação e instalação de paleta.
+
+### Exportação genérica de diagnósticos de paleta orientada a IA (implementado, clique no menu do add-on em investigação)
+
+- Adicionado `src/diagnostics/`, exportador de diagnósticos orientado a dados que funciona para todos os 28
+  personagens sem tabelas por personagem: CLI `uni2-sprite diagnostics export (--project DIR | --package DIR)
+  --out DIR [--source working|original] [--palette original|active|embedded|custom] [--palette-file FILE.pal]
+  [--label NAME] [--lang en|pt-BR|es] [--zip] [--force] [--json]` e MCP `diagnostics_export` (domínio `bundles`
+  agora com 7 ferramentas; 51 ferramentas em 11 domínios).
+- Grava `<label>_Diagnostic.pal` (paleta contada de 1176 bytes), `<label>_IndexCounts.csv`,
+  `<label>_UsedIndices.png`, `<label>_DiagnosticSprites.png`, máscaras por índice `masks/index_NNN.png`,
+  `layout.json`, `manifest.json`, `README.txt` localizado e zip opcional, com modos de paleta `original`,
+  `active`, `embedded` e `custom`, campos estruturados no resultado, origem somente leitura e guardas de
+  sobrescrita. O botão **Diagnostics** do add-on grava `diagnostics.request` (`<selector>|<language>`); o callback
+  nativo consome a requisição e executa a exportação somente pasta para
+  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/` com a paleta original em uma thread
+  de trabalho em segundo plano (veja a entrada não bloqueante abaixo). O parse/exportação de `diagnostics.request`
+  é testado por unidade (`addon_diagnostics_export`) e o botão do menu é coberto por `addon_menu_lua_contract`.
+- Adicionada a Skill de fluxo `export-diagnostics` (47 Skills, 8 fluxos), fato de conhecimento (80 fatos),
+  `docs/DIAGNOSTICS_EXPORT.md` (+ pt-BR/es) e testes/schemas de diagnósticos; `docs/MCP_TOOLS_REFERENCE.md` e
+  verificações do repositório atualizados (51 ferramentas MCP, 80 fatos, 47 Skills).
+
+### Validação somente leitura de bundle por sprite (implementado)
+
+- Adicionados `uni2-sprite bundle validate --project DIR --bundle PATH [--format F] [--accept-rgba] [--json]` e MCP
+  `bundle_validate` (domínio `bundles` agora com 7 ferramentas): validação somente leitura
+  (`writesPerformed` / `writes_performed = false`) contra o `.cg` do projeto, que relata todos os problemas em uma
+  passagem em vez de parar na primeira falha, compartilhando `validateBundle` com o caminho de importação.
+- Verifica regras de arquivo do contêiner; `manifest.json` (`format`, `kind`, character id, lista de sprites não
+  vazia; divergências de tamanho/hash do arquivo são avisos); declaração, presença e parse de
+  `palette/palette.pal` opcional; e cada sprite do manifesto (id editável, nome `sprites/%04d.png`, dimensões
+  contra projeto e manifesto, PNG indexado de 8 bits ou RGBA exato opcional, diagnósticos de alfa/cores sem
+  correspondência/ambíguas com amostras, píxeis dentro dos spans de alinhamento armazenados, teste de escrita no
+  `.cg` em uma cópia, comparação com pixels originais para `changed_pixels`).
+- Problemas carregam `code`, `severity` (`error`/`warning`), `scope`, `spriteId` (`-1` para nível de bundle),
+  `file` e `message`; falhas estruturais retornam cedo apenas para `archive_invalid`, `manifest_missing` e
+  `manifest_invalid`. Registros por sprite expõem todas as medições mesmo quando outra verificação falhou, e
+  `valid` é verdadeiro somente quando `errorCount == 0`. Limites de RGBA aceitos na importação e entradas
+  estritas de bundle permanecem inalterados.
+- Adicionada a Skill de fluxo `validate-bundle` (47 Skills, 8 fluxos) documentando cada regra, código de problema,
+  campo CLI/MCP por sprite e correção, além de testes de unidade/integração/MCP `bundle_validation` e documentação
+  (+ pt-BR/es). Ferramentas MCP cresceram para 51 em 11 domínios e a base de conhecimento para 80 fatos.
+
+### Importação do jogo e bundles de sprites editáveis (implementado)
+
+- Descoberta somente leitura da pasta do jogo (`game list` / MCP `game_list_characters`) em `<root>/chrNNN`,
+  `<root>/data/chrNNN`, `UNI2-IM/Packs/*/data/chrNNN` e raízes diretas `UNI2-IM`/`Packs`/`data`; apenas pastas
+  com `.cg` são listadas e a disponibilidade opcional de `.pal`/`.pat`/`.ha6` é informada.
+- Importação direta de projeto a partir do jogo (`game import` / MCP `game_import_character`) com substituição
+  opcional de paleta, extração por padrão e recusa de criação de projetos dentro da raiz do jogo, `data/chrNNN`
+  ou `UNI2-IM`.
+- Bundles de sprites editáveis (`bundle export|validate|inspect|import`, MCP
+  `bundle_export|bundle_validate|bundle_inspect|bundle_import`): contêineres diretório, `.zip`, `.tar` e
+  `.tar.gz`/`.tgz` com `manifest.json`, PNGs indexados e `palette/palette.pal` opcional. Leitores em memória
+  limitados rejeitam traversal/caminhos absolutos, duplicatas, symlinks, criptografia, compressão não suportada,
+  ZIP64, CRCs inválidos e gzip malformado/multi-membro; a importação valida cada entrada e testa PNGs pelo escritor
+  `.cg` antes de editar `edits/` transacionalmente (com rollback), suporta dry-run, avisos de hash do manifesto,
+  RGBA opcional, proteções de sobrescrita/confirmação e inicialmente mantinha a paleta do projeto inalterada (a captura/aplicação de paleta está descrita na seção mais recente acima).
+- Adicionados `src/bundles/` (`sprite_bundles`), comandos CLI `game`/`bundle`, domínio MCP `bundles` (7 ferramentas;
+  51 ferramentas em 11 domínios / 11 binários de domínio), testes de unidade/integração/MCP e
+  `docs/BUNDLE_TRANSFER.md` (+ pt-BR/es).
+- Base de conhecimento cresceu para 80 fatos; biblioteca de Skills cresceu para 47 Skills (novas skills de fluxo
+  `bundle-and-game-transfer` e `validate-bundle`, além de Skills de personagem/gerais/fluxos atualizadas);
+  documentos, schemas, notas MCP e verificações do repositório atualizados (51 ferramentas, 11 domínios).
+
+### Add-on híbrido do UNI2-IM e pipeline do Mod (implementado, experimental em tempo de execução)
+
+- Substituída a integração anterior via código-fonte do UNI2-IM por um add-on híbrido em `src/addon/` (`addon.ini` +
+  `menu.lua` + `Uni2ModSpritesAddon.dll`, `Id = uni2-modsprites-addon`, `Entry = menu.lua`,
+  `Native = Uni2ModSpritesAddon.dll`, API de add-on v7 + API de UI Lua do UNI2-IM). Nenhum patch/hook do UNI2-IM é
+  usado.
+- `Uni2ModSpritesAddon.dll` exporta `UNI2_AddonInit`/`UNI2_AddonShutdown`, varre
+  `UNI2-IM/Palettes/<Character>/<Variation>/`, valida manifestos/hashes Type B, grava `catalog.json` (incluindo
+  candidatos inválidos e o problema deles) e materializa o `sprites/chrNNN.cg` selecionado em
+  `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`. As configurações `Enabled` e `Variation` ficam em
+  `Addon.uni2-modsprites-addon`; `Variation` vazio aplica automaticamente quando existe exatamente um pacote
+  válido para um personagem, `none` não aplica nada e seletores separados por vírgula/ponto e vírgula/pipe
+  escolhem entre vários pacotes. Overrides gerenciados são registrados em `state.json`; apenas arquivos gerenciados
+  anteriormente e inalterados são removidos, e arquivos não gerenciados nunca são sobrescritos.
+- `menu.lua` adiciona a janela **Sprite Variations** aos cartões do launcher `F1 -> Mod` do UNI2-IM: lista de pacotes
+  por personagem a partir de `catalog.json`, marcadores ativos de `state.json`, botão **Usar** por variação, **Usar
+  nenhuma (original)** por personagem, **Automático** / **Nenhuma** globais, ativar/desativar e **Atualizar
+  pacotes**, localizado em inglês, português e espanhol. Ele grava `Enabled`/`Variation` pela API de configuração do
+  host mais `apply.request`/`rescan.request`; o callback nativo `OnFrame` consulta essas requisições (~400 ms) e
+  troca seleções ao vivo sem reiniciar o jogo.
+- `tools/verify_addon.py` verifica estaticamente exportações/importações da DLL PE32. `tools/assemble_mod.py`, o alvo
+  CMake `uni2-mod`, `tools/build_mod.ps1`, `inbox/` e o job `Mod` de CI/release do GitHub Actions agora preparam o
+  add-on em `UNI2-IM/Addons/Uni2-ModSprites-Addon/` (incluindo `menu.lua`) mais pacotes validados em
+  `UNI2-IM/Palettes/`; o zip do Mod não inclui mais binários do UNI2-IM. A validação de pacote de variação agora
+  aceita apenas alvos `data/chrNNN/chrNNN.cg`.
+- A descoberta do jogo não varre mais `UNI2-IM/Patches`; as fontes são `data`, `pack:<name>` ou `custom`.
+- Adicionada cobertura unitária (`addon_apply_variation`: aplicação, idempotência, desativação/remoção, proteção de
+  arquivos não gerenciados, comportamento de seletores; `addon_catalog_and_none_selector`: escrita do catálogo,
+  candidatos inválidos, seletor `none` e requisições do menu; `addon_menu_lua_contract`: janela/botões/ações com stub
+  de host Lua), um smoke test em layout descartável, checagem de sintaxe Lua 5.4 e um cross-build MinGW i686
+  verificado por `tools/verify_addon.py`. O carregamento no host/jogo real do UNI2-IM permanece pendente.
+- Execução de testes Linux registrada: 2034 verificações unitárias (incluindo as três suítes do add-on e
+  `bundle_validation`), 195 de integração e 1255 de MCP (3484 verificações, 0 falhas).
+
+## 0.1.0 — 2026-12-29 (estado inicial público do repositório)
+
+### Identidade e repositório
+
+- Projeto, strings de gerador, títulos de desktop, informações do servidor MCP e documentação identificam-se como
+  **Uni2-ModSprites-Addon**; os nomes dos executáveis permanecem `uni2-sprite`, `uni2-sprite-editor`, `uni2-sprite-audit` e
+  `uni2-mcp*`.
+- Inglês é o idioma padrão para código, documentação, UI e knowledge. Documentação em português (`pt-BR`) e espanhol (`es`)
+  adicionada (`README.pt-BR.md`, `README.es.md`, `docs/pt-BR/`, `docs/es/`, documentos de personagem localizados);
+  a UI desktop suporta `UNI2_UI_LANG` (`en` padrão, `pt-BR`, `es`).
+- Adicionados `LICENSE` MIT (Copyright 2026 MrWest), `THIRD_PARTY_NOTICES.md`, `.gitignore`, `inbox/`.
+
+### Núcleo, formatos, editor e CLI (implementado)
+
+- Analisador/gravador `.cg` BMP Cutter3 com validação de spans; analisador `.pal` oficial e UNI2-IM + gravador personalizado; analisadores
+  somente leitura de `.pat`/`.ha6`.
+- Fluxo de projeto: criar, extrair (PNG indexado de 8 bits preservando índices de paleta + metadados), listar, exportar,
+  comparar, importar (indexado ou RGBA mapeado sem ambiguidade), reverter, validar, paleta definir/redefinir/info.
+- Reconstrução com escritas de píxeis no local, validação por nova análise, round-trip idêntico byte a byte sem edição.
+- Pacotes de variação Tipo B (`manifest.json`, `.cg` reconstruído, PNGs editados, `palette.pal` opcional), validação,
+  instalação/listagem em `<UNI2-IM>/Palettes/`.
+- Frontends desktop GTK 3 (Linux) e Win32/GDI (Windows) compartilhando `EditorModel` (UI em inglês por padrão, traduções via
+  `UNI2_UI_LANG`).
+- Auditoria de pipeline headless por personagem `uni2-sprite-audit`; 28/28 personagens passam.
+- Execução de testes Linux registrada: 1304 verificações unitárias, 134 verificações de integração e 958 verificações MCP.
+
+### IA e automação (implementado)
+
+- Servidores MCP headless: `uni2-mcp` mais 10 binários de domínio, 44 ferramentas em 10 domínios, JSON-RPC 2.0 stdio (newline
+  e enquadramento `Content-Length`), validação de schemas de entrada/saída, resultados estruturados, log de auditoria, proteções de escrita.
+- Automação Lua 5.4 somente leitura em sandbox (`app.*`, `log`, `fail`, limites, sem `os/io/package/debug/require/load`).
+- Base de conhecimento compartilhada (`knowledge/index.json`, 76 fatos com classificações e fontes), documentos por personagem
+  em `characters/` (7 documentos cada; en + pt-BR + es), biblioteca de Skills (`skills/general`, `skills/workflows`,
+  `skills/characters`, `skills/palettes`), configurações de cliente MCP (`docs/mcp/`).
+
+### Integração UNI2-IM e build do Mod (inicial; substituída pelo add-on nativo em Não lançado)
+
+- A integração inicial com o UNI2-IM e o empacotamento do Mod foram introduzidos; mais tarde foram substituídos pelo
+  add-on nativo descrito na seção Não lançado, que remove qualquer dependência de uma build modificada do UNI2-IM.
+- Pipeline de Mod: `tools/assemble_mod.py`, alvo CMake `uni2-mod`, `tools/build_mod.ps1`, fluxo de validação de `inbox/`,
+  `BUILD_INFO.json` com hashes do pacote, saída em pasta do Mod e zip.
+- GitHub Actions: `ci.yml` (testes/verificação/AppImage no Linux + build/testes MSVC no Windows) e `release.yml` (AppImage
+  Linux, zip `.exe` do Windows, zip do Mod, GitHub Release com `SHA256SUMS.txt` em tags `v*`).
+
+### Documentação (implementado)
+
+- Adicionados `EDITOR_GUIDE`, `PROJECT_FORMAT`, `BUILDING`, `CONTRIBUTING`, `SECURITY`, `ROADMAP`, `CHANGELOG`,
+  `AI_INTEGRATION`, `MCP_ARCHITECTURE`, `MCP_INSTALLATION`, `SKILLS_GUIDE`, `AI_WORKFLOWS`, `AI_SECURITY`,
+  `MOD_BUILDING`, `PALETTE_STUDIO`, mais cópias pt-BR/es.
+
+### Lacunas conhecidas / experimental
+
+- Validação no jogo (carregamento do add-on nativo, pickup do override em `Mods/data`, renderização, reprodução de animação,
+  tempo de recarga, conflito P1/P2) pendente de teste manual; checklist em `docs/MOD_BUILDING.md`.
+- Comportamento em tempo de execução no Windows (GUI, diálogos) não exercitado neste ambiente; a CI roda testes no Windows.
+- Reescrita preservadora de bytes de `.pal` e o PAL Color Studio completo estão **planejados** (existem apenas primitivas).
+- Decodificação Shift-JIS de `.ha6` e semântica de `PPTP` desconhecidas.
+- A contagem de ferramentas MCP para paletas continua em 4 ferramentas de paleta de projeto até o PAL Color Studio ser implementado.
+
+## Próximos planejados
+
+- PAL Color Studio (núcleo + CLI + MCP + UI + Skills + testes, veja `docs/PALETTE_STUDIO.md`).
+- Passada de validação no jogo real e resultados no jogo documentados por personagem.
+- Round-trip preservador de bytes de `.pal` e análise de mapeamento paleta/personagem.

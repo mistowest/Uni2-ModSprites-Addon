@@ -1,0 +1,117 @@
+{
+  "description": "Create a sprite editing project directly from a character found in the game installation (see game_list_characters). Copies the original .cg and optional .pal/.pat/.ha6 into the project's immutable original/ folder and optionally extracts all editable sprites. Use source to choose a specific candidate (source label, relative directory or absolute folder). The project_dir must be new or empty and must not be inside the game folder, data/chrNNN or UNI2-IM. Game files are never modified.",
+  "destructive": false,
+  "domain": "bundles",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "character_id": {
+        "description": "Character id such as chr007",
+        "maxLength": 6,
+        "minLength": 6,
+        "type": "string"
+      },
+      "extract": {
+        "description": "Extract all supported sprites immediately (default true)",
+        "type": "boolean"
+      },
+      "game_root": {
+        "description": "Game installation folder (or UNI2-IM/data folder) to read from",
+        "minLength": 1,
+        "type": "string"
+      },
+      "name": {
+        "description": "Optional project display name",
+        "maxLength": 120,
+        "type": "string"
+      },
+      "palette_path": {
+        "description": "Optional custom UNI2-IM .pal to apply as the project palette",
+        "type": "string"
+      },
+      "project_dir": {
+        "description": "New or empty project directory outside the game folder",
+        "minLength": 1,
+        "type": "string"
+      },
+      "source": {
+        "description": "Optional candidate selection: source label (e.g. data or pack:sample), relative folder or absolute directory",
+        "type": "string"
+      }
+    },
+    "required": [
+      "game_root",
+      "character_id",
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "game_import_character",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "already_present": {
+        "type": "integer"
+      },
+      "character_folder": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      },
+      "extracted": {
+        "type": "integer"
+      },
+      "game_data_modified": {
+        "type": "boolean"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "project_name": {
+        "type": "string"
+      },
+      "skipped_unsupported": {
+        "type": "integer"
+      },
+      "source": {
+        "type": "object"
+      },
+      "sprites": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "project_name",
+      "character_id",
+      "character_name",
+      "character_folder",
+      "source",
+      "sprites",
+      "extracted",
+      "already_present",
+      "skipped_unsupported",
+      "game_data_modified",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Import character from game installation",
+  "writes": "Creates a new project directory with project.json, original/ copies and extracted/ sprites; reads game files without modifying them"
+}

@@ -1,0 +1,62 @@
+{
+  "description": "Return knowledge-base facts tagged with a character id (structural findings, limitations, validation evidence). Read-only.",
+  "destructive": false,
+  "domain": "knowledge",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "character_id": {
+        "description": "Character id such as chr007",
+        "maxLength": 6,
+        "minLength": 6,
+        "type": "string"
+      },
+      "knowledge_root": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "character_id"
+    ],
+    "type": "object"
+  },
+  "name": "knowledge_get_character",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "character_id": {
+        "type": "string"
+      },
+      "count": {
+        "type": "integer"
+      },
+      "facts": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "knowledge_root": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "knowledge_root",
+      "character_id",
+      "count",
+      "facts"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Read character knowledge facts",
+  "writes": ""
+}

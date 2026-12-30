@@ -1,0 +1,73 @@
+{
+  "description": "Revert one sprite (sprite_id) or every edited sprite (all=true) to the original .cg bitmap by deleting its saved edit and updating edits/edits.json.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "all": {
+        "description": "Revert every edited sprite (default false)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_revert",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "all": {
+        "type": "boolean"
+      },
+      "edited_sprite_count": {
+        "type": "integer"
+      },
+      "modified_sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "reverted": {
+        "type": "boolean"
+      },
+      "reverted_count": {
+        "type": "integer"
+      },
+      "sprite_id": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "all",
+      "reverted",
+      "reverted_count",
+      "modified_sprite_ids",
+      "edited_sprite_count"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Revert sprite edits",
+  "writes": "Removes one or all files under edits/sprites/ and updates edits/edits.json (recovery to original)"
+}

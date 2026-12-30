@@ -1,0 +1,116 @@
+{
+  "description": "Install a validated multi-file variation package into a UNI2-IM installation's Palettes folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.",
+  "destructive": true,
+  "domain": "variations",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "confirm": {
+        "description": "Must be true: explicit authorization to install into UNI2-IM",
+        "type": "boolean"
+      },
+      "overwrite": {
+        "description": "Replace an existing variation folder after backing it up (default false)",
+        "type": "boolean"
+      },
+      "package_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "uni2_im_root": {
+        "description": "UNI2-IM installation root (contains Palettes/)",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "package_dir",
+      "uni2_im_root",
+      "confirm"
+    ],
+    "type": "object"
+  },
+  "name": "variation_install",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "backup_path": {
+        "type": "string"
+      },
+      "cg_bytes": {
+        "type": "integer"
+      },
+      "cg_sha256": {
+        "type": "string"
+      },
+      "character_folder": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      },
+      "game_data_modified": {
+        "type": "boolean"
+      },
+      "installed_path": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "package_dir": {
+        "type": "string"
+      },
+      "palette_included": {
+        "type": "boolean"
+      },
+      "replaced_existing": {
+        "type": "boolean"
+      },
+      "target_paths": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "uni2_im_root": {
+        "type": "string"
+      },
+      "variant_id": {
+        "type": "string"
+      },
+      "variant_name": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "installed_path",
+      "replaced_existing",
+      "backup_path",
+      "character_id",
+      "character_folder",
+      "variant_id",
+      "variant_name",
+      "game_data_modified",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Install variation into UNI2-IM",
+  "writes": "Copies a validated package into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files"
+}

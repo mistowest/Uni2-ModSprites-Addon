@@ -1,0 +1,83 @@
+{
+  "description": "Parse PAniDataFile (.pat) metadata read-only: counts of patterns, parts, atlases and bounded atlas headers. Texture payloads are not decoded and .pat is never written.",
+  "destructive": false,
+  "domain": "formats",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_items": {
+        "description": "Atlas entries to include (default 10)",
+        "maximum": 100,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "name": "format_inspect_pat",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "atlas_count": {
+        "type": "integer"
+      },
+      "atlases": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "complete": {
+        "type": "boolean"
+      },
+      "end_offset": {
+        "type": "integer"
+      },
+      "file_bytes": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "part_count": {
+        "type": "integer"
+      },
+      "path": {
+        "type": "string"
+      },
+      "pattern_count": {
+        "type": "integer"
+      },
+      "read_only": {
+        "type": "boolean"
+      },
+      "shape_count": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "path",
+      "complete",
+      "pattern_count",
+      "part_count",
+      "atlas_count",
+      "atlases"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect .pat archive",
+  "writes": ""
+}

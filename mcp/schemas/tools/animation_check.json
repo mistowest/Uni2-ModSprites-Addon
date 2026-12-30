@@ -1,0 +1,104 @@
+{
+  "description": "Check the project's animation/sprite consistency after edits: invalid .cg references, which animations are affected by each edited sprite, fully transparent edited sprites, opaque pixels touching the bitmap border (alignment/clipping heuristic) and sequences without visual layers. Heuristic checks complement, but do not replace, in-game visual review. Read-only.",
+  "destructive": false,
+  "domain": "animations",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_issues": {
+        "description": "Maximum issues returned (default 50)",
+        "maximum": 200,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "animation_check",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "cg_layer_count": {
+        "type": "integer"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "checks_are_heuristic": {
+        "type": "boolean"
+      },
+      "edited_sprite_count": {
+        "type": "integer"
+      },
+      "edited_sprite_impact": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "frame_count": {
+        "type": "integer"
+      },
+      "ha6_present": {
+        "type": "boolean"
+      },
+      "invalid_cg_references": {
+        "type": "integer"
+      },
+      "issue_count": {
+        "type": "integer"
+      },
+      "issues": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "issues_truncated": {
+        "type": "boolean"
+      },
+      "layer_count": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "pat_layer_count": {
+        "type": "integer"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sequence_count": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "character_id",
+      "ha6_present",
+      "sequence_count",
+      "frame_count",
+      "layer_count",
+      "invalid_cg_references",
+      "edited_sprite_count",
+      "edited_sprite_impact",
+      "issue_count",
+      "issues",
+      "checks_are_heuristic"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Check animation consistency heuristics",
+  "writes": ""
+}

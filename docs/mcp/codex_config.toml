@@ -1,0 +1,10 @@
+# Codex CLI configuration example.
+# Merge into ~/.codex/config.toml. On Windows use a path such as
+# "C:\\Tools\\Uni2-ModSprites-Addon\\uni2-mcp.exe".
+
+[mcp_servers.uni2-modsprites-addon]
+command = "/opt/Uni2-ModSprites-Addon/uni2-mcp"
+args = []
+
+[mcp_servers.uni2-modsprites-addon.env]
+UNI2_SPRITE_KNOWLEDGE_ROOT = "/opt/Uni2-ModSprites-Addon/knowledge"

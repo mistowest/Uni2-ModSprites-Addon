@@ -1,0 +1,100 @@
+{
+  "description": "Mapping query: with sequence_id, list every .cg sprite used by that sequence; with sprite_id, list every animation that uses the sprite plus bounded frame/layer/offset usages. Read-only.",
+  "destructive": false,
+  "domain": "animations",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_usages": {
+        "description": "Maximum usage entries when querying a sprite (default 50)",
+        "maximum": 500,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sequence_id": {
+        "description": "Sequence to list sprites for (mutually exclusive with sprite_id)",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "sprite_id": {
+        "description": "Sprite to list animations/usages for (mutually exclusive with sequence_id)",
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "animation_sprites",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "animation_count": {
+        "type": "integer"
+      },
+      "animations": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "query": {
+        "enum": [
+          "sequence",
+          "sprite"
+        ],
+        "type": "string"
+      },
+      "sequence": {
+        "type": "object"
+      },
+      "sprite": {
+        "type": "object"
+      },
+      "sprite_count": {
+        "type": "integer"
+      },
+      "sprites": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "usages": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "usages_truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "character_id",
+      "query"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Map sequence and sprite usage",
+  "writes": ""
+}

@@ -1,0 +1,63 @@
+{
+  "description": "Extract (or force re-extract) every supported .cg image as an 8-bit indexed PNG plus metadata under the project's extracted/ folder. Existing extracted files are kept unless force is true.",
+  "destructive": false,
+  "domain": "projects",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "force": {
+        "description": "Overwrite already extracted PNG/metadata files (default false)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "project_extract",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "already_present": {
+        "type": "integer"
+      },
+      "extracted": {
+        "type": "integer"
+      },
+      "force": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "skipped_unsupported": {
+        "type": "integer"
+      },
+      "total": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "force",
+      "total",
+      "extracted",
+      "already_present",
+      "skipped_unsupported"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Extract project sprites",
+  "writes": "Writes indexed PNGs and metadata JSON files under <project_dir>/extracted/ (never touches original/)"
+}

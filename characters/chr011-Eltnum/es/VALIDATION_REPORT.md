@@ -1,0 +1,31 @@
+# Eltnum — informe de validación
+
+Ejecución: `uni2-sprite-audit` (headless, proyecto desechable por personaje, nunca escribe en los archivos originales). Los valores siguientes provienen del informe de auditoría.
+
+| Comprobación | Resultado |
+|---|---|
+| Crear proyecto + copiar/hash de originales | `create_ok=true` |
+| Extracción | `extract_ok=true` — 654 extraídos, 0 ya presentes, 0 no soportados |
+| Integridad del proyecto | `integrity_ok=true` |
+| Round-trip sin edición | `no_edit_round_trip=true`, idéntico byte a byte `true` |
+| Importación sin cambios | `unchanged_import_ok=true`, modificado `false` |
+| Edición representativa (2 píxeles) | sprite 653 (`999_017.bmp`): `edit_import_ok=true`, píxeles modificados 2, `edits_index_ok=true` |
+| Reconstrucción | `reconstruct_ok=true`, `validate_rebuilt_ok=true`, round-trip `true`, bytes modificados 2 |
+| Rechazo de cambio de dimensión | `dimension_change_rejected=true` |
+| Reversión | `revert_ok=true`, limpio `true` |
+| Paquete Tipo B | `package_built=true`, `package_valid=true`, PNG 1 |
+| SHA-256 del `.cg` reconstruido | `885158dcf97c0dbb9c72566ecd3c4f030a806f6c74b32cc519c57fbe73d0b374` |
+
+## Matriz de compatibilidad (este personaje)
+
+| Etapa | Estado |
+|---|---|
+| Descubrimiento de archivos | Confirmado por prueba automatizada |
+| Extracción | Confirmado por prueba automatizada |
+| Edición | Confirmado por prueba automatizada |
+| Importación | Confirmado por prueba automatizada |
+| Reconstrucción | Reconstrucción validada |
+| Integración mediante add-on de UNI2-IM | En investigación (pruebas unitarias/smoke; no cargado dentro del juego aquí) |
+| Validación dentro del juego | En investigación |
+
+Prueba manual pendiente: instalar el add-on y una variación, abrir el juego, confirmar en el registro del add-on la variación activa y la instalación de `Mods/data/chrNNN/chrNNN.cg`, y luego verificar selección, animaciones, transparencia y recarga. Lista de verificación en `docs/MOD_BUILDING.md`.

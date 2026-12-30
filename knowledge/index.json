@@ -1,0 +1,1637 @@
+{
+  "format": 1,
+  "generator": "tools/generate_knowledge.py",
+  "source_report": "uni2-sprite-audit JSON (uni2-audit-report.json, outside the repository)",
+  "classifications": [
+    "Confirmed by code",
+    "Confirmed by automated test",
+    "Confirmed inside the game",
+    "Partially investigated",
+    "Hypothesis",
+    "Unknown"
+  ],
+  "characters": [
+    {
+      "id": "chr000",
+      "name": "Hyde",
+      "folder": "Hyde",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "ad5e18c6c63c92c2ebe41dd3f47ba60e6e23ea7067207fe9fcbe4629fb821ffc",
+      "images": 679
+    },
+    {
+      "id": "chr001",
+      "name": "Linne",
+      "folder": "Linne",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "1014a48ea668a0aa1a1b7d48a510f7ad4f1e532f45bc2527d26a3dd15f0b6064",
+      "images": 669
+    },
+    {
+      "id": "chr002",
+      "name": "Waldstein",
+      "folder": "Waldstein",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "e53923e898a022cc2479ec0744cd7550f4836bd4d9f1cdd67d71b920cd7d8c7d",
+      "images": 644
+    },
+    {
+      "id": "chr003",
+      "name": "Carmine",
+      "folder": "Carmine",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "00687ea9ac266fc7d0c2de9e03acfedadc0a5c1fbd5944d29247dbc611eecba2",
+      "images": 667
+    },
+    {
+      "id": "chr004",
+      "name": "Orie",
+      "folder": "Orie",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "d0a521a30ad3372d80c0752095145cc12495db4cc28620306cc71d52312da8a5",
+      "images": 759
+    },
+    {
+      "id": "chr005",
+      "name": "Gordeau",
+      "folder": "Gordeau",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "383defb6d466117a9d1dab02688ea9c5ad00389302622c9947cc31575afcb2b9",
+      "images": 807
+    },
+    {
+      "id": "chr006",
+      "name": "Merkava",
+      "folder": "Merkava",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "80ecd8cd8d3ce7d4376bc02c0331d0848da92d621dc50978a08be146bc7aff30",
+      "images": 807
+    },
+    {
+      "id": "chr007",
+      "name": "Vatista",
+      "folder": "Vatista",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "ab0e5230f3272b915c465999f7498a6353d2964c106a3a506abf8e9a1a3a5930",
+      "images": 737
+    },
+    {
+      "id": "chr008",
+      "name": "Seth",
+      "folder": "Seth",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "7a09617a4df15bcdef8f224e0aa999d3b0f0483a3ff4e5806c439a45b8c20372",
+      "images": 633
+    },
+    {
+      "id": "chr009",
+      "name": "Yuzuriha",
+      "folder": "Yuzuriha",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "9a0d22c61a1933f6f557661306e6ccc1aefdd73edd450f64e02cc69c4b524384",
+      "images": 689
+    },
+    {
+      "id": "chr010",
+      "name": "Hilda",
+      "folder": "Hilda",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "8429e8ef4dc13335b5d68ac3c6046654a8834f59cc5555735ca2f181724368bf",
+      "images": 772
+    },
+    {
+      "id": "chr011",
+      "name": "Eltnum",
+      "folder": "Eltnum",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "b945e9d47f5763a9fac610cf6bfdd0022521b29a0b46910f70472320dc8459a6",
+      "images": 654
+    },
+    {
+      "id": "chr012",
+      "name": "Nanase",
+      "folder": "Nanase",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "19c9da9f46b5747bf0e6c98324ebe15daa36bf265441aa609aec692416b680ae",
+      "images": 636
+    },
+    {
+      "id": "chr013",
+      "name": "Byakuya",
+      "folder": "Byakuya",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "fbbb5f7f15abbfb2f7812d7517fcb8f7d9f25fbb39cf2049e2e8114ab3f7bf79",
+      "images": 650
+    },
+    {
+      "id": "chr014",
+      "name": "Akatsuki",
+      "folder": "Akatsuki",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "ee0653b2e2ac07c96d8780375d442e1e6bf4a67571b3cc655e37ce41ed84e5ba",
+      "images": 623
+    },
+    {
+      "id": "chr015",
+      "name": "Chaos",
+      "folder": "Chaos",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "f5b3fbd4c8f57cefae8e75f2f755b08e84358f7a83f3876e2d3a4c4f7c090024",
+      "images": 732
+    },
+    {
+      "id": "chr016",
+      "name": "Wagner",
+      "folder": "Wagner",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "7ae701bdf90d725fc410e7a04e578735e251c928289624c0c2f9e524faa9fabd",
+      "images": 714
+    },
+    {
+      "id": "chr017",
+      "name": "Enkidu",
+      "folder": "Enkidu",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "d653e25d3c219bd4c9a6d1e38bd24ce161ff5221e1055054f8cabe9edcae1423",
+      "images": 723
+    },
+    {
+      "id": "chr018",
+      "name": "Londrekia",
+      "folder": "Londrekia",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "c88104b03782298c67157ee6ded3cdd6e2e3ac76cd953e0c800ad3db45b779ab",
+      "images": 717
+    },
+    {
+      "id": "chr019",
+      "name": "Tsurugi",
+      "folder": "Tsurugi",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "55b8d6f4cf3b7471f0241987c7939a5c6605d8daf1c166b20d1abb601ca2b259",
+      "images": 748
+    },
+    {
+      "id": "chr020",
+      "name": "Uzuki",
+      "folder": "Uzuki",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "a0491bf5de496bcab730f8205d5dd48b571298caaced3cd883bc11bdb22c23fc",
+      "images": 807
+    },
+    {
+      "id": "chr021",
+      "name": "Mika",
+      "folder": "Mika",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "fe7941e5a6a3aa6ef3dee38d4debf4e6186e0cc88b8f1150ad559041eee245f6",
+      "images": 603
+    },
+    {
+      "id": "chr022",
+      "name": "Kaguya",
+      "folder": "Kaguya",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "6b2e399ff5cbefe38462e41602216236c07a2d09ba067bd5787f5e17ef188d5e",
+      "images": 775
+    },
+    {
+      "id": "chr023",
+      "name": "Kuon",
+      "folder": "Kuon",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "d14a1e56333e49cd4c0fabfc10549983c579500400c4321016946c54e1c11809",
+      "images": 670
+    },
+    {
+      "id": "chr024",
+      "name": "Phonon",
+      "folder": "Phonon",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "42f05b13135e93e968a8850d6b8fbf52ae5e103640ce965e6a1fc47d818b6740",
+      "images": 652
+    },
+    {
+      "id": "chr025",
+      "name": "Ogre",
+      "folder": "Ogre",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "727833bc82cba774d4d472e4b0e46e14229bfbd9c18cbd996c98949c4ade58be",
+      "images": 755
+    },
+    {
+      "id": "chr026",
+      "name": "Izumi",
+      "folder": "Izumi",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "fb42a09e743e14771d72943f6871456a8ee2a08e57f1c6b7f9bd81589910a182",
+      "images": 1598
+    },
+    {
+      "id": "chr027",
+      "name": "Zohar",
+      "folder": "Zohar",
+      "audit_status": "suportado",
+      "automated_compatibility": "Reconstruction validated",
+      "in_game": "Under investigation",
+      "cg_sha256": "991f74e28cbf105b8182bcc43bbf0542c6d69538a8fe715736697d3e676688a7",
+      "images": 899
+    }
+  ],
+  "facts": [
+    {
+      "id": "format-cg",
+      "category": "format",
+      "title": ".cg battle sprite archive",
+      "summary": ".cg files (chrNNN.cg) are BMP Cutter3 sprite banks: an image table, inline alignment rectangles holding 8bpp pixel indices, and eight 1024-byte embedded palettes at offset 0x14.",
+      "body": "Header offset 0x14 holds eight 256-colour palettes (B,G,R,A byte order; stock alpha is 1 and is not used as sprite transparency). The image table starts at 0x2014. Each image has a canvas size, bounds rectangle, type id and a list of alignment rectangles (\"spans\") whose bytes are stored contiguously in the file. Pixels outside the spans are implicitly transparent (index 0). Stock character files use typeId 0, bpp 8, copyFlag 0 and inline spans; only this combination is edited. Palette index 0 is transparent. Reconstruction overwrites only pixel span bytes of edited images; headers, tables, names, unused bytes and .ha6/.pat/.pal are untouched.",
+      "source": "src/formats/src/CgFile.cpp; src/formats/include/sprite/CgFile.h; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "cg",
+        "format",
+        "8bpp",
+        "spans",
+        "palette"
+      ]
+    },
+    {
+      "id": "format-pal",
+      "category": "format",
+      "title": ".pal palette files",
+      "summary": "Three families exist: stock chrNNN.pal (16-byte header, count at offset 12, then count x 1024-byte RGBA rows; stock files have 130 rows / 133136 bytes), UNI2-IM custom palettes (raw 1024-byte row, legacy UIPL container, or counted container with optional UI2E/legacy effect block and UNI2IMPL metadata trailer), and the project-derived 1176-byte container written by pal::serializeFile.",
+      "body": "Stock chrNNN.pal: 16-byte header, row count at offset 12, then count rows of 256 RGBA colours (1024 bytes each). Stock files audited here have 130 rows and 133136 bytes; row 0 is the default preview palette. Index 0 is always transparent when rendering sprites. UNI2-IM custom .pal in Palettes/<Character>/ is parsed by src/formats/src/PalFile.cpp: a raw 1024-byte row; a legacy UIPL file (4-byte magic, 4-byte version, 32-byte name, 32-byte creator, 64-byte description, then 1024 colour bytes); or a counted container whose palette starts at offset 4 or 16, optionally followed by effect colours (a second 1024-byte row when count >= 2, or a UI2E compact block: magic \"UI2E\", uint16 count, count x 4 bytes [index,r,g,b]) and an optional UNI2IMPL trailer holding an 8-byte magic plus 32-byte name, 32-byte creator and 64-byte description. pal::serializeFile writes a 16-byte header {0x0000ffff,1,0,1}, one 1024-byte row and a 136-byte UNI2IMPL trailer (1176 bytes total, no effect block). When a Type B variation package carries palette.pal, the add-on synthesizes a game-counted .pal (header {0x0000ffff,1,0,130} plus 130 identical 1024-byte rows with alpha 255) and installs it as Mods/data/chrNNN/chrNNN.pal paired with the selected .cg; the _csel and _coloredit palettes are never touched. See docs/PALETTE_STUDIO.md.",
+      "source": "src/formats/src/PalFile.cpp; src/formats/include/sprite/PalFile.h; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "pal",
+        "format",
+        "palette",
+        "uni2-im"
+      ]
+    },
+    {
+      "id": "format-pat",
+      "category": "format",
+      "title": ".pat layered parts file (read-only)",
+      "summary": ".pat is a DXT5/true-colour layered atlas file referenced by .ha6 layers; this toolchain parses it structurally for statistics only and never writes it.",
+      "body": "The .pat parser enumerates header fields, DXT5 texture blocks and layer records used for catalog statistics (pat_layer_uses per character). It is strictly read-only: no import, edit, reconstruction or packaging path writes .pat files. Variation packages and the native add-on only target data/chrNNN/chrNNN.cg; the package validator rejects .pat, .ha6, gameplay files and scripts.",
+      "source": "src/formats/src/PatFile.cpp; src/integration/src/VariantPackage.cpp; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "pat",
+        "format",
+        "read-only"
+      ]
+    },
+    {
+      "id": "format-ha6",
+      "category": "format",
+      "title": ".ha6 animation sequences (read-only)",
+      "summary": ".ha6 holds animation sequences, frame durations and layer references to .cg sprites and .pat layers; it is parsed read-only to map sprites to animations.",
+      "body": "The read-only parser extracts 1000 sequences per character in the audited stock files, with frame durations and layer entries referencing .cg sprite indices and .pat layers. Known AT tags: ATBC and ATRF carry a 4-byte payload; ATS3, ATS5 and ATS6 carry no payload. Sequence names are raw bytes (Shift-JIS/CP932 in stock files); this toolchain only exposes an ASCII preview, so non-ASCII names are not decoded. The PPTP tag observed in parts 992+ is parsed structurally but its semantics are unknown. No .ha6 file is ever modified.",
+      "source": "src/formats/src/Ha6File.cpp; src/extraction/src/Catalog.cpp; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "ha6",
+        "format",
+        "read-only",
+        "animations"
+      ]
+    },
+    {
+      "id": "format-project",
+      "category": "format",
+      "title": "uni2-sprite project layout",
+      "summary": "A project is a directory with project.json, original/ copies+hashes, extracted/ PNG+metadata, edits/ overrides and an optional palette/.",
+      "body": "project.json records format 1, generator, character id/name/folder, source file sizes and SHA-256 hashes and palette mode (stock or custom). original/ holds byte-identical copies of chrNNN.cg/.pal/.pat/.ha6. extracted/ holds catalog.json, sprites/NNNN.png (8-bit indexed PNG preserving palette indices) and metadata/NNNN.json. edits/ holds edits.json and modified indexed PNGs; original sprites are never overwritten. palette/ stores an optional custom palette.pal. Every import is validated against the .cg layout before being written, so an unrepresentable edit can never corrupt the project or the archive.",
+      "source": "src/project/src/Project.cpp; src/project/include/sprite/Project.h; tests/integration/integration_tests.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "project",
+        "format",
+        "workflow"
+      ]
+    },
+    {
+      "id": "format-variant-package",
+      "category": "format",
+      "title": "Type B variation package",
+      "summary": "A package is <outputRoot>/<CharacterFolder>/<VariantName>/ with manifest.json, sprites/chrNNN.cg, edited sprites/NNNN.png and optional palette.pal.",
+      "body": "manifest.json (format 1, kind \"uni2-sprite-variant\") records the character, assets (target data/chrNNN/chrNNN.cg), SHA-256 and size of the rebuilt .cg, the list of edited sprites with hashes, the optional palette object (path \"palette.pal\", size, sha256 and optional name) and explicit safety flags (gameplayDataModified=false, ha6Modified=false, scriptFilesModified=false, allowedTargetsOnly=true). The package asset is sprites/chrNNN.cg and the optional palette.pal; the native UNI2-IM add-on materialises the .cg at Mods/data/chrNNN/chrNNN.cg and, when palette.pal is declared, parses it with pal::parseFile and installs the synthesized 130-row game .pal at Mods/data/chrNNN/chrNNN.pal as an atomic pair with the .cg. Package validation re-checks hashes, sizes, safe paths, the .cg target restriction, the optional palette size/hash/format and the PNG round-trip of every edited sprite.",
+      "source": "src/integration/src/VariantPackage.cpp; tests/integration/integration_tests.cpp; tests/integration/mcp_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "package",
+        "variant",
+        "format",
+        "uni2-im"
+      ]
+    },
+    {
+      "id": "format-sprite-bundle",
+      "category": "format",
+      "title": "Editable sprite transfer bundles",
+      "summary": "A bundle is a directory or archive (.zip, .tar, .tar.gz/.tgz) with manifest.json, indexed sprites/NNNN.png files and an optional palette/palette.pal, used to edit sprites elsewhere and import them back into a project.",
+      "body": "Bundle manifest (format 1, kind \"uni2-sprite-bundle\") records character identity, project name, source .cg SHA-256, custom palette metadata, and for each sprite its id, name, dimensions, modified flag, relative path, size and SHA-256. Sprites are exported as 8-bit indexed PNGs preserving UNI2 palette indices; missing or changed PNG hashes during inspection or import raise a warning rather than a rejection. Export supports the whole project, specific sprite ids or only modified sprites and can omit the palette. ZIP archives are stored or deflated; TAR archives are ustar; tar.gz/tgz uses a single gzip member. Readers enforce relative safe paths, duplicate/entry/size limits, no symlinks, no encryption/ZIP64/gzip trailing data or multi-member streams. Import validates every entry (character id, safe paths, archive CRCs, PNG probe, spans and dimensions) in a transactional pass before updating edits/, supports dry-run and RGBA opt-in, warns on PNGs changed since export, reverts edits that equal the original, and requires an explicit overwrite flag to replace or remove existing edits. Palette semantics: a declared palette/palette.pal is authoritative; without a declaration, the PLTE colours of 8-bit indexed PNGs at used indices 1..255 are captured when the project still uses the stock palette and must agree across all sprites. Index 0 and unused indices are ignored. A mismatch against the declared or project custom palette, or disagreement between sprites, is rejected (palette_mismatch / palette_inconsistent). RGBA PNGs map against the declared or captured target palette. A declared or captured palette switches the project to that custom palette before edits are normalized (paletteApplied / palette_applied=true); dry-run is safe and writes_performed includes palette changes. CLI: uni2-sprite bundle export|import|inspect|validate. MCP: bundle_export, bundle_import, bundle_inspect, bundle_validate. bundle validate / bundle_validate is read-only, checks every manifest, palette and sprite rule against a project without stopping at the first failure, and reports all issues plus per-sprite fields such as changed_pixels, outside_span_nonzero and representable.",
+      "source": "src/bundles/src/Bundle.cpp; src/cli/main.cpp; src/mcp/src/BundlesTools.cpp; tests/unit/unit_tests.cpp; tests/integration/mcp_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "bundle",
+        "zip",
+        "tar",
+        "format",
+        "workflow",
+        "transfer"
+      ]
+    },
+    {
+      "id": "workflow-game-import",
+      "category": "workflow",
+      "title": "Importing characters directly from a game installation",
+      "summary": "Game discovery scans an installed UNI2 folder or extracted data tree for chrNNN.cg/.pal/.pat/.ha6 candidates and imports a selected character into a new project without writing to game files.",
+      "body": "Recognized locations are <root>/chrNNN, <root>/data/chrNNN and <root>/UNI2-IM/Packs/*/data/chrNNN, plus UNI2-IM/, Packs/, data/ or a direct character folder as root. Only folders containing chrNNN.cg are reported; missing optional .pal/.pat/.ha6 files are tolerated. Candidates are labeled data, pack:<name> or custom, can be filtered explicitly by label, relative or absolute directory, and default to the data/ source when present. Import creates a normal project (copying originals, applying optional custom palette, extracting by default) and refuses project folders inside the game root, data/chrNNN or UNI2-IM. Game files are read-only and verified unchanged. CLI: uni2-sprite game list|import. MCP: game_list_characters, game_import_character.",
+      "source": "src/bundles/src/GameImport.cpp; src/cli/main.cpp; src/mcp/src/BundlesTools.cpp; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "game",
+        "import",
+        "discovery",
+        "workflow",
+        "project"
+      ]
+    },
+    {
+      "id": "workflow-bundle-validation",
+      "category": "workflow",
+      "title": "Validate every sprite in an editable bundle",
+      "summary": "bundle_validate (CLI: uni2-sprite bundle validate --project DIR --bundle PATH [--format F] [--accept-rgba] [--json]) validates a bundle read-only against a project and reports every bundle, manifest, palette and per-sprite issue without writing anything.",
+      "body": "Exact requirement checklist enforced by validateBundle and mirrored by bundle_import: container entries are read safely (no duplicate names, no traversal, no unexpected files; only manifest.json, declared sprites/NNNN.png and declared palette/palette.pal; extra files such as EDIT_REPORT.md remain rejected); manifest format=1, kind=uni2-sprite-bundle, canonical lowercase chrNNN character id matching the project, non-empty sprite list, unique non-negative ids whose file is exactly sprites/%04d.png, positive dimensions matching the project .cg sprite, and lowercase 64-hex SHA-256; palette.file empty or palette/palette.pal, palette.custom=true requires a declared file, and a declared palette file must be present and parse with pal::parseFile (codes palette_declaration, palette_missing, palette_invalid, palette_unexpected). Each PNG must be a valid 8-bit palette-indexed PNG (colour type 3, bit depth 8, header dimensions equal to manifest and project dimensions, decodable pixel grid). Palette pre-pass before RGBA checks: a declared palette/palette.pal is authoritative and indexed PNG PLTE colours at used indices 1..255 must match it (else palette_mismatch); without a declaration, if the project is stock, PLTE differences at used indices 1..255 are captured and must be consistent across sprites (disagreement is palette_inconsistent); if the project already has a custom palette, differing indexed PNG colours are palette_mismatch. Index 0 and unused indices are ignored. RGBA/other PNGs are reported as not_indexed unless accept_rgba is enabled; RGBA diagnostics mirror rgbaToIndicesExact exactly: alpha 0 maps to index 0, alpha 1..254 is rejected (semi-transparent), opaque alpha 255 pixels must match the RGB of exactly one active palette index among 1..255 in the validation palette (declared palette, captured palette, else project active palette; zero matches = unmatched colour, multiple matches = ambiguous indices, each reported with pixel/colour counts and sample coordinates). Every non-zero pixel must lie inside a stored alignment span of that image (imageCoverage from the .cg); outside-span non-zero pixels are reported with count and sample (x,y) coordinates. Validation probes writeImage on a copy of the project .cg (representable), reads the original .cg image for changed_pixels, and reports missing originals or unprobeable images. Manifest size and hash mismatches are warnings only (import accepts those PNGs). The result is structured: valid, error_count, warning_count, sprite_count, valid_sprite_count, invalid_sprite_count, bundle-level issues, and one record per sprite with dimensions, colour type/bit depth, indexed/mapped_from_rgba, size/hash matches, changed_pixels, outside_span_nonzero, RGBA diagnostics, representable, valid and issues. Invalid bundles return ok=true with valid=false and exit code 1 in the CLI; operational errors (missing path, unknown format) fail as errors. Validation never writes project edits, bundles or game files; import reports paletteApplied/palette_applied when a declared or captured palette switches the project palette.",
+      "source": "src/bundles/src/Bundle.cpp; src/bundles/include/sprite/Bundle.h; src/formats/src/CgFile.cpp; src/cli/main.cpp; src/mcp/src/BundlesTools.cpp; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "bundle",
+        "validation",
+        "workflow",
+        "png",
+        "spans",
+        "mcp"
+      ]
+    },
+    {
+      "id": "workflow-diagnostics-export",
+      "category": "workflow",
+      "title": "AI-oriented palette-index diagnostics export",
+      "summary": "diagnostics export (CLI uni2-sprite diagnostics export, MCP diagnostics_export, and the add-on Sprite Variations Diagnostics button) writes generic per-character diagnostic artifacts for a project or validated Type B package: a valid diagnostic .pal, used-index chart, sprite overview, per-index 1-bit masks, CSV, layout.json, manifest.json and README in en, pt-BR or es.",
+      "body": "The generic diagnostics exporter works for all 28 characters without per-character code and runs from a project (source working edits or original .cg) or a validated Type B package. Outputs: a valid UNI2-IM counted diagnostic .pal assigning distinct artificial colours to used indices (unused dark, index 0 black), a 16x16 used-index chart PNG, a 2048px sprite overview PNG, per-index 1-bit mask sheets (4096px wide, shared crop layout), an index counts CSV including original palette row 0 colours, layout.json, manifest.json (file hashes, totals, used indices) and a localized README (language en, pt-BR or es). palette_mode original uses the stock/original row 0; active uses the project custom palette when set (or package palette.pal when present); embedded uses the .cg embedded palette; custom requires palette_file. Outputs are folder-only or optional zip and must be written outside the source folder; an existing non-empty output_dir or zip requires overwrite=true and confirm_overwrite=true. CLI: uni2-sprite diagnostics export (--project DIR | --package DIR) --out DIR [--source working|original] [--palette original|active|embedded|custom] [--palette-file FILE.pal] [--label NAME] [--lang en|pt-BR|es] [--zip] [--force] [--json]. MCP: diagnostics_export in the bundles domain (51 tools total). In the add-on menu, each valid variation has a Diagnostics/Diagnósticos button writing <selector>|<language> to diagnostics.request; the native OnFrame handler exports with paletteMode original to <UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/ and removes the request. In-game menu click and exported-file pickup have not been verified inside the running game.",
+      "source": "src/diagnostics/src/Diagnostics.cpp; src/cli/main.cpp; src/mcp/src/BundlesTools.cpp; src/addon/ModSpritesAddon.cpp; src/addon/menu.lua; tests/unit/unit_tests.cpp; tests/integration/mcp_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "diagnostics",
+        "export",
+        "palette",
+        "workflow",
+        "mcp",
+        "addon"
+      ]
+    },
+    {
+      "id": "workflow-extraction",
+      "category": "workflow",
+      "title": "Sprite extraction and metadata",
+      "summary": "Extraction decodes every supported .cg image into an indexed PNG plus metadata JSON and a catalog linking sprites to .ha6 animations and .pat layers.",
+      "body": "Command: uni2-sprite extract --project DIR. MCP: project_extract. Only 8bpp typeId 0 inline-span images are decoded; others are listed in catalog.json as unsupported and never written. catalog.json embeds the .cg/.pat/.ha6 statistics, all sprites with dimensions and usage counts, and 1000 sequences with frame counts, durations, cg and pat layer counts and the sprite ids used by each sequence. Indexed PNGs keep palette indices so the working image never goes through quantisation.",
+      "source": "src/extraction/src/Catalog.cpp; src/project/src/Project.cpp; src/image/src/Image.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "extraction",
+        "workflow",
+        "png",
+        "animations"
+      ]
+    },
+    {
+      "id": "workflow-editing",
+      "category": "workflow",
+      "title": "Editing sprites in indexed pixels",
+      "summary": "Edit the indexed PNG (GUI pixel tools, sprite_edit_pixels or sprite_import_png) and import it; only pixels inside the stored alignment spans with non-zero indices are allowed outside transparency.",
+      "body": "The editor paints palette indices, never RGB colours, so all shadows and palette swaps keep working. When importing an indexed PNG the pipeline checks dimensions (must match exactly), palette indices and that every non-zero pixel lies inside a stored alignment span of that image in the .cg. Importing with RGBA is allowed only when every colour maps unambiguously to an active-palette index. Edited PNGs and edits.json go to edits/. Revert removes edits for a sprite or all sprites. The writer never changes image sizes or table layout.",
+      "source": "src/project/src/Project.cpp; src/formats/src/CgFile.cpp; src/editor/src/EditorModel.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "editing",
+        "workflow",
+        "png",
+        "spans"
+      ]
+    },
+    {
+      "id": "workflow-reconstruction",
+      "category": "workflow",
+      "title": "Reconstruction and validation",
+      "summary": "Reconstruction writes edited images back into a copy of the original .cg in place, validates the result with the same parser and can verify a byte-identical round-trip when nothing changed.",
+      "body": "Command: uni2-sprite validate --project DIR (project_integrity via MCP). With no edits the rebuilt .cg is byte-identical to original/chrNNN.cg. With edits only the changed image pixel bytes differ (the audit reports changed_bytes=2 for a 2-pixel edit on every character). validateRebuiltCg re-parses the output and compares every unedited image and metadata field. Change of image dimensions is rejected. Packages are validated again after building (package validate).",
+      "source": "src/reconstruction/src/Reconstructor.cpp; src/project/src/Project.cpp; src/cli/audit.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "reconstruction",
+        "validation",
+        "workflow"
+      ]
+    },
+    {
+      "id": "workflow-lua",
+      "category": "workflow",
+      "title": "Sandboxed Lua automation",
+      "summary": "Lua 5.4 automation runs read-only scripts against an opened project with app.project/sprites/edited/palette/sprite_stats and log/fail; os, io, package, debug, require and load are removed.",
+      "body": "CLI: uni2-sprite lua run --script FILE [--project DIR]. MCP: script_lua_run, script_lua_capabilities. Lua cannot write files, launch processes or install anything; it inspects the project and reports through log/fail. Runtime or sandbox errors are returned as a structured result with ok=false and exit_code=1 (not a protocol error).",
+      "source": "src/lua/src/LuaAutomation.cpp; tests/integration/mcp_tests.cpp; tests/unit/unit_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "lua",
+        "automation",
+        "workflow"
+      ]
+    },
+    {
+      "id": "workflow-mcp",
+      "category": "workflow",
+      "title": "Headless MCP servers",
+      "summary": "uni2-mcp exposes the tool registry in 11 domains over stdio JSON-RPC 2.0 (newline-delimited JSON or Content-Length framing) using the same C++ core as the CLI and editor; per-domain binaries are also built.",
+      "body": "Domains (51 tools): projects (5), formats (5), sprites (8), animations (4), palettes (4, expanded by PAL Color Studio tools), reconstruction (3), characters (4), variations (5), bundles (7: bundle_export, bundle_import, bundle_inspect, bundle_validate, game_list_characters, game_import_character, diagnostics_export), scripts (2), knowledge (4). Tool calls validate input and output against JSON schemas; writes are explicit and guarded (data/chrNNN game paths and original/ are refused; variation install requires confirm=true and creates backups). Each call is appended to an audit log (default $UNI2_MCP_AUDIT_LOG or $UNI2_SPRITE_STATE_DIR/mcp-audit.jsonl, otherwise ~/.local/state/Uni2-ModSprites-Addon/mcp-audit.jsonl on Linux or %LOCALAPPDATA%/Uni2-ModSprites-Addon on Windows). Schema files can be regenerated with uni2-mcp --dump-schemas DIR.",
+      "source": "src/mcp/src/*.cpp; tests/integration/mcp_tests.cpp; mcp/schemas/index.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "mcp",
+        "automation",
+        "workflow"
+      ]
+    },
+    {
+      "id": "workflow-pixel-editing",
+      "category": "workflow",
+      "title": "Painting art into indexed sprite pixels",
+      "summary": "To add clothing or props they must be painted into the indexed sprite pixels inside the stored alignment spans.",
+      "body": "Edits change palette indices of existing sprite pixels. The pixels must stay inside the writable span rectangles exposed by format_inspect_cg_image (or import fails with \"outside the stored alignment spans\"). Art must fit existing image dimensions and spans, then is imported with uni2-sprite import, validated, rebuilt and packaged.",
+      "source": "src/formats/src/CgFile.cpp; src/project/src/Project.cpp; tests/integration/integration_tests.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "workflow",
+        "editing",
+        "pixels",
+        "spans"
+      ]
+    },
+    {
+      "id": "workflow-uni2im-integration",
+      "category": "workflow",
+      "title": "UNI2-IM hybrid add-on integration",
+      "summary": "The Uni2-ModSprites-Addon hybrid add-on (menu.lua + Uni2ModSpritesAddon.dll, UNI2-IM API v7 + Lua UI) scans Type B variation packages, writes catalog.json for its F1 -> Mod Sprite Variations window and materialises selected .cg assets to UNI2-IM/Mods/data/chrNNN/chrNNN.cg plus a synthesized 130-row .pal to Mods/data/chrNNN/chrNNN.pal when the package declares palette.pal, switching selections live and exporting AI-oriented diagnostics from a menu button on a background worker thread without blocking the game loop.",
+      "body": "The add-on lives at UNI2-IM/Addons/Uni2-ModSprites-Addon/ with addon.ini (Id = uni2-modsprites-addon, Entry = menu.lua, Native = Uni2ModSpritesAddon.dll; settings Enabled and Variation under Addon.uni2-modsprites-addon), menu.lua and Uni2ModSpritesAddon.dll exporting UNI2_AddonInit and UNI2_AddonShutdown. At init the native DLL scans UNI2-IM/Palettes/<CharacterFolder>/<VariationFolder>/, validates Type B manifests and hashes, writes catalog.json (including invalid candidates and their problem, palette flag and paletteTarget), and installs each selected sprites/chrNNN.cg to UNI2-IM/Mods/data/chrNNN/chrNNN.cg, where UNI2-IM's existing file-override layer loads it. When the package manifest declares a palette (path palette.pal, size, sha256), the add-on validates it with pal::parseFile, synthesizes the game-counted 130-row .pal (header {0x0000ffff,1,0,130} plus 130 identical rows with alpha 255) and installs it atomically as a pair with the .cg at UNI2-IM/Mods/data/chrNNN/chrNNN.pal; _csel and _coloredit palettes are never touched. Pre-existing unmanaged .cg or .pal files block the pair (skipped=2) and are never overwritten. With an empty Variation selector a character is applied automatically only when exactly one valid package exists; none applies nothing; otherwise comma/semicolon/pipe-separated selectors (Character/Variation, Character/id, Character/name or a unique name) choose packages. menu.lua renders the Sprite Variations window in UNI2-IM's F1 -> Mod launcher cards from catalog.json and state.json, with Use per variation, Use none (vanilla) per character, Auto/None, an enable toggle, Refresh packages and a per-variation Diagnostics/Diagnósticos button that writes <selector>|<language> to diagnostics.request. The native OnFrame callback polls apply.request, rescan.request and diagnostics.request every ~400 ms and applies changes live without restarting the game. For diagnostics it consumes diagnostics.request via takeDiagnosticsRequest and starts a low-priority Win32 worker thread (CreateThread + THREAD_PRIORITY_BELOW_NORMAL) that runs exportVariationDiagnostics without calling host APIs; completion is published under a CRITICAL_SECTION and drained by OnFrame on the game thread for HostLog/HostToast, only one export runs at a time (a new request is consumed and ignored with a warning), and UNI2_AddonShutdown waits for and closes the worker before the DLL unloads. The worker exports folder-only to <addonDir>/diagnostics/<Character>_<Variation>/ with exportPackageDiagnostics (paletteMode original). Managed overrides are tracked in state.json; disabling the add-on or deselecting/removing a package removes only previously managed unchanged files (.cg and synthesized .pal). Gameplay data is never modified. The add-on does not patch UNI2-IM binaries and does not add entries to UNI2-IM's Palettes list. Because Entry = menu.lua loads before the DLL, menu.lua is guarded by a Lua host-stub contract test, luac -p and tools/check_repo.py. In-game loading, rendering, non-blocking diagnostics export and .pal override pickup remain under investigation (unit/smoke/PE checks only).",
+      "source": "src/addon/ModSpritesAddon.cpp; src/addon/AddonEntry.cpp; src/addon/menu.lua; src/addon/addon.ini; tools/verify_addon.py; docs/PALETTE_INTEGRATION.md",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "uni2-im",
+        "integration",
+        "addon",
+        "palettes",
+        "variants"
+      ]
+    },
+    {
+      "id": "workflow-mod-assembly",
+      "category": "workflow",
+      "title": "Assembling the Mod and adding modified characters",
+      "summary": "The CMake target uni2-mod (tools/assemble_mod.py) validates Type B packages from inbox/ and --variants, stages the native UNI2-IM add-on and installs packages under UNI2-IM/Palettes/<Character>/<Name>/, writes BUILD_INFO.json and optionally zips the result.",
+      "body": "Drop Type B packages (folders containing manifest.json, or zip archives) into inbox/ and run python3 tools/assemble_mod.py --addon-dir <staged add-on> --out dist/Uni2-ModSprites-Addon --zip (or cmake --build build --target uni2-mod). The hybrid add-on is built from src/addon/ with the uni2_modsprites_addon CMake target (Win32, UNI2-IM add-on API v7 + Lua UI) and verified by tools/verify_addon.py (PE32 i386 DLL, exports UNI2_AddonInit and UNI2_AddonShutdown) with menu.lua staged alongside addon.ini. Each package is structurally validated and, when the uni2-sprite CLI is available, validated again with \"uni2-sprite package validate\". Only .cg asset targets are accepted; optional palette.pal travels with the package. Existing variations are skipped unless --overwrite is passed. The Mod contains UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}, UNI2-IM/Palettes/ and BUILD_INFO.json; it ships no UNI2-IM runtime binaries and no variation packages by default. Executable names remain uni2-sprite, uni2-sprite-editor, uni2-sprite-audit and uni2-mcp*.",
+      "source": "tools/assemble_mod.py; tools/build_mod.ps1; tools/verify_addon.py; CMakeLists.txt; docs/MOD_BUILDING.md",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "mod",
+        "workflow",
+        "inbox",
+        "packaging",
+        "addon"
+      ]
+    },
+    {
+      "id": "limitation-sparse-spans",
+      "category": "limitation",
+      "title": "Pixels outside stored spans cannot be written",
+      "summary": "Each .cg image only stores alignment rectangles; pixels outside them are implicitly transparent and importing non-zero indices there is rejected.",
+      "body": "An import that paints outside the stored rectangles of an image fails with \"pixel (x,y) is outside the stored alignment spans (implicitly transparent) and must keep index 0\". New art must fit inside the existing spans of the sprite or use another sprite whose spans cover the area. Image dimensions and table layout cannot be changed.",
+      "source": "src/formats/src/CgFile.cpp; src/project/src/Project.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "limitation",
+        "spans",
+        "editing"
+      ]
+    },
+    {
+      "id": "limitation-unsupported-encodings",
+      "category": "limitation",
+      "title": "Only 8bpp typeId 0 inline-span images are editable",
+      "summary": "Images with other typeId/bpp values, copyFlag alignments, unused entries or overlapping/out-of-bounds spans are catalogued but never edited.",
+      "body": "All 28 audited stock character .cg files had 0 unsupported, 0 unused, 0 overlapping and 0 out-of-bounds spans. If another build or modded .cg file contains those encodings, extraction lists them and reconstruction/build is blocked for them rather than guessing.",
+      "source": "src/formats/src/CgFile.cpp; src/integration/src/VariantPackage.cpp",
+      "classification": "Confirmed by code",
+      "tags": [
+        "limitation",
+        "cg",
+        "safety"
+      ]
+    },
+    {
+      "id": "limitation-readonly-ha6-pat",
+      "category": "limitation",
+      "title": ".ha6 and .pat are never modified",
+      "summary": "Animation scripts (.ha6) and true-colour atlas layers (.pat) are read-only; editor packages only target data/chrNNN/chrNNN.cg.",
+      "body": "The variation package validator accepts only the target data/chrNNN/chrNNN.cg inside a package; .pat, .ha6, gameplay files and scripts are rejected. The MCP reconstruct_build tool refuses writes into original/, data/chrNNN paths, .ha6 or .pat files. Palette changes on top of sprite variations are carried as palette.pal in the package, never through .ha6/.pat.",
+      "source": "src/integration/src/VariantPackage.cpp; src/mcp/src/ReconstructionTools.cpp",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "limitation",
+        "ha6",
+        "pat",
+        "safety"
+      ]
+    },
+    {
+      "id": "limitation-ha6-names",
+      "category": "limitation",
+      "title": "Shift-JIS sequence names and PPTP tag are not decoded",
+      "summary": "Raw .ha6 name bytes are shown as an ASCII preview only; PPTP tags in parts 992+ are counted but their semantics are unknown.",
+      "body": "Sequence names in stock .ha6 files are Shift-JIS/CP932; the JSON output replaces non-ASCII bytes so output is valid UTF-8. No CP932 table is bundled yet. Parts 992+ use a PPTP tag whose payload semantics have not been determined; sprites referenced there are still extracted if present in the .cg.",
+      "source": "src/formats/src/Ha6File.cpp; src/mcp/src/AnimationTools.cpp",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "ha6",
+        "encoding"
+      ]
+    },
+    {
+      "id": "limitation-ingame-validation",
+      "category": "limitation",
+      "title": "In-game validation is still pending",
+      "summary": "No step of this pipeline has been exercised inside the running game in this environment; add-on loading, sprite display, animation playback and rendering must be checked manually.",
+      "body": "What is proven: extraction, indexed editing, bundle palette capture/validation, import validation, reconstruction round-trip, package validation including palette.pal, diagnostics export, the native add-on unit tests (apply, palette override, catalog/none selector, diagnostics export, menu.lua contract) and disposable-layout smoke test, Lua 5.4 syntax check, and static PE verification of a MinGW i686 cross-build. What is not proven: loading the add-on inside the real UNI2-IM host, actual sprite display in a match, live menu selection in the host UI, Mods/data/chrNNN/chrNNN.pal being served to the game (palette override), the menu Diagnostics button and its exported folder, reload timing (the .cg/.pal are loaded at character selection, so reload the character after switching), and P1/P2 conflicts when the same character is selected with different sprite variants. Use the manual checklist in docs/MOD_BUILDING.md before claiming game support.",
+      "source": "docs/MOD_BUILDING.md; docs/ROADMAP.md; docs/PALETTE_INTEGRATION.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "game"
+      ]
+    },
+    {
+      "id": "limitation-windows-runtime",
+      "category": "limitation",
+      "title": "Windows binaries are cross-compiled and not executed here",
+      "summary": "The MinGW i686 build produces PE32 console and GUI executables (statically linked libgcc/libstdc++), but no 32-bit Wine or Windows host was available to run them.",
+      "body": "All libraries, CLI, audit tool, MCP servers and the Win32/GDI editor link successfully with the MinGW i686 toolchain. Runtime behaviour on Windows (GDI drawing, common dialogs, path handling) still needs a real Windows run or CI job. The GTK 3 editor is exercised on Linux/X11 only.",
+      "source": "cmake/toolchain-mingw-i686.cmake; docs/BUILDING.md; docs/ROADMAP.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "windows",
+        "build"
+      ]
+    },
+    {
+      "id": "character-chr000",
+      "category": "character",
+      "title": "Hyde (chr000)",
+      "summary": "Hyde (chr000) 44380088 byte .cg with 679 images (679 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Hyde. Files: cg 44380088 B sha256 ad5e18c6c63c92c2ebe41dd3f47ba60e6e23ea7067207fe9fcbe4629fb821ffc; pal 133136 B sha256 54ff3bba34334bed173e7227751eae0a1e4e48b990ca3b73c8162ded6c4a1541; pat 2592641 B sha256 0185486654d147001a8171521ec5fdf1acad9f53147288f5872ecbe448928528; ha6 467452 B sha256 d6e0633b0a50f9520b70352f57febfd41433b879de202173f5761595d15786a8. Catalog: images=679, editable=679, unsupported=0, unused=0, referenced=679, sequences=1000, pat_layer_uses=714, invalid_cg_references=0, palette_rows=130, pixel_bytes=43988992, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=664:999_004.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=2ea7f2d230a74305aa481ac77228ec55679d17e1098b181e1453b829375ba1a2. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr000-Hyde/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr000",
+        "hyde",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr000"
+      ]
+    },
+    {
+      "id": "limitation-chr000-ingame",
+      "category": "limitation",
+      "title": "Hyde (chr000): in-game validation pending",
+      "summary": "Hyde passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Hyde (chr000) passed; recorded numbers are in the fact character-chr000 and in characters/chr000-Hyde/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Hyde in the game after the add-on materialises Mods/data/chr000/chr000.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr000-Hyde/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr000"
+      ],
+      "characters": [
+        "chr000"
+      ]
+    },
+    {
+      "id": "character-chr001",
+      "category": "character",
+      "title": "Linne (chr001)",
+      "summary": "Linne (chr001) 31528584 byte .cg with 669 images (669 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Linne. Files: cg 31528584 B sha256 1014a48ea668a0aa1a1b7d48a510f7ad4f1e532f45bc2527d26a3dd15f0b6064; pal 133136 B sha256 7d1efc20c854328c7c59ed4000d756ca90d9c5126fc68f4b28c6ee515ce70b60; pat 1585406 B sha256 5fef6ee26f8eca2209f9c075fafb514e9f60ac97f5c3a44b5e8e94caa6557c62; ha6 458689 B sha256 f1d74cf28999d8eb5c574687db1b1eb2050ede9df100a7b9d35f7d5b671ff84f. Catalog: images=669, editable=669, unsupported=0, unused=0, referenced=669, sequences=1000, pat_layer_uses=564, invalid_cg_references=0, palette_rows=130, pixel_bytes=31216640, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=657:999_006.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=650d482517710b37fa8bb38745370529454e3c9df6e015b0b64d0bdac7afb1fd. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr001-Linne/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr001",
+        "linne",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr001"
+      ]
+    },
+    {
+      "id": "limitation-chr001-ingame",
+      "category": "limitation",
+      "title": "Linne (chr001): in-game validation pending",
+      "summary": "Linne passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Linne (chr001) passed; recorded numbers are in the fact character-chr001 and in characters/chr001-Linne/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Linne in the game after the add-on materialises Mods/data/chr001/chr001.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr001-Linne/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr001"
+      ],
+      "characters": [
+        "chr001"
+      ]
+    },
+    {
+      "id": "character-chr002",
+      "category": "character",
+      "title": "Waldstein (chr002)",
+      "summary": "Waldstein (chr002) 143221416 byte .cg with 644 images (644 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Waldstein. Files: cg 143221416 B sha256 e53923e898a022cc2479ec0744cd7550f4836bd4d9f1cdd67d71b920cd7d8c7d; pal 133136 B sha256 45cbd8bd2e11db47e5007c0bbf52411450cee25609ec95092279f8013be18cb0; pat 1351263 B sha256 b06f82cd11abdaa8e90cd96ef92c5e0dbb697caabb5dd0bf92402fa971c845e6; ha6 504559 B sha256 209c27c746e875af34f329bd160b2e357db785511d730c29535295050dca322e. Catalog: images=644, editable=644, unsupported=0, unused=0, referenced=643, sequences=1000, pat_layer_uses=471, invalid_cg_references=0, palette_rows=130, pixel_bytes=142373888, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=151:203_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=0eb2a4ad6284a3d9f125e49bfeba45505601dc1852bd880c2e876e312a01705b. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr002-Waldstein/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr002",
+        "waldstein",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr002"
+      ]
+    },
+    {
+      "id": "limitation-chr002-ingame",
+      "category": "limitation",
+      "title": "Waldstein (chr002): in-game validation pending",
+      "summary": "Waldstein passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Waldstein (chr002) passed; recorded numbers are in the fact character-chr002 and in characters/chr002-Waldstein/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Waldstein in the game after the add-on materialises Mods/data/chr002/chr002.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr002-Waldstein/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr002"
+      ],
+      "characters": [
+        "chr002"
+      ]
+    },
+    {
+      "id": "character-chr003",
+      "category": "character",
+      "title": "Carmine (chr003)",
+      "summary": "Carmine (chr003) 39100136 byte .cg with 667 images (667 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Carmine. Files: cg 39100136 B sha256 00687ea9ac266fc7d0c2de9e03acfedadc0a5c1fbd5944d29247dbc611eecba2; pal 133136 B sha256 381d9bd19158a0082ebb46b1515e4fd909989e53d1e759cb06af64b6bb1d1b56; pat 4112173 B sha256 6d683e538098696db9a81c0aa3516d589bca4d7e55b3062ce9bff33dfbf4b170; ha6 505199 B sha256 67f218c474ee82131e1f1ffd225f463a0e9d220779d614c55315cba73245e55a. Catalog: images=667, editable=667, unsupported=0, unused=0, referenced=667, sequences=1000, pat_layer_uses=1272, invalid_cg_references=0, palette_rows=130, pixel_bytes=38781952, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=663:999_015.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=f8d3dd5f7e37f34a54579ea7c6040c8a9fed0ed28a0958e0d316b5de05df4fc0. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr003-Carmine/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr003",
+        "carmine",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr003"
+      ]
+    },
+    {
+      "id": "limitation-chr003-ingame",
+      "category": "limitation",
+      "title": "Carmine (chr003): in-game validation pending",
+      "summary": "Carmine passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Carmine (chr003) passed; recorded numbers are in the fact character-chr003 and in characters/chr003-Carmine/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Carmine in the game after the add-on materialises Mods/data/chr003/chr003.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr003-Carmine/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr003"
+      ],
+      "characters": [
+        "chr003"
+      ]
+    },
+    {
+      "id": "character-chr004",
+      "category": "character",
+      "title": "Orie (chr004)",
+      "summary": "Orie (chr004) 62868624 byte .cg with 759 images (759 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Orie. Files: cg 62868624 B sha256 d0a521a30ad3372d80c0752095145cc12495db4cc28620306cc71d52312da8a5; pal 133136 B sha256 a1c8b42ed23b795369a3122bc128f47c9beb0f3d817c05f6a854c6afb9b1c92e; pat 1712244 B sha256 41e6dc6b10f1bc4988dd36c7c8e7d4905b7d3fd021d20cfec0f488bfe9f510a7; ha6 448203 B sha256 d1acc9ce6ce56d8be920dd286a9a0b8e98c23686f38325a9d0e51dbaf4dd5619. Catalog: images=759, editable=759, unsupported=0, unused=0, referenced=759, sequences=1000, pat_layer_uses=513, invalid_cg_references=0, palette_rows=130, pixel_bytes=62388224, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=643:999_003.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=20a95ab4a9fa5757c5bf311f16d5ef1e5ccda5d521cf2a239849391dd069bba6. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr004-Orie/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr004",
+        "orie",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr004"
+      ]
+    },
+    {
+      "id": "limitation-chr004-ingame",
+      "category": "limitation",
+      "title": "Orie (chr004): in-game validation pending",
+      "summary": "Orie passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Orie (chr004) passed; recorded numbers are in the fact character-chr004 and in characters/chr004-Orie/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Orie in the game after the add-on materialises Mods/data/chr004/chr004.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr004-Orie/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr004"
+      ],
+      "characters": [
+        "chr004"
+      ]
+    },
+    {
+      "id": "character-chr005",
+      "category": "character",
+      "title": "Gordeau (chr005)",
+      "summary": "Gordeau (chr005) 68545120 byte .cg with 807 images (807 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Gordeau. Files: cg 68545120 B sha256 383defb6d466117a9d1dab02688ea9c5ad00389302622c9947cc31575afcb2b9; pal 133136 B sha256 c61da5cc4b2a94822074b501dc4316698a48ab14e0ebfd46c46b67b94f2a82c8; pat 1334920 B sha256 6e1b708486149929cebde35ce79bf447c43c80d2d2550b726c2f57e68dd7e257; ha6 456058 B sha256 8dea4cbcdc04a102dac2c6972b62bca52081004de545db873fe00af283410f3c. Catalog: images=807, editable=807, unsupported=0, unused=0, referenced=807, sequences=1000, pat_layer_uses=556, invalid_cg_references=0, palette_rows=130, pixel_bytes=68007936, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=804:999_016.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=accb6152a5b693683ffc0bbcdecbbbb97afb2438310810262aef60c174d62c40. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr005-Gordeau/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr005",
+        "gordeau",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr005"
+      ]
+    },
+    {
+      "id": "limitation-chr005-ingame",
+      "category": "limitation",
+      "title": "Gordeau (chr005): in-game validation pending",
+      "summary": "Gordeau passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Gordeau (chr005) passed; recorded numbers are in the fact character-chr005 and in characters/chr005-Gordeau/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Gordeau in the game after the add-on materialises Mods/data/chr005/chr005.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr005-Gordeau/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr005"
+      ],
+      "characters": [
+        "chr005"
+      ]
+    },
+    {
+      "id": "character-chr006",
+      "category": "character",
+      "title": "Merkava (chr006)",
+      "summary": "Merkava (chr006) 108104168 byte .cg with 807 images (807 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Merkava. Files: cg 108104168 B sha256 80ecd8cd8d3ce7d4376bc02c0331d0848da92d621dc50978a08be146bc7aff30; pal 133136 B sha256 d4a29f169ff67a64809a27844a12bb428269c4a0228b341bc98e64b59b1e71c3; pat 1859360 B sha256 7cf5a2b264bf401f57b9d9a9daffbcf0e40bacd7935ca081d1b42ccf84a3383a; ha6 529619 B sha256 01baa3d47e062175fb6346335a4a2eee172a375bf4348c49cc940a433678612e. Catalog: images=807, editable=807, unsupported=0, unused=0, referenced=807, sequences=1000, pat_layer_uses=660, invalid_cg_references=0, palette_rows=130, pixel_bytes=107315200, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=366:360_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=d4cb4af1218b918b73b533e35f2fcf0d51aebccad7a063a76eb586223b57bf87. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr006-Merkava/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr006",
+        "merkava",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr006"
+      ]
+    },
+    {
+      "id": "limitation-chr006-ingame",
+      "category": "limitation",
+      "title": "Merkava (chr006): in-game validation pending",
+      "summary": "Merkava passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Merkava (chr006) passed; recorded numbers are in the fact character-chr006 and in characters/chr006-Merkava/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Merkava in the game after the add-on materialises Mods/data/chr006/chr006.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr006-Merkava/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr006"
+      ],
+      "characters": [
+        "chr006"
+      ]
+    },
+    {
+      "id": "character-chr007",
+      "category": "character",
+      "title": "Vatista (chr007)",
+      "summary": "Vatista (chr007) 47200136 byte .cg with 737 images (737 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Vatista. Files: cg 47200136 B sha256 ab0e5230f3272b915c465999f7498a6353d2964c106a3a506abf8e9a1a3a5930; pal 133136 B sha256 143b4b4e1e057a8c8de4d4d4328bd8ffebed84c6853024104012faad42aa1708; pat 1974057 B sha256 90418c9c6f0bcf3813442931422f6e4db7587ce7b9bb8e62cb9949e87384af99; ha6 534764 B sha256 5a266c495fddae21def12a9e16c03524d02146f460f533e12517ddf6009463ed. Catalog: images=737, editable=737, unsupported=0, unused=0, referenced=737, sequences=1000, pat_layer_uses=2531, invalid_cg_references=0, palette_rows=130, pixel_bytes=46799872, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=705:999_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=0b7e2b963bbd963a2d33f2f88f6f45aa24df7394c78ea9c5b8a311cbca30b17c. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr007-Vatista/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr007",
+        "vatista",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr007"
+      ]
+    },
+    {
+      "id": "limitation-chr007-ingame",
+      "category": "limitation",
+      "title": "Vatista (chr007): in-game validation pending",
+      "summary": "Vatista passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Vatista (chr007) passed; recorded numbers are in the fact character-chr007 and in characters/chr007-Vatista/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Vatista in the game after the add-on materialises Mods/data/chr007/chr007.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr007-Vatista/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr007"
+      ],
+      "characters": [
+        "chr007"
+      ]
+    },
+    {
+      "id": "character-chr008",
+      "category": "character",
+      "title": "Seth (chr008)",
+      "summary": "Seth (chr008) 42905168 byte .cg with 633 images (633 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Seth. Files: cg 42905168 B sha256 7a09617a4df15bcdef8f224e0aa999d3b0f0483a3ff4e5806c439a45b8c20372; pal 133136 B sha256 92e947dfcc1655010122765badf552ddb377e9c72c786b5224786409956965af; pat 3103799 B sha256 81107e7d8e05c86862cec526976315c73dde953b458a62d7c7c92ef62f94cea2; ha6 506781 B sha256 3f5ff63b2c7dfa0805a667f7e7177139d4907fd07cb9a0e1560150c5c238525b. Catalog: images=633, editable=633, unsupported=0, unused=0, referenced=632, sequences=1000, pat_layer_uses=645, invalid_cg_references=0, palette_rows=130, pixel_bytes=42551296, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=627:999_019.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=c22a9a4d4a11cca010f1a1d2e399a297701d659e899eb2bcf8a67d3355d2d362. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr008-Seth/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr008",
+        "seth",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr008"
+      ]
+    },
+    {
+      "id": "limitation-chr008-ingame",
+      "category": "limitation",
+      "title": "Seth (chr008): in-game validation pending",
+      "summary": "Seth passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Seth (chr008) passed; recorded numbers are in the fact character-chr008 and in characters/chr008-Seth/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Seth in the game after the add-on materialises Mods/data/chr008/chr008.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr008-Seth/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr008"
+      ],
+      "characters": [
+        "chr008"
+      ]
+    },
+    {
+      "id": "character-chr009",
+      "category": "character",
+      "title": "Yuzuriha (chr009)",
+      "summary": "Yuzuriha (chr009) 54145888 byte .cg with 689 images (689 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Yuzuriha. Files: cg 54145888 B sha256 9a0d22c61a1933f6f557661306e6ccc1aefdd73edd450f64e02cc69c4b524384; pal 133136 B sha256 31d9760c40d0fc7eac6af6d836ae5a4ddbb380a83e6d348acb1f5483618d3f9c; pat 1980355 B sha256 2143d7575c92f1ab96cc841dc7e78e8c0a68e0f1155cfc8295a27924f78d9b4e; ha6 518793 B sha256 7c96da451ab83361aeb343a930dacd1a884013e0310e5541bfb0731e46bd985e. Catalog: images=689, editable=689, unsupported=0, unused=0, referenced=689, sequences=1000, pat_layer_uses=974, invalid_cg_references=0, palette_rows=130, pixel_bytes=53707776, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=676:999_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=d3c2d46f9a64bc2f1ec35adee7bef20db87e3f82342ba1ebbe3af5e69d4771ee. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr009-Yuzuriha/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr009",
+        "yuzuriha",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr009"
+      ]
+    },
+    {
+      "id": "limitation-chr009-ingame",
+      "category": "limitation",
+      "title": "Yuzuriha (chr009): in-game validation pending",
+      "summary": "Yuzuriha passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Yuzuriha (chr009) passed; recorded numbers are in the fact character-chr009 and in characters/chr009-Yuzuriha/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Yuzuriha in the game after the add-on materialises Mods/data/chr009/chr009.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr009-Yuzuriha/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr009"
+      ],
+      "characters": [
+        "chr009"
+      ]
+    },
+    {
+      "id": "character-chr010",
+      "category": "character",
+      "title": "Hilda (chr010)",
+      "summary": "Hilda (chr010) 55182192 byte .cg with 772 images (772 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Hilda. Files: cg 55182192 B sha256 8429e8ef4dc13335b5d68ac3c6046654a8834f59cc5555735ca2f181724368bf; pal 133136 B sha256 8b2ec00326ef1cded4c4763e1cfeffe12d22773362ef5b75e710a3339a8063ad; pat 3505467 B sha256 94f512e6a333139f47483eb8694f5e224a995170afb7934b2c7c842d4bec9e9a; ha6 664080 B sha256 52543b776e7c422c463c968b7b68cd2ab0b4d658e1dd0188dda1b982fc9ec5ef. Catalog: images=772, editable=772, unsupported=0, unused=0, referenced=772, sequences=1000, pat_layer_uses=2747, invalid_cg_references=0, palette_rows=130, pixel_bytes=54781952, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=770:999_016.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=177f34f419171f31606fca0edc0449bab2e4dc9cf62d463c06578509d368f496. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr010-Hilda/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr010",
+        "hilda",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr010"
+      ]
+    },
+    {
+      "id": "limitation-chr010-ingame",
+      "category": "limitation",
+      "title": "Hilda (chr010): in-game validation pending",
+      "summary": "Hilda passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Hilda (chr010) passed; recorded numbers are in the fact character-chr010 and in characters/chr010-Hilda/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Hilda in the game after the add-on materialises Mods/data/chr010/chr010.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr010-Hilda/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr010"
+      ],
+      "characters": [
+        "chr010"
+      ]
+    },
+    {
+      "id": "character-chr011",
+      "category": "character",
+      "title": "Eltnum (chr011)",
+      "summary": "Eltnum (chr011) 34342992 byte .cg with 654 images (654 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Eltnum. Files: cg 34342992 B sha256 b945e9d47f5763a9fac610cf6bfdd0022521b29a0b46910f70472320dc8459a6; pal 133136 B sha256 21be7353a94b73afb3e4ca9c2a4bd832bc8dd3513c034064b8d5befbcaab35f9; pat 2303159 B sha256 67831e9999c8237d3b830af2fdeefaaf00e63c19e3f7e93023cb8c6d9ebbbb03; ha6 487346 B sha256 da962e5804815cb6039c97187a7ab454002e863167c82d2288a28b675dc6f214. Catalog: images=654, editable=654, unsupported=0, unused=0, referenced=654, sequences=1000, pat_layer_uses=774, invalid_cg_references=0, palette_rows=130, pixel_bytes=34039808, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=653:999_017.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=885158dcf97c0dbb9c72566ecd3c4f030a806f6c74b32cc519c57fbe73d0b374. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr011-Eltnum/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr011",
+        "eltnum",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr011"
+      ]
+    },
+    {
+      "id": "limitation-chr011-ingame",
+      "category": "limitation",
+      "title": "Eltnum (chr011): in-game validation pending",
+      "summary": "Eltnum passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Eltnum (chr011) passed; recorded numbers are in the fact character-chr011 and in characters/chr011-Eltnum/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Eltnum in the game after the add-on materialises Mods/data/chr011/chr011.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr011-Eltnum/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr011"
+      ],
+      "characters": [
+        "chr011"
+      ]
+    },
+    {
+      "id": "character-chr012",
+      "category": "character",
+      "title": "Nanase (chr012)",
+      "summary": "Nanase (chr012) 41561608 byte .cg with 636 images (636 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Nanase. Files: cg 41561608 B sha256 19c9da9f46b5747bf0e6c98324ebe15daa36bf265441aa609aec692416b680ae; pal 133136 B sha256 fe8d4ecb4617f7815af3784886e9d373e870c8a003595817c9c901bb19ae4713; pat 2494564 B sha256 4c197b19181291bd69415f4055a26d6fbab600f88b95b5b67c71604bd7ac432c; ha6 489568 B sha256 18443cce09f21f5779b7eb724186df905f98cb25101caaf3e8a154bf8ae64826. Catalog: images=636, editable=636, unsupported=0, unused=0, referenced=636, sequences=1000, pat_layer_uses=797, invalid_cg_references=0, palette_rows=130, pixel_bytes=41195520, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=329:395_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=2b8a3f1abab42cb9b90b1a5ced6e34958364bca40ddd763827c7f73e4fa367c3. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr012-Nanase/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr012",
+        "nanase",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr012"
+      ]
+    },
+    {
+      "id": "limitation-chr012-ingame",
+      "category": "limitation",
+      "title": "Nanase (chr012): in-game validation pending",
+      "summary": "Nanase passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Nanase (chr012) passed; recorded numbers are in the fact character-chr012 and in characters/chr012-Nanase/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Nanase in the game after the add-on materialises Mods/data/chr012/chr012.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr012-Nanase/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr012"
+      ],
+      "characters": [
+        "chr012"
+      ]
+    },
+    {
+      "id": "character-chr013",
+      "category": "character",
+      "title": "Byakuya (chr013)",
+      "summary": "Byakuya (chr013) 32503840 byte .cg with 650 images (650 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Byakuya. Files: cg 32503840 B sha256 fbbb5f7f15abbfb2f7812d7517fcb8f7d9f25fbb39cf2049e2e8114ab3f7bf79; pal 133136 B sha256 ec2e8682a3684fddb3f9f50ff22b326799648b0539de08f7cedba5b8efe43c08; pat 4867785 B sha256 9cbfeba79ef1b1cd8344b23484c20cd5b1e8f1bb58fc1a4c3758375352af1afc; ha6 486295 B sha256 4a83b6d9655cfc77b9f907422c1c912c2de994c90fd546d9611681982801bf49. Catalog: images=650, editable=650, unsupported=0, unused=0, referenced=650, sequences=1000, pat_layer_uses=3009, invalid_cg_references=0, palette_rows=130, pixel_bytes=32222208, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=623:999_006.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=b7ef862fd74656c166657ec7e31d39461eeb6ab754bcfb158cc5a4e4202f473e. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr013-Byakuya/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr013",
+        "byakuya",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr013"
+      ]
+    },
+    {
+      "id": "limitation-chr013-ingame",
+      "category": "limitation",
+      "title": "Byakuya (chr013): in-game validation pending",
+      "summary": "Byakuya passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Byakuya (chr013) passed; recorded numbers are in the fact character-chr013 and in characters/chr013-Byakuya/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Byakuya in the game after the add-on materialises Mods/data/chr013/chr013.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr013-Byakuya/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr013"
+      ],
+      "characters": [
+        "chr013"
+      ]
+    },
+    {
+      "id": "character-chr014",
+      "category": "character",
+      "title": "Akatsuki (chr014)",
+      "summary": "Akatsuki (chr014) 38389200 byte .cg with 623 images (623 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Akatsuki. Files: cg 38389200 B sha256 ee0653b2e2ac07c96d8780375d442e1e6bf4a67571b3cc655e37ce41ed84e5ba; pal 133136 B sha256 69ceb82fd964e4177af896065ae6d23fc8a17d37e8226a6462286fa2a6efc9d6; pat 3813381 B sha256 6a170152c596850942f73025e6d86109290ac4f4f84934d7294f4a4b176c520f; ha6 444332 B sha256 03de06e4656f8028359afcb64e037c6345e33c080952eecec2b9404bc258e76b. Catalog: images=623, editable=623, unsupported=0, unused=0, referenced=623, sequences=1000, pat_layer_uses=1059, invalid_cg_references=0, palette_rows=130, pixel_bytes=38070272, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=599:997_000.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=1625a4a5f811a9d10e68dc4e5e831a2805817f80d2f71c1128bdcc8112b892c3. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr014-Akatsuki/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr014",
+        "akatsuki",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr014"
+      ]
+    },
+    {
+      "id": "limitation-chr014-ingame",
+      "category": "limitation",
+      "title": "Akatsuki (chr014): in-game validation pending",
+      "summary": "Akatsuki passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Akatsuki (chr014) passed; recorded numbers are in the fact character-chr014 and in characters/chr014-Akatsuki/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Akatsuki in the game after the add-on materialises Mods/data/chr014/chr014.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr014-Akatsuki/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr014"
+      ],
+      "characters": [
+        "chr014"
+      ]
+    },
+    {
+      "id": "character-chr015",
+      "category": "character",
+      "title": "Chaos (chr015)",
+      "summary": "Chaos (chr015) 51940832 byte .cg with 732 images (732 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Chaos. Files: cg 51940832 B sha256 f5b3fbd4c8f57cefae8e75f2f755b08e84358f7a83f3876e2d3a4c4f7c090024; pal 133136 B sha256 7faba9332d56df6d038323a02449f793300feb6fbfa30fc265cd37b5d1f72804; pat 3619869 B sha256 9302a7c35f3824e780321662b638ab70fb10e8da671023744634c464a3fcad4f; ha6 576706 B sha256 f00c103c73d2e601ad77382f1ba01adc368cb835a68eb5b08c797a59f2ccbf14. Catalog: images=732, editable=732, unsupported=0, unused=0, referenced=732, sequences=1000, pat_layer_uses=840, invalid_cg_references=0, palette_rows=130, pixel_bytes=51527680, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=542:999_016.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=25e9c62d0dbb8d6d5a6bde5906a17d5f41a1cdfb6668bf33818c5ce55d22d722. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr015-Chaos/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr015",
+        "chaos",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr015"
+      ]
+    },
+    {
+      "id": "limitation-chr015-ingame",
+      "category": "limitation",
+      "title": "Chaos (chr015): in-game validation pending",
+      "summary": "Chaos passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Chaos (chr015) passed; recorded numbers are in the fact character-chr015 and in characters/chr015-Chaos/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Chaos in the game after the add-on materialises Mods/data/chr015/chr015.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr015-Chaos/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr015"
+      ],
+      "characters": [
+        "chr015"
+      ]
+    },
+    {
+      "id": "character-chr016",
+      "category": "character",
+      "title": "Wagner (chr016)",
+      "summary": "Wagner (chr016) 57445256 byte .cg with 714 images (714 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Wagner. Files: cg 57445256 B sha256 7ae701bdf90d725fc410e7a04e578735e251c928289624c0c2f9e524faa9fabd; pal 133136 B sha256 7ce7f3ce0c69bbfacdbcb50bbf1c4a241caa26c8d92b7f7737665dc8739367f7; pat 3949224 B sha256 54ffe8bccec010fd9f8d362e89ecc4883e840788846b3b48c22c73106adf0b76; ha6 636393 B sha256 e797604f5b93211aea1a5dce147aff832d4e663427ef81e6477f10cf5902d9c2. Catalog: images=714, editable=714, unsupported=0, unused=0, referenced=714, sequences=1000, pat_layer_uses=1713, invalid_cg_references=0, palette_rows=130, pixel_bytes=57020416, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=375:395_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=d10555b9fcce12b013b9f281177695739499c11d1d904bfc9ebc5d581b2c77b1. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr016-Wagner/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr016",
+        "wagner",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr016"
+      ]
+    },
+    {
+      "id": "limitation-chr016-ingame",
+      "category": "limitation",
+      "title": "Wagner (chr016): in-game validation pending",
+      "summary": "Wagner passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Wagner (chr016) passed; recorded numbers are in the fact character-chr016 and in characters/chr016-Wagner/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Wagner in the game after the add-on materialises Mods/data/chr016/chr016.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr016-Wagner/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr016"
+      ],
+      "characters": [
+        "chr016"
+      ]
+    },
+    {
+      "id": "character-chr017",
+      "category": "character",
+      "title": "Enkidu (chr017)",
+      "summary": "Enkidu (chr017) 66480512 byte .cg with 723 images (723 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Enkidu. Files: cg 66480512 B sha256 d653e25d3c219bd4c9a6d1e38bd24ce161ff5221e1055054f8cabe9edcae1423; pal 133136 B sha256 35b488c6b57dd0b69f7ede864ca7231cfd24a96279a87ee0c1d8dbaa923935f1; pat 3591766 B sha256 20e19d3fa14c558f051f178dba60f5ea9c618dc2ae81dec715814b31cd9b077d; ha6 461160 B sha256 f8bc3ada40290293241ec5821eeed78b672aa052d88a10f3a30dbf4a024e8e42. Catalog: images=723, editable=723, unsupported=0, unused=0, referenced=722, sequences=1000, pat_layer_uses=857, invalid_cg_references=0, palette_rows=130, pixel_bytes=66021376, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=405:395_016.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=ffc849972b6ac318ba2dd835971ff02611c36524618259c35709a03d8850e3d6. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr017-Enkidu/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr017",
+        "enkidu",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr017"
+      ]
+    },
+    {
+      "id": "limitation-chr017-ingame",
+      "category": "limitation",
+      "title": "Enkidu (chr017): in-game validation pending",
+      "summary": "Enkidu passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Enkidu (chr017) passed; recorded numbers are in the fact character-chr017 and in characters/chr017-Enkidu/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Enkidu in the game after the add-on materialises Mods/data/chr017/chr017.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr017-Enkidu/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr017"
+      ],
+      "characters": [
+        "chr017"
+      ]
+    },
+    {
+      "id": "character-chr018",
+      "category": "character",
+      "title": "Londrekia (chr018)",
+      "summary": "Londrekia (chr018) 51209984 byte .cg with 717 images (717 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Londrekia. Files: cg 51209984 B sha256 c88104b03782298c67157ee6ded3cdd6e2e3ac76cd953e0c800ad3db45b779ab; pal 133136 B sha256 201cb54b272eff1170140f7a0e1d09c447ecb74c5cc693c7dbd14dce4ac15267; pat 4023649 B sha256 7bd24bcf721613674af7eb55da579cb0f453bf667fce515f13fea996eeaac2bb; ha6 547150 B sha256 ecbe6e27b02b39a9f8673b371919e9449a1553decbd52dd516abbc1decaf240c. Catalog: images=717, editable=717, unsupported=0, unused=0, referenced=717, sequences=1000, pat_layer_uses=2909, invalid_cg_references=0, palette_rows=130, pixel_bytes=50784256, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=700:999_002.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=813b4260657e2e5489c43b1b0d640b2ffe7cb4c8fb8cc553e2e0a6f21c58df3c. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr018-Londrekia/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr018",
+        "londrekia",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr018"
+      ]
+    },
+    {
+      "id": "limitation-chr018-ingame",
+      "category": "limitation",
+      "title": "Londrekia (chr018): in-game validation pending",
+      "summary": "Londrekia passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Londrekia (chr018) passed; recorded numbers are in the fact character-chr018 and in characters/chr018-Londrekia/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Londrekia in the game after the add-on materialises Mods/data/chr018/chr018.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr018-Londrekia/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr018"
+      ],
+      "characters": [
+        "chr018"
+      ]
+    },
+    {
+      "id": "character-chr019",
+      "category": "character",
+      "title": "Tsurugi (chr019)",
+      "summary": "Tsurugi (chr019) 75895592 byte .cg with 748 images (748 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Tsurugi. Files: cg 75895592 B sha256 55b8d6f4cf3b7471f0241987c7939a5c6605d8daf1c166b20d1abb601ca2b259; pal 133136 B sha256 3006893ed38d972ff2d317c6b1502b19f7be3de9dbe9727c49a3550e8eb0599a; pat 4172286 B sha256 8609d8e74e54a93a29d1027b9a544a197ea96834f7032b33d933f3590181b5e2; ha6 416719 B sha256 b78678ab7cde763c73c1cad78d2fe47395036e8ee999dabb59039f623c731279. Catalog: images=748, editable=748, unsupported=0, unused=0, referenced=748, sequences=1000, pat_layer_uses=456, invalid_cg_references=0, palette_rows=130, pixel_bytes=75381760, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=402:396_000.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=befb142faee74fb7918725d04f87a20c5235330d1557c4e56771d80607d3bc58. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr019-Tsurugi/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr019",
+        "tsurugi",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr019"
+      ]
+    },
+    {
+      "id": "limitation-chr019-ingame",
+      "category": "limitation",
+      "title": "Tsurugi (chr019): in-game validation pending",
+      "summary": "Tsurugi passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Tsurugi (chr019) passed; recorded numbers are in the fact character-chr019 and in characters/chr019-Tsurugi/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Tsurugi in the game after the add-on materialises Mods/data/chr019/chr019.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr019-Tsurugi/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr019"
+      ],
+      "characters": [
+        "chr019"
+      ]
+    },
+    {
+      "id": "character-chr020",
+      "category": "character",
+      "title": "Uzuki (chr020)",
+      "summary": "Uzuki (chr020) 65167968 byte .cg with 807 images (807 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Uzuki. Files: cg 65167968 B sha256 a0491bf5de496bcab730f8205d5dd48b571298caaced3cd883bc11bdb22c23fc; pal 133136 B sha256 7899158934110a8b062e23ce82e0a33127d602612d4a90fe0b6d3d900b25a658; pat 12728339 B sha256 6f4fa2a1d99bf7b286293f40f1115165089738ff2438de1375e87d5553a9b9b5; ha6 540747 B sha256 92ba65ebc331061fc223759221d6568c06566469bfc0848b18f62cf08e69d02f. Catalog: images=807, editable=807, unsupported=0, unused=0, referenced=798, sequences=1000, pat_layer_uses=1320, invalid_cg_references=0, palette_rows=130, pixel_bytes=64679936, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=802:999_013.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=f619b29233825b0ecf71bdc86a369bdc76c5d969e877d5c535f4e7207f3658cc. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr020-Uzuki/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr020",
+        "uzuki",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr020"
+      ]
+    },
+    {
+      "id": "limitation-chr020-ingame",
+      "category": "limitation",
+      "title": "Uzuki (chr020): in-game validation pending",
+      "summary": "Uzuki passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Uzuki (chr020) passed; recorded numbers are in the fact character-chr020 and in characters/chr020-Uzuki/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Uzuki in the game after the add-on materialises Mods/data/chr020/chr020.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr020-Uzuki/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr020"
+      ],
+      "characters": [
+        "chr020"
+      ]
+    },
+    {
+      "id": "character-chr021",
+      "category": "character",
+      "title": "Mika (chr021)",
+      "summary": "Mika (chr021) 53220944 byte .cg with 603 images (603 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Mika. Files: cg 53220944 B sha256 fe7941e5a6a3aa6ef3dee38d4debf4e6186e0cc88b8f1150ad559041eee245f6; pal 133136 B sha256 89666e938d98c95398e0c68441c4e9ee88033ac566888eef5888b03076341735; pat 3157923 B sha256 1a0839fabbfa9f9f684576530c06d59c4e1a0c90c4ebb18d1d83aa837f907545; ha6 491972 B sha256 6de76a8b76562244b3e736d0cb7cdb7c074da663e32390f90844c3349a805cc7. Catalog: images=603, editable=603, unsupported=0, unused=0, referenced=603, sequences=1000, pat_layer_uses=542, invalid_cg_references=0, palette_rows=130, pixel_bytes=52839424, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=304:395_001.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=d430c15532f0338e23294033ef7fa60b9e781db5bc200ae24a5692588de0059d. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr021-Mika/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr021",
+        "mika",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr021"
+      ]
+    },
+    {
+      "id": "limitation-chr021-ingame",
+      "category": "limitation",
+      "title": "Mika (chr021): in-game validation pending",
+      "summary": "Mika passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Mika (chr021) passed; recorded numbers are in the fact character-chr021 and in characters/chr021-Mika/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Mika in the game after the add-on materialises Mods/data/chr021/chr021.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr021-Mika/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr021"
+      ],
+      "characters": [
+        "chr021"
+      ]
+    },
+    {
+      "id": "character-chr022",
+      "category": "character",
+      "title": "Kaguya (chr022)",
+      "summary": "Kaguya (chr022) 68038872 byte .cg with 775 images (775 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Kaguya. Files: cg 68038872 B sha256 6b2e399ff5cbefe38462e41602216236c07a2d09ba067bd5787f5e17ef188d5e; pal 133136 B sha256 03af1c365f931ccb92b7dc7da965549b15515012e1904812474a1da35452c849; pat 2379338 B sha256 6cc39295d49c20aa2299a4903b19b9785b945edd9e054d29156fd29933220c3f; ha6 492588 B sha256 ecb80ae6e3adbe77cf220fbd5f9b2aa204245ae2fc8b9235ed24e8a3ca28ada5. Catalog: images=775, editable=775, unsupported=0, unused=0, referenced=775, sequences=1000, pat_layer_uses=471, invalid_cg_references=0, palette_rows=130, pixel_bytes=67555328, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=439:396_004.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=448aa0343b8ddbd8eec142aaa435747638008007817864764fc851bee2780f30. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr022-Kaguya/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr022",
+        "kaguya",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr022"
+      ]
+    },
+    {
+      "id": "limitation-chr022-ingame",
+      "category": "limitation",
+      "title": "Kaguya (chr022): in-game validation pending",
+      "summary": "Kaguya passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Kaguya (chr022) passed; recorded numbers are in the fact character-chr022 and in characters/chr022-Kaguya/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Kaguya in the game after the add-on materialises Mods/data/chr022/chr022.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr022-Kaguya/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr022"
+      ],
+      "characters": [
+        "chr022"
+      ]
+    },
+    {
+      "id": "character-chr023",
+      "category": "character",
+      "title": "Kuon (chr023)",
+      "summary": "Kuon (chr023) 77664736 byte .cg with 670 images (670 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Kuon. Files: cg 77664736 B sha256 d14a1e56333e49cd4c0fabfc10549983c579500400c4321016946c54e1c11809; pal 133136 B sha256 dc1d0834592707693e9beeee2bcd67f0b8653159722a1c99fa2accdda53bfede; pat 7771754 B sha256 bac3aa7b720251c779360582e4ed939148ea81e361ea6f37fd2f87af15aa59d8; ha6 576914 B sha256 1618bb176f7228993a1df1811d7370b9a66398ab5dc67473bb52cae3ff2292af. Catalog: images=670, editable=670, unsupported=0, unused=0, referenced=667, sequences=1000, pat_layer_uses=2858, invalid_cg_references=0, palette_rows=130, pixel_bytes=77144064, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=357:396_007.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=bc1e44744f141dc0b2adc2b34fd021572d9a39445b76c359c511a337a06da933. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr023-Kuon/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr023",
+        "kuon",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr023"
+      ]
+    },
+    {
+      "id": "limitation-chr023-ingame",
+      "category": "limitation",
+      "title": "Kuon (chr023): in-game validation pending",
+      "summary": "Kuon passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Kuon (chr023) passed; recorded numbers are in the fact character-chr023 and in characters/chr023-Kuon/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Kuon in the game after the add-on materialises Mods/data/chr023/chr023.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr023-Kuon/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr023"
+      ],
+      "characters": [
+        "chr023"
+      ]
+    },
+    {
+      "id": "character-chr024",
+      "category": "character",
+      "title": "Phonon (chr024)",
+      "summary": "Phonon (chr024) 32705048 byte .cg with 652 images (652 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Phonon. Files: cg 32705048 B sha256 42f05b13135e93e968a8850d6b8fbf52ae5e103640ce965e6a1fc47d818b6740; pal 133136 B sha256 4018b12ba32e4024e5b55d6e88ae3e37eceb3c6945fd15db7813907b540c2df0; pat 2024321 B sha256 bae97eaf9f12cd8503cc4f7922d090a7062ec139e9cb500f401a366a2154a095; ha6 514039 B sha256 33d263046e20ed6813ca6b10b443ad365539388edf2c77e44c24d41ee6e8f67d. Catalog: images=652, editable=652, unsupported=0, unused=0, referenced=652, sequences=1000, pat_layer_uses=1392, invalid_cg_references=0, palette_rows=130, pixel_bytes=32419840, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=306:396_001.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=ec0eddb1ff63656e308b238fa27f694b504c6013e977e39dcb4e9412b00a08db. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr024-Phonon/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr024",
+        "phonon",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr024"
+      ]
+    },
+    {
+      "id": "limitation-chr024-ingame",
+      "category": "limitation",
+      "title": "Phonon (chr024): in-game validation pending",
+      "summary": "Phonon passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Phonon (chr024) passed; recorded numbers are in the fact character-chr024 and in characters/chr024-Phonon/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Phonon in the game after the add-on materialises Mods/data/chr024/chr024.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr024-Phonon/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr024"
+      ],
+      "characters": [
+        "chr024"
+      ]
+    },
+    {
+      "id": "character-chr025",
+      "category": "character",
+      "title": "Ogre (chr025)",
+      "summary": "Ogre (chr025) 66358928 byte .cg with 755 images (755 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Ogre. Files: cg 66358928 B sha256 727833bc82cba774d4d472e4b0e46e14229bfbd9c18cbd996c98949c4ade58be; pal 133136 B sha256 58feb2888c826ae2e82f6def71c20b68fdfadf5ae42b006ff55ca9e7565e1c97; pat 3605528 B sha256 0aa48155688c3c3ba75aa0a72911527b5ee02fc4834bccfad8f548fcc3399967; ha6 505215 B sha256 5b899c59576f9f3d65805fea0b574a1943a80f5b275bdc189f1a069e5c7a2801. Catalog: images=755, editable=755, unsupported=0, unused=0, referenced=755, sequences=1000, pat_layer_uses=925, invalid_cg_references=0, palette_rows=130, pixel_bytes=65873920, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=418:395_026.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=accad444d99691768334d2ce75e3d7649123a419605ddf112f6132450f70b094. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr025-Ogre/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr025",
+        "ogre",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr025"
+      ]
+    },
+    {
+      "id": "limitation-chr025-ingame",
+      "category": "limitation",
+      "title": "Ogre (chr025): in-game validation pending",
+      "summary": "Ogre passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Ogre (chr025) passed; recorded numbers are in the fact character-chr025 and in characters/chr025-Ogre/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Ogre in the game after the add-on materialises Mods/data/chr025/chr025.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr025-Ogre/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr025"
+      ],
+      "characters": [
+        "chr025"
+      ]
+    },
+    {
+      "id": "character-chr026",
+      "category": "character",
+      "title": "Izumi (chr026)",
+      "summary": "Izumi (chr026) 60718328 byte .cg with 1598 images (1598 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Izumi. Files: cg 60718328 B sha256 fb42a09e743e14771d72943f6871456a8ee2a08e57f1c6b7f9bd81589910a182; pal 133136 B sha256 c9021cd62394e7d383ab9dc3a9ca167e8e75f24ec1d2d7457498a8446088e1b2; pat 3543866 B sha256 66a715f5db5b99aaf2458139ef3a0574fd0a9e2d107da7168a094ea5d46a2062; ha6 512744 B sha256 a73a128101bbbfef67615cc1f9646359a01122c4f9c1ec9a9f623239d6365961. Catalog: images=1598, editable=1598, unsupported=0, unused=0, referenced=1583, sequences=1000, pat_layer_uses=726, invalid_cg_references=0, palette_rows=130, pixel_bytes=60132352, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=1446:999_010.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=3716f419888d19446461246507f0f057e88410e73a44b201975e9d753d07b295. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr026-Izumi/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr026",
+        "izumi",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr026"
+      ]
+    },
+    {
+      "id": "limitation-chr026-ingame",
+      "category": "limitation",
+      "title": "Izumi (chr026): in-game validation pending",
+      "summary": "Izumi passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Izumi (chr026) passed; recorded numbers are in the fact character-chr026 and in characters/chr026-Izumi/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Izumi in the game after the add-on materialises Mods/data/chr026/chr026.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr026-Izumi/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr026"
+      ],
+      "characters": [
+        "chr026"
+      ]
+    },
+    {
+      "id": "character-chr027",
+      "category": "character",
+      "title": "Zohar (chr027)",
+      "summary": "Zohar (chr027) 66107192 byte .cg with 899 images (899 editable), 1000 sequences, 130 palette rows; automated pipeline passed.",
+      "body": "Character folder: Zohar. Files: cg 66107192 B sha256 991f74e28cbf105b8182bcc43bbf0542c6d69538a8fe715736697d3e676688a7; pal 133136 B sha256 b659bc5fc7acde868bbee0ce101f753fdf2c50a879f0ae039b40438a425fe7cf; pat 6033489 B sha256 d8fd4de4f2d3155d8b560a67176b4757163aa72d09762339663024e475a3068d; ha6 572520 B sha256 167117c7df085b9c714142aac9eac740dcfe65efaf2edd82ad97fcb1ea3ab590. Catalog: images=899, editable=899, unsupported=0, unused=0, referenced=893, sequences=1000, pat_layer_uses=726, invalid_cg_references=0, palette_rows=130, pixel_bytes=65625088, overlapping_spans=0, out_of_bounds_spans=0, in_place_safe=true. Pipeline: no_edit_round_trip=true, no_edit_byte_identical=true, edit_sprite=406:397_008.bmp, changed_pixels=2, reconstruct_ok=true, validate_rebuilt_ok=true, reconstruct_round_trip_ok=true, changed_bytes=2, dimension_change_rejected=true, package_valid=true, rebuilt_cg_sha256=4924661200b7ba1587ec44aff2d1b5be7da9b0d536125b6dd0009a538e1415b6. Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = Under investigation (not exercised in the running game). Overall automated status: Supported.",
+      "source": "characters/chr027-Zohar/; tests via uni2-sprite-audit; uni2-audit-report.json",
+      "classification": "Confirmed by automated test",
+      "tags": [
+        "chr027",
+        "zohar",
+        "character",
+        "compatibility"
+      ],
+      "characters": [
+        "chr027"
+      ]
+    },
+    {
+      "id": "limitation-chr027-ingame",
+      "category": "limitation",
+      "title": "Zohar (chr027): in-game validation pending",
+      "summary": "Zohar passes automated extraction/edit/reconstruction/package tests, but selection and rendering inside the running game have not been verified.",
+      "body": "Automated audit for Zohar (chr027) passed; recorded numbers are in the fact character-chr027 and in characters/chr027-Zohar/VALIDATION_REPORT.md. Remaining manual work: install a variation package under UNI2-IM/Palettes/ with the add-on enabled, select Zohar in the game after the add-on materialises Mods/data/chr027/chr027.cg, and confirm idle/attack/win animations, transparency and palette behaviour. Until then the matrix column \"Validated inside the game\" stays \"Under investigation\".",
+      "source": "characters/chr027-Zohar/VALIDATION_REPORT.md; docs/CHARACTER_COMPATIBILITY.md",
+      "classification": "Partially investigated",
+      "tags": [
+        "limitation",
+        "validation",
+        "chr027"
+      ],
+      "characters": [
+        "chr027"
+      ]
+    }
+  ]
+}

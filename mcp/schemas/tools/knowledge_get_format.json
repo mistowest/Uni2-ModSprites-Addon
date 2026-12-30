@@ -1,0 +1,58 @@
+{
+  "description": "Return the full knowledge facts documented for a game file format (tags/id matching e.g. cg, pal, pat, ha6). Read-only.",
+  "destructive": false,
+  "domain": "knowledge",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "format": {
+        "description": "Format name: cg, pal, pat or ha6",
+        "minLength": 2,
+        "type": "string"
+      },
+      "knowledge_root": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "format"
+    ],
+    "type": "object"
+  },
+  "name": "knowledge_get_format",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "count": {
+        "type": "integer"
+      },
+      "facts": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "format": {
+        "type": "string"
+      },
+      "knowledge_root": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "knowledge_root",
+      "format",
+      "count",
+      "facts"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Read format facts",
+  "writes": ""
+}

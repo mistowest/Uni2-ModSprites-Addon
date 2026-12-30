@@ -1,0 +1,10 @@
+# Kaguya — formatos de arquivo
+
+| Formato | Arquivo | Leitura | Escrita | Observação |
+|---|---|---|---|---|
+| `.cg` (BMP Cutter3) | `chr022.cg` | completa | somente bytes de píxeis de imagens editadas | 8bpp, `typeId=0`, spans inline, `copyFlag=0`; 775 imagens |
+| `.pal` stock | `chr022.pal` | completa (linhas de 1024 bytes) | nunca | 130 linhas; a linha 0 é a paleta ativa padrão |
+| `.pat` | `chr022.pat` | estrutural/estatística | nunca | atlas true-colour DXT5; 471 usos de camada |
+| `.ha6` | `chr022.ha6` | sequências, quadros, durações, referências | nunca | 1000 sequências; nomes Shift-JIS não decodificados |
+
+Formatos de saída: PNG indexado de 8 bits (sprites de trabalho) e pacote de variação Tipo B (`manifest.json` + `sprites/chr022.cg` + PNGs + `palette.pal` opcional).

@@ -1,0 +1,67 @@
+{
+  "description": "Read a JSON report produced by uni2-sprite-audit and return the per-character compatibility matrix rows, optional status filter, and status counts. Read-only.",
+  "destructive": false,
+  "domain": "characters",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "report_path": {
+        "description": "Path to the report.json written by uni2-sprite-audit",
+        "minLength": 1,
+        "type": "string"
+      },
+      "status": {
+        "description": "Optional exact status filter (e.g. 'suportado', 'parcialmente suportado', 'em investigacao')",
+        "type": "string"
+      }
+    },
+    "required": [
+      "report_path"
+    ],
+    "type": "object"
+  },
+  "name": "character_audit_report",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "characters": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "filter_status": {
+        "type": "string"
+      },
+      "generator": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "report_path": {
+        "type": "string"
+      },
+      "summary": {
+        "type": "object"
+      },
+      "tool": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok",
+      "report_path",
+      "summary",
+      "characters"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Summarize compatibility audit report",
+  "writes": ""
+}

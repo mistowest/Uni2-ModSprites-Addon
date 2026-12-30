@@ -1,0 +1,100 @@
+{
+  "description": "Restore a previously backed-up variation package (for example backup_path returned by variation_install) back into UNI2-IM Palettes. Requires explicit confirm=true; if the destination already exists, overwrite=true is required and the current variation is backed up first. Never modifies game data/chrNNN.",
+  "destructive": true,
+  "domain": "variations",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "backup_dir": {
+        "description": "Backup package directory to restore",
+        "minLength": 1,
+        "type": "string"
+      },
+      "confirm": {
+        "description": "Must be true: explicit authorization to modify UNI2-IM Palettes",
+        "type": "boolean"
+      },
+      "overwrite": {
+        "description": "Replace an existing variation folder after backing it up (default false)",
+        "type": "boolean"
+      },
+      "uni2_im_root": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "backup_dir",
+      "uni2_im_root",
+      "confirm"
+    ],
+    "type": "object"
+  },
+  "name": "variation_restore_backup",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "backup_dir": {
+        "type": "string"
+      },
+      "backup_of_replaced": {
+        "type": "string"
+      },
+      "cg_sha256": {
+        "type": "string"
+      },
+      "character_folder": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "game_data_modified": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "palette_included": {
+        "type": "boolean"
+      },
+      "replaced_existing": {
+        "type": "boolean"
+      },
+      "restored_path": {
+        "type": "string"
+      },
+      "uni2_im_root": {
+        "type": "string"
+      },
+      "variant_id": {
+        "type": "string"
+      },
+      "variant_name": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "restored_path",
+      "replaced_existing",
+      "character_id",
+      "character_folder",
+      "variant_id",
+      "variant_name",
+      "game_data_modified",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Restore variation backup",
+  "writes": "Copies a validated backup package back into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first"
+}

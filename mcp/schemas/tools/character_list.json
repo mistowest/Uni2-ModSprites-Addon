@@ -1,0 +1,41 @@
+{
+  "description": "Return the static catalog of playable character ids (chr000..chr027), names and folder names known to the core. Read-only; does not scan disk and does not imply compatibility.",
+  "destructive": false,
+  "domain": "characters",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+  },
+  "name": "character_list",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "characters": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "count": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "count",
+      "characters"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "List catalogued playable characters",
+  "writes": ""
+}

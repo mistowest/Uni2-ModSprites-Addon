@@ -1,0 +1,68 @@
+{
+  "description": "Scan an assets folder for chrNNN directories (directly or under data/) and report which original .cg/.pal/.pat/.ha6 files exist with sizes and optional SHA-256 hashes. Read-only; never modifies files.",
+  "destructive": false,
+  "domain": "characters",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "assets_root": {
+        "description": "Folder containing chrNNN/ directories, or a data/ folder containing chrNNN/",
+        "minLength": 1,
+        "type": "string"
+      },
+      "include_hashes": {
+        "description": "Compute SHA-256 for each present file (default false; slow on large archives)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "assets_root"
+    ],
+    "type": "object"
+  },
+  "name": "character_discover",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "assets_root": {
+        "type": "string"
+      },
+      "characters": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "found_count": {
+        "type": "integer"
+      },
+      "include_hashes": {
+        "type": "boolean"
+      },
+      "missing_known_ids": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "assets_root",
+      "found_count",
+      "characters",
+      "missing_known_ids"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Discover character files on disk",
+  "writes": ""
+}

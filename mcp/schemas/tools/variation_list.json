@@ -1,0 +1,87 @@
+{
+  "description": "Enumerate installed variations under <uni2_im_root>/Palettes/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.",
+  "destructive": false,
+  "domain": "variations",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "include_backups": {
+        "description": "Include backup packages created before overwrites (default true)",
+        "type": "boolean"
+      },
+      "max_backups": {
+        "description": "Maximum backup entries to list (default 20)",
+        "maximum": 100,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "uni2_im_root": {
+        "description": "UNI2-IM installation root (contains Palettes/)",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "uni2_im_root"
+    ],
+    "type": "object"
+  },
+  "name": "variation_list",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "backups": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "backups_count": {
+        "type": "integer"
+      },
+      "backups_root": {
+        "type": "string"
+      },
+      "backups_truncated": {
+        "type": "boolean"
+      },
+      "installed": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "installed_count": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "uni2_im_root": {
+        "type": "string"
+      },
+      "valid_installed_count": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "uni2_im_root",
+      "installed_count",
+      "valid_installed_count",
+      "installed",
+      "backups_root",
+      "backups_count",
+      "backups",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "List installed variations and backups",
+  "writes": ""
+}

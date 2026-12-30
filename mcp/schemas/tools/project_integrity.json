@@ -1,0 +1,47 @@
+{
+  "description": "Check that the project's original/ files still match the sizes and SHA-256 hashes recorded in project.json. Returns an error result if any original was modified or is missing.",
+  "destructive": false,
+  "domain": "projects",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "project_integrity",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "integrity_ok": {
+        "type": "boolean"
+      },
+      "message": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "integrity_ok",
+      "message"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Verify project originals",
+  "writes": ""
+}

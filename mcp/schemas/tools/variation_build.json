@@ -1,0 +1,151 @@
+{
+  "description": "Build and validate a Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, edited indexed PNGs, optional palette and manifest with hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.",
+  "destructive": false,
+  "domain": "variations",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "author": {
+        "type": "string"
+      },
+      "description": {
+        "type": "string"
+      },
+      "id": {
+        "description": "Optional slug (default derived from name)",
+        "type": "string"
+      },
+      "name": {
+        "description": "Display name and package folder name, e.g. 'Variant'",
+        "minLength": 1,
+        "type": "string"
+      },
+      "output_root": {
+        "description": "Root folder that receives <CharacterFolder>/<Name>/ (not inside game data/chrNNN)",
+        "minLength": 1,
+        "type": "string"
+      },
+      "overwrite": {
+        "description": "Replace an existing package directory (default false)",
+        "type": "boolean"
+      },
+      "palette_override": {
+        "description": "Optional UNI2-IM .pal path packaged instead of the project palette",
+        "type": "string"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "version": {
+        "description": "Semantic-ish version string (default 1.0.0)",
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir",
+      "output_root",
+      "name"
+    ],
+    "type": "object"
+  },
+  "name": "variation_build",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "cg_bytes": {
+        "type": "integer"
+      },
+      "cg_images": {
+        "type": "integer"
+      },
+      "cg_path": {
+        "type": "string"
+      },
+      "cg_sha256": {
+        "type": "string"
+      },
+      "character_folder": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "character_name": {
+        "type": "string"
+      },
+      "files": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "manifest_path": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "package_dir": {
+        "type": "string"
+      },
+      "palette_included": {
+        "type": "boolean"
+      },
+      "palette_sha256": {
+        "type": "string"
+      },
+      "png_count": {
+        "type": "integer"
+      },
+      "sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "target_paths": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "variant_id": {
+        "type": "string"
+      },
+      "variant_name": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "package_dir",
+      "manifest_path",
+      "cg_path",
+      "character_id",
+      "character_folder",
+      "variant_id",
+      "variant_name",
+      "version",
+      "cg_bytes",
+      "cg_sha256",
+      "sprite_ids",
+      "png_count",
+      "palette_included",
+      "target_paths",
+      "files",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Build Type B variation package",
+  "writes": "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/NNNN.png,palette.pal?} outside the game"
+}

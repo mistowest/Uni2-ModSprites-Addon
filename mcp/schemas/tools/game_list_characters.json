@@ -1,0 +1,70 @@
+{
+  "description": "Scan a UNI2 game installation or data folder for character files without modifying anything: checks <game_root>/chrNNN, <game_root>/data/chrNNN and <game_root>/UNI2-IM/Packs/*/data/chrNNN (also accepts UNI2-IM or Packs/data folders directly). Reports every candidate folder containing chrNNN.cg with sizes and optional SHA-256. Read-only.",
+  "destructive": false,
+  "domain": "bundles",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "game_root": {
+        "description": "Game installation folder (or UNI2-IM/data folder) to scan read-only",
+        "minLength": 1,
+        "type": "string"
+      },
+      "include_hashes": {
+        "description": "Compute SHA-256 of each candidate .cg (default false; slow)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "game_root"
+    ],
+    "type": "object"
+  },
+  "name": "game_list_characters",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "candidate_count": {
+        "type": "integer"
+      },
+      "characters": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "found_count": {
+        "type": "integer"
+      },
+      "game_root": {
+        "type": "string"
+      },
+      "include_hashes": {
+        "type": "boolean"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "game_root",
+      "found_count",
+      "candidate_count",
+      "characters",
+      "include_hashes",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "List characters in a game installation",
+  "writes": ""
+}

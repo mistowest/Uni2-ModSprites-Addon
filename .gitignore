@@ -1,0 +1,45 @@
+# Build outputs
+/build/
+/build-*/
+/build-mod/
+/dist/
+/cmake-build-*/
+/out/
+/ui2-build/
+*.AppImage
+*.zip
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.lib
+*.pdb
+
+# Mod assembly and local caches
+/.appimage-tools/
+/inbox/*
+!/inbox/README.md
+
+# Extracted or generated game assets must never enter the repository
+*.cg
+*.pat
+*.ha6
+*.pal
+!tests/fixtures/synthetic/*.cg
+!tests/fixtures/synthetic/*.pat
+!tests/fixtures/synthetic/*.ha6
+!tests/fixtures/synthetic/*.pal
+*.png
+!packaging/uni2-modsprites-addon.png
+!docs/**/*.png
+!characters/**/*.png
+
+# OS and tooling noise
+.DS_Store
+.cache/
+Thumbs.db
+__pycache__/
+*.pyc
+*.log
+grep.exe.stackdump

@@ -1,0 +1,96 @@
+{
+  "description": "Read and validate a sprite bundle (directory, zip, tar, tar.gz/tgz) without touching a project: parse manifest.json, verify paths and PNGs, report the manifest sprite table, file hashes, palette presence, whether PNGs were modified since export and non-fatal warnings. Read-only.",
+  "destructive": false,
+  "domain": "bundles",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "bundle_path": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "format": {
+        "description": "Bundle format; inferred from bundle_path when omitted",
+        "enum": [
+          "directory",
+          "zip",
+          "tar",
+          "tar.gz",
+          "tgz"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "bundle_path"
+    ],
+    "type": "object"
+  },
+  "name": "bundle_inspect",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "entries": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "file_count": {
+        "type": "integer"
+      },
+      "format": {
+        "type": "string"
+      },
+      "manifest": {
+        "type": "object"
+      },
+      "modified_since_export": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "palette_included": {
+        "type": "boolean"
+      },
+      "path": {
+        "type": "string"
+      },
+      "png_count": {
+        "type": "integer"
+      },
+      "total_bytes": {
+        "type": "integer"
+      },
+      "warnings": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "path",
+      "format",
+      "manifest",
+      "file_count",
+      "png_count",
+      "total_bytes",
+      "palette_included",
+      "modified_since_export",
+      "entries",
+      "warnings",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect a sprite bundle",
+  "writes": ""
+}

@@ -1,0 +1,91 @@
+{
+  "description": "Read one .ha6 sequence from the project's original animation file and return its frames (duration, hitbox/attackbox counters) and visual layers (slot, kind, sprite, offsets, sprite validity and modified status), bounded by max_frames. Read-only.",
+  "destructive": false,
+  "domain": "animations",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_frames": {
+        "description": "Frames with layer details to include (default 50)",
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sequence_id": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sequence_id"
+    ],
+    "type": "object"
+  },
+  "name": "animation_info",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "cg_layers": {
+        "type": "integer"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "frames": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "frames_truncated": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "pat_layers": {
+        "type": "integer"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sequence": {
+        "type": "object"
+      },
+      "sprites": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "total_layers": {
+        "type": "integer"
+      },
+      "unique_sprite_count": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "character_id",
+      "sequence",
+      "frames",
+      "total_layers",
+      "cg_layers",
+      "pat_layers",
+      "sprites",
+      "unique_sprite_count"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect one animation sequence",
+  "writes": ""
+}

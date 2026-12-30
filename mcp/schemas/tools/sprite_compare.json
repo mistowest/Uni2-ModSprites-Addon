@@ -1,0 +1,90 @@
+{
+  "description": "Compare the immutable original bitmap of a sprite with its current working bitmap (saved edit or original). Reports changed pixel count, bounding box and optional changed samples.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_samples": {
+        "description": "Maximum changed pixel samples (default 20)",
+        "maximum": 200,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sprite_id"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_compare",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "changed_bbox": {
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "changed_pixels": {
+        "type": "integer"
+      },
+      "height": {
+        "type": "integer"
+      },
+      "modified": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "samples": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "samples_truncated": {
+        "type": "boolean"
+      },
+      "sprite_id": {
+        "type": "integer"
+      },
+      "total_pixels": {
+        "type": "integer"
+      },
+      "width": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "sprite_id",
+      "modified",
+      "width",
+      "height",
+      "changed_pixels",
+      "total_pixels",
+      "samples"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Compare original and edited sprite",
+  "writes": ""
+}

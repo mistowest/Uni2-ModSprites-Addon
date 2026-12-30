@@ -1,0 +1,124 @@
+{
+  "description": "Read-only validation of a sprite bundle (directory, zip, tar, tar.gz/tgz) against a project and its .cg before importing. Reports every issue instead of stopping at the first: archive/container safety, manifest schema and character id, palette declaration/files, unexpected or missing entries, per-sprite id range/editability/dimensions, manifest size/hash mismatches (warnings), PNG header/decode and 8-bit palette-indexed requirement, detailed RGBA diagnostics (semi-transparent pixels, colours missing from the active palette or matching multiple indices with samples), non-zero pixels outside the stored alignment spans with coordinates, an exact writeImage probe on a copy of the .cg and changed_pixels versus the original. Returns structured valid=false with all issues when the bundle is invalid; never writes project edits or bundle files.",
+  "destructive": false,
+  "domain": "bundles",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "accept_rgba": {
+        "description": "Treat RGBA PNGs as acceptable when they map exactly and unambiguously to active palette indices (default false)",
+        "type": "boolean"
+      },
+      "bundle_path": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "format": {
+        "description": "Bundle format; inferred from bundle_path when omitted",
+        "enum": [
+          "directory",
+          "zip",
+          "tar",
+          "tar.gz",
+          "tgz"
+        ],
+        "type": "string"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir",
+      "bundle_path"
+    ],
+    "type": "object"
+  },
+  "name": "bundle_validate",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "accept_rgba": {
+        "type": "boolean"
+      },
+      "bundle_path": {
+        "type": "string"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "error_count": {
+        "type": "integer"
+      },
+      "format": {
+        "type": "string"
+      },
+      "invalid_sprite_count": {
+        "type": "integer"
+      },
+      "issues": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_character_id": {
+        "type": "string"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sprite_count": {
+        "type": "integer"
+      },
+      "sprites": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "valid": {
+        "type": "boolean"
+      },
+      "valid_sprite_count": {
+        "type": "integer"
+      },
+      "warning_count": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "valid",
+      "project_dir",
+      "bundle_path",
+      "format",
+      "character_id",
+      "project_character_id",
+      "accept_rgba",
+      "error_count",
+      "warning_count",
+      "sprite_count",
+      "valid_sprite_count",
+      "invalid_sprite_count",
+      "issues",
+      "sprites",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Validate a sprite bundle against a project",
+  "writes": ""
+}

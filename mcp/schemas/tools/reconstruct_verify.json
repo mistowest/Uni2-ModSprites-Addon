@@ -1,0 +1,108 @@
+{
+  "description": "Rebuild the .cg archive in memory from the immutable original plus saved sprite edits and verify it end-to-end (independent validation, round-trip, project round-trip, byte identity outside edited pixel spans). Reports hashes, changed bytes and bounded changed ranges without writing.",
+  "destructive": false,
+  "domain": "reconstruction",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_ranges": {
+        "description": "Changed byte ranges to include (default 20)",
+        "maximum": 200,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "reconstruct_verify",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "byte_identical_outside_edits": {
+        "type": "boolean"
+      },
+      "changed_bytes": {
+        "type": "integer"
+      },
+      "changed_ranges": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "changed_ranges_truncated": {
+        "type": "boolean"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "edited_pixel_bytes": {
+        "type": "integer"
+      },
+      "edited_sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "original_bytes": {
+        "type": "integer"
+      },
+      "original_sha256": {
+        "type": "string"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "rebuilt_bytes": {
+        "type": "integer"
+      },
+      "rebuilt_sha256": {
+        "type": "string"
+      },
+      "roundtrip_verified": {
+        "type": "boolean"
+      },
+      "total_sprites": {
+        "type": "integer"
+      },
+      "unedited_roundtrip_identical": {
+        "type": "boolean"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "character_id",
+      "total_sprites",
+      "edited_sprite_ids",
+      "original_bytes",
+      "rebuilt_bytes",
+      "changed_bytes",
+      "original_sha256",
+      "rebuilt_sha256",
+      "byte_identical_outside_edits",
+      "roundtrip_verified",
+      "changed_ranges",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Verify reconstruction in memory",
+  "writes": ""
+}

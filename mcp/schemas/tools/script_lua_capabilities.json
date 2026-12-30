@@ -1,0 +1,67 @@
+{
+  "description": "Return the exact Lua sandbox globals, available and blocked libraries, configurable limits and a working example script. Read-only; intended for agents before calling script_lua_run.",
+  "destructive": false,
+  "domain": "scripts",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+  },
+  "name": "script_lua_capabilities",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "available_libraries": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "blocked_globals": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "example_script": {
+        "type": "string"
+      },
+      "globals": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "language": {
+        "type": "string"
+      },
+      "limits": {
+        "type": "object"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "read_only": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "language",
+      "globals",
+      "available_libraries",
+      "blocked_globals",
+      "limits",
+      "example_script",
+      "read_only"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Describe Lua sandbox API",
+  "writes": ""
+}

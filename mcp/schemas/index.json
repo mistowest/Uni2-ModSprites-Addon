@@ -1,0 +1,518 @@
+{
+  "domain": "all",
+  "server": "uni2-mcp",
+  "tool_count": 51,
+  "tools": [
+    {
+      "description": "Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files. The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.",
+      "destructive": false,
+      "domain": "projects",
+      "idempotent": false,
+      "name": "project_create",
+      "read_only": false,
+      "title": "Create sprite project",
+      "writes": "Creates project.json, copies originals into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/"
+    },
+    {
+      "description": "Load an existing project, verify its original files against project.json hashes, and report catalog, palette, extraction and edit status without changing any file.",
+      "destructive": false,
+      "domain": "projects",
+      "idempotent": true,
+      "name": "project_info",
+      "read_only": true,
+      "title": "Inspect sprite project",
+      "writes": ""
+    },
+    {
+      "description": "Extract (or force re-extract) every supported .cg image as an 8-bit indexed PNG plus metadata under the project's extracted/ folder. Existing extracted files are kept unless force is true.",
+      "destructive": false,
+      "domain": "projects",
+      "idempotent": true,
+      "name": "project_extract",
+      "read_only": false,
+      "title": "Extract project sprites",
+      "writes": "Writes indexed PNGs and metadata JSON files under <project_dir>/extracted/ (never touches original/)"
+    },
+    {
+      "description": "Check that the project's original/ files still match the sizes and SHA-256 hashes recorded in project.json. Returns an error result if any original was modified or is missing.",
+      "destructive": false,
+      "domain": "projects",
+      "idempotent": true,
+      "name": "project_integrity",
+      "read_only": true,
+      "title": "Verify project originals",
+      "writes": ""
+    },
+    {
+      "description": "Return the most recent entries of the local MCP write audit log (JSON Lines). Every non-read-only tool call is recorded with timestamp, server, arguments and result summary.",
+      "destructive": false,
+      "domain": "projects",
+      "idempotent": true,
+      "name": "audit_tail",
+      "read_only": true,
+      "title": "Read MCP audit log",
+      "writes": ""
+    },
+    {
+      "description": "Parse a BMP Cutter3 (.cg) archive read-only and report image counts, pixel bytes, page count, in-place safety flags and (optionally) a bounded list of image headers.",
+      "destructive": false,
+      "domain": "formats",
+      "idempotent": true,
+      "name": "format_inspect_cg",
+      "read_only": true,
+      "title": "Inspect .cg archive",
+      "writes": ""
+    },
+    {
+      "description": "Read one image header from a .cg archive, list its alignment rectangles and byte spans, and decode its indexed pixels read-only (with an index histogram).",
+      "destructive": false,
+      "domain": "formats",
+      "idempotent": true,
+      "name": "format_inspect_cg_image",
+      "read_only": true,
+      "title": "Inspect one .cg image",
+      "writes": ""
+    },
+    {
+      "description": "Identify a stock character .pal (multiple rows after a 16-byte header) or a UNI2-IM custom .pal (raw row, UIPL/UI2E container) and return metadata plus a bounded sample of row colours.",
+      "destructive": false,
+      "domain": "formats",
+      "idempotent": true,
+      "name": "format_inspect_palette",
+      "read_only": true,
+      "title": "Inspect .pal file",
+      "writes": ""
+    },
+    {
+      "description": "Parse PAniDataFile (.pat) metadata read-only: counts of patterns, parts, atlases and bounded atlas headers. Texture payloads are not decoded and .pat is never written.",
+      "destructive": false,
+      "domain": "formats",
+      "idempotent": true,
+      "name": "format_inspect_pat",
+      "read_only": true,
+      "title": "Inspect .pat archive",
+      "writes": ""
+    },
+    {
+      "description": "Parse Hantei6DataFile (.ha6) read-only and report sequences, frames and layer counts. Optionally include layer details for the first sequences. Gameplay tables are skipped and .ha6 is never written.",
+      "destructive": false,
+      "domain": "formats",
+      "idempotent": true,
+      "name": "format_inspect_ha6",
+      "read_only": true,
+      "title": "Inspect .ha6 animation data",
+      "writes": ""
+    },
+    {
+      "description": "List catalogued .cg sprites of a project with dimensions, editability, reference counts, animation/frame usage and modified status. Supports substring filtering, offset and limit pagination.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": true,
+      "name": "sprite_list",
+      "read_only": true,
+      "title": "List project sprites",
+      "writes": ""
+    },
+    {
+      "description": "Return full metadata for one sprite: bounds, format, editability, modified status, files and its .ha6 animation/frame uses.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": true,
+      "name": "sprite_info",
+      "read_only": true,
+      "title": "Inspect one project sprite",
+      "writes": ""
+    },
+    {
+      "description": "Compare the immutable original bitmap of a sprite with its current working bitmap (saved edit or original). Reports changed pixel count, bounding box and optional changed samples.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": true,
+      "name": "sprite_compare",
+      "read_only": true,
+      "title": "Compare original and edited sprite",
+      "writes": ""
+    },
+    {
+      "description": "Render a sprite (original, working, or side-by-side comparison) with palette preview, selected background and nearest-neighbour zoom. Returns PNG bytes as base64 plus dimensions and SHA-256.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": true,
+      "name": "sprite_render",
+      "read_only": true,
+      "title": "Render sprite preview PNG",
+      "writes": ""
+    },
+    {
+      "description": "Export a sprite PNG to an explicit output path: by default a rendered RGBA preview (original, working/edited, or comparison); with indexed=true the raw 8-bit palette-indexed PNG suitable for external editing and sprite_import_png (scale 1, no background/compare). Existing files require both allow_overwrite=true and confirm_overwrite=true.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": false,
+      "name": "sprite_export_png",
+      "read_only": false,
+      "title": "Export sprite preview PNG",
+      "writes": "Writes one rendered PNG to the explicit output_path (never overwrites without allow_overwrite+confirm_overwrite; never game data paths)"
+    },
+    {
+      "description": "Edit the real sprite bitmap by setting palette indices at pixel coordinates. Applies changes on top of the current working image, preserves dimensions, rejects out-of-bounds coordinates/indices, and saves a validated indexed PNG edit in the project. Index 0 is transparent; never quantises colours.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": false,
+      "name": "sprite_edit_pixels",
+      "read_only": false,
+      "title": "Paint sprite palette indices",
+      "writes": "Writes edits/sprites/NNNN.png and updates edits/edits.json inside the project (original .cg and original/ untouched)"
+    },
+    {
+      "description": "Import an edited PNG over one sprite. An 8-bit palette-indexed PNG is required by default, preserving exact palette indices; set accept_rgba=true only for RGBA PNGs whose opaque colours map unambiguously onto the active palette. Dimensions must match; importing the original removes the edit.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": false,
+      "name": "sprite_import_png",
+      "read_only": false,
+      "title": "Import sprite PNG edit",
+      "writes": "Writes edits/sprites/NNNN.png and updates edits/edits.json inside the project (original .cg and original/ untouched)"
+    },
+    {
+      "description": "Revert one sprite (sprite_id) or every edited sprite (all=true) to the original .cg bitmap by deleting its saved edit and updating edits/edits.json.",
+      "destructive": false,
+      "domain": "sprites",
+      "idempotent": true,
+      "name": "sprite_revert",
+      "read_only": false,
+      "title": "Revert sprite edits",
+      "writes": "Removes one or all files under edits/sprites/ and updates edits/edits.json (recovery to original)"
+    },
+    {
+      "description": "Validate that a project's originals match project.json hashes, its saved sprite edits are dimensionally consistent, and its .cg archive is in-place safe. Read-only: performs no reconstruction and writes nothing.",
+      "destructive": false,
+      "domain": "reconstruction",
+      "idempotent": true,
+      "name": "reconstruct_validate",
+      "read_only": true,
+      "title": "Validate project for reconstruction",
+      "writes": ""
+    },
+    {
+      "description": "Rebuild the .cg archive in memory from the immutable original plus saved sprite edits and verify it end-to-end (independent validation, round-trip, project round-trip, byte identity outside edited pixel spans). Reports hashes, changed bytes and bounded changed ranges without writing.",
+      "destructive": false,
+      "domain": "reconstruction",
+      "idempotent": true,
+      "name": "reconstruct_verify",
+      "read_only": true,
+      "title": "Verify reconstruction in memory",
+      "writes": ""
+    },
+    {
+      "description": "Reconstruct the real .cg archive from the original and saved indexed sprite edits, validate and round-trip verify it, then write it to an explicit output_cg_path. Refuses game data/chrNNN paths, project original/ and .ha6/.pat targets; overwrites only with overwrite=true and confirm_overwrite=true.",
+      "destructive": true,
+      "domain": "reconstruction",
+      "idempotent": false,
+      "name": "reconstruct_build",
+      "read_only": false,
+      "title": "Rebuild and write .cg archive",
+      "writes": "Writes one rebuilt .cg file to output_cg_path (never game data/chrNNN, never .ha6/.pat, never project original/); existing files need overwrite+confirm_overwrite"
+    },
+    {
+      "description": "Return the static catalog of playable character ids (chr000..chr027), names and folder names known to the core. Read-only; does not scan disk and does not imply compatibility.",
+      "destructive": false,
+      "domain": "characters",
+      "idempotent": true,
+      "name": "character_list",
+      "read_only": true,
+      "title": "List catalogued playable characters",
+      "writes": ""
+    },
+    {
+      "description": "Scan an assets folder for chrNNN directories (directly or under data/) and report which original .cg/.pal/.pat/.ha6 files exist with sizes and optional SHA-256 hashes. Read-only; never modifies files.",
+      "destructive": false,
+      "domain": "characters",
+      "idempotent": true,
+      "name": "character_discover",
+      "read_only": true,
+      "title": "Discover character files on disk",
+      "writes": ""
+    },
+    {
+      "description": "Locate one character's original files (by assets_root + character_id or explicit character_dir) and build the full read-only catalog: .cg image/editability/safety stats, sprite-to-animation usage from .ha6, .pat metadata counts and stock palette rows. Fails with a clear message when a file cannot be parsed. Does not imply in-game validation.",
+      "destructive": false,
+      "domain": "characters",
+      "idempotent": true,
+      "name": "character_inspect",
+      "read_only": true,
+      "title": "Inspect one character's original files",
+      "writes": ""
+    },
+    {
+      "description": "Read a JSON report produced by uni2-sprite-audit and return the per-character compatibility matrix rows, optional status filter, and status counts. Read-only.",
+      "destructive": false,
+      "domain": "characters",
+      "idempotent": true,
+      "name": "character_audit_report",
+      "read_only": true,
+      "title": "Summarize compatibility audit report",
+      "writes": ""
+    },
+    {
+      "description": "Build and validate a Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, edited indexed PNGs, optional palette and manifest with hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.",
+      "destructive": false,
+      "domain": "variations",
+      "idempotent": false,
+      "name": "variation_build",
+      "read_only": false,
+      "title": "Build Type B variation package",
+      "writes": "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/NNNN.png,palette.pal?} outside the game"
+    },
+    {
+      "description": "Strictly validate a Type B variation package directory: manifest schema, allowed target paths, safe relative paths, sizes/hashes, archive parse, PNG/index round-trip, palette and absence of unexpected/gameplay files. Read-only.",
+      "destructive": false,
+      "domain": "variations",
+      "idempotent": true,
+      "name": "variation_validate",
+      "read_only": true,
+      "title": "Validate variation package",
+      "writes": ""
+    },
+    {
+      "description": "Enumerate installed variations under <uni2_im_root>/Palettes/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.",
+      "destructive": false,
+      "domain": "variations",
+      "idempotent": true,
+      "name": "variation_list",
+      "read_only": true,
+      "title": "List installed variations and backups",
+      "writes": ""
+    },
+    {
+      "description": "Install a validated multi-file variation package into a UNI2-IM installation's Palettes folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.",
+      "destructive": true,
+      "domain": "variations",
+      "idempotent": false,
+      "name": "variation_install",
+      "read_only": false,
+      "title": "Install variation into UNI2-IM",
+      "writes": "Copies a validated package into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files"
+    },
+    {
+      "description": "Restore a previously backed-up variation package (for example backup_path returned by variation_install) back into UNI2-IM Palettes. Requires explicit confirm=true; if the destination already exists, overwrite=true is required and the current variation is backed up first. Never modifies game data/chrNNN.",
+      "destructive": true,
+      "domain": "variations",
+      "idempotent": false,
+      "name": "variation_restore_backup",
+      "read_only": false,
+      "title": "Restore variation backup",
+      "writes": "Copies a validated backup package back into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first"
+    },
+    {
+      "description": "Export editable sprites of a project as a portable bundle (directory, zip, tar, tar.gz/tgz) with raw indexed PNGs, manifest.json and optional custom palette. Sprites can be edited in any external image editor and re-imported with bundle_import. Never writes inside game data/chrNNN paths. Existing files or non-empty directories require overwrite=true and confirm_overwrite=true; directory bundles only replace empty folders or previous sprite bundles.",
+      "destructive": false,
+      "domain": "bundles",
+      "idempotent": false,
+      "name": "bundle_export",
+      "read_only": false,
+      "title": "Export editable sprite bundle",
+      "writes": "Writes a directory, .zip, .tar, .tar.gz or .tgz sprite bundle to output_path (never game data/chrNNN); existing output needs overwrite+confirm_overwrite"
+    },
+    {
+      "description": "Validate and import a sprite bundle (directory, zip, tar, tar.gz/tgz) into a project's edits. Every entry is checked before any write (manifest, safe paths, PNG/index dimensions and editability); modified or RGBA PNGs (accept_rgba=true) are re-encoded as indexed PNGs. Existing edits that would change require allow_overwrite=true and confirm_overwrite=true. dry_run=true validates and reports the plan without writing. Bundle must match the project's character id.",
+      "destructive": true,
+      "domain": "bundles",
+      "idempotent": false,
+      "name": "bundle_import",
+      "read_only": false,
+      "title": "Import sprite bundle into project",
+      "writes": "Writes <project_dir>/edits/sprites/NNNN.png and edits/index.json after validating every bundle entry; never writes original/ or game files"
+    },
+    {
+      "description": "Read and validate a sprite bundle (directory, zip, tar, tar.gz/tgz) without touching a project: parse manifest.json, verify paths and PNGs, report the manifest sprite table, file hashes, palette presence, whether PNGs were modified since export and non-fatal warnings. Read-only.",
+      "destructive": false,
+      "domain": "bundles",
+      "idempotent": true,
+      "name": "bundle_inspect",
+      "read_only": true,
+      "title": "Inspect a sprite bundle",
+      "writes": ""
+    },
+    {
+      "description": "Read-only validation of a sprite bundle (directory, zip, tar, tar.gz/tgz) against a project and its .cg before importing. Reports every issue instead of stopping at the first: archive/container safety, manifest schema and character id, palette declaration/files, unexpected or missing entries, per-sprite id range/editability/dimensions, manifest size/hash mismatches (warnings), PNG header/decode and 8-bit palette-indexed requirement, detailed RGBA diagnostics (semi-transparent pixels, colours missing from the active palette or matching multiple indices with samples), non-zero pixels outside the stored alignment spans with coordinates, an exact writeImage probe on a copy of the .cg and changed_pixels versus the original. Returns structured valid=false with all issues when the bundle is invalid; never writes project edits or bundle files.",
+      "destructive": false,
+      "domain": "bundles",
+      "idempotent": true,
+      "name": "bundle_validate",
+      "read_only": true,
+      "title": "Validate a sprite bundle against a project",
+      "writes": ""
+    },
+    {
+      "description": "Scan a UNI2 game installation or data folder for character files without modifying anything: checks <game_root>/chrNNN, <game_root>/data/chrNNN and <game_root>/UNI2-IM/Packs/*/data/chrNNN (also accepts UNI2-IM or Packs/data folders directly). Reports every candidate folder containing chrNNN.cg with sizes and optional SHA-256. Read-only.",
+      "destructive": false,
+      "domain": "bundles",
+      "idempotent": true,
+      "name": "game_list_characters",
+      "read_only": true,
+      "title": "List characters in a game installation",
+      "writes": ""
+    },
+    {
+      "description": "Create a sprite editing project directly from a character found in the game installation (see game_list_characters). Copies the original .cg and optional .pal/.pat/.ha6 into the project's immutable original/ folder and optionally extracts all editable sprites. Use source to choose a specific candidate (source label, relative directory or absolute folder). The project_dir must be new or empty and must not be inside the game folder, data/chrNNN or UNI2-IM. Game files are never modified.",
+      "destructive": false,
+      "domain": "bundles",
+      "idempotent": false,
+      "name": "game_import_character",
+      "read_only": false,
+      "title": "Import character from game installation",
+      "writes": "Creates a new project directory with project.json, original/ copies and extracted/ sprites; reads game files without modifying them"
+    },
+    {
+      "description": "Export generic palette-index diagnostics for any character from a project or a validated Type B variation package: a valid UNI2-IM counted .pal with distinct artificial colours per used index (unused dark, index 0 black), a 16x16 used-index chart PNG, a 2048px sprite overview PNG, per-index 1-bit mask sheets (4096px wide, shared crop layout), an index counts CSV with original palette row 0 colours, layout.json, manifest.json (file hashes, totals, used indices) and a localized README (language en, pt-BR or es). Palette mode original uses the stock/original row 0, active uses the project custom palette when set (or package palette.pal when present), embedded uses the .cg embedded palette, custom requires palette_file. Outputs are written outside the source folder; an existing non-empty output_dir or zip requires overwrite=true and confirm_overwrite=true.",
+      "destructive": false,
+      "domain": "bundles",
+      "idempotent": false,
+      "name": "diagnostics_export",
+      "read_only": false,
+      "title": "Export AI-oriented palette-index diagnostics",
+      "writes": "Writes diagnostic artifacts (valid .pal, used-index chart, sprite overview, per-index 1-bit masks, CSV, layout.json, manifest.json, README.txt and optional zip) to output_dir; never modifies project, package or game files"
+    },
+    {
+      "description": "Run a bounded, sandboxed Lua 5.4 script against a loaded project. Scripts get read-only helpers (log, fail, app.project/sprites/edited/palette/sprite_stats) and no os/io/package/debug or filesystem access. Provide exactly one of script_text or script_path. Returns logs, failures, exit_code, memory peak and instruction count; never modifies the project.",
+      "destructive": false,
+      "domain": "scripts",
+      "idempotent": true,
+      "name": "script_lua_run",
+      "read_only": true,
+      "title": "Run sandboxed Lua inspection script",
+      "writes": ""
+    },
+    {
+      "description": "Return the exact Lua sandbox globals, available and blocked libraries, configurable limits and a working example script. Read-only; intended for agents before calling script_lua_run.",
+      "destructive": false,
+      "domain": "scripts",
+      "idempotent": true,
+      "name": "script_lua_capabilities",
+      "read_only": true,
+      "title": "Describe Lua sandbox API",
+      "writes": ""
+    },
+    {
+      "description": "List .ha6 animation sequences mapped by the catalog with frame/layer/duration counts and unique .cg sprite counts. Supports case-insensitive substring filtering and pagination. Read-only.",
+      "destructive": false,
+      "domain": "animations",
+      "idempotent": true,
+      "name": "animation_list",
+      "read_only": true,
+      "title": "List animations/sequences",
+      "writes": ""
+    },
+    {
+      "description": "Read one .ha6 sequence from the project's original animation file and return its frames (duration, hitbox/attackbox counters) and visual layers (slot, kind, sprite, offsets, sprite validity and modified status), bounded by max_frames. Read-only.",
+      "destructive": false,
+      "domain": "animations",
+      "idempotent": true,
+      "name": "animation_info",
+      "read_only": true,
+      "title": "Inspect one animation sequence",
+      "writes": ""
+    },
+    {
+      "description": "Mapping query: with sequence_id, list every .cg sprite used by that sequence; with sprite_id, list every animation that uses the sprite plus bounded frame/layer/offset usages. Read-only.",
+      "destructive": false,
+      "domain": "animations",
+      "idempotent": true,
+      "name": "animation_sprites",
+      "read_only": true,
+      "title": "Map sequence and sprite usage",
+      "writes": ""
+    },
+    {
+      "description": "Check the project's animation/sprite consistency after edits: invalid .cg references, which animations are affected by each edited sprite, fully transparent edited sprites, opaque pixels touching the bitmap border (alignment/clipping heuristic) and sequences without visual layers. Heuristic checks complement, but do not replace, in-game visual review. Read-only.",
+      "destructive": false,
+      "domain": "animations",
+      "idempotent": true,
+      "name": "animation_check",
+      "read_only": true,
+      "title": "Check animation consistency heuristics",
+      "writes": ""
+    },
+    {
+      "description": "Describe the active palette of a project: custom .pal vs stock/embedded mode, metadata, stock row count, unique colour count and a bounded sample of colour entries. Read-only.",
+      "destructive": false,
+      "domain": "palettes",
+      "idempotent": true,
+      "name": "palette_project_info",
+      "read_only": true,
+      "title": "Inspect project palette",
+      "writes": ""
+    },
+    {
+      "description": "Create a UNI2-IM custom palette file from a stock .pal (row 0) or existing custom .pal plus RGB overrides for indices 1..255 (index 0 stays transparent). Writes only to an explicit non-game output path; existing files require overwrite=true and confirm_overwrite=true.",
+      "destructive": false,
+      "domain": "palettes",
+      "idempotent": false,
+      "name": "palette_write_custom",
+      "read_only": false,
+      "title": "Create UNI2-IM custom .pal",
+      "writes": "Writes one UNI2-IM custom .pal file to output_path (never game data/chrNNN); existing files need overwrite+confirm_overwrite"
+    },
+    {
+      "description": "Apply a UNI2-IM custom .pal file as the project's active palette (saved in palette/palette.pal and referenced by project.json). Sprites are stored as palette indices, so saved edits are preserved; previews and future variation packages use the new palette. Read-only on the source .pal.",
+      "destructive": false,
+      "domain": "palettes",
+      "idempotent": true,
+      "name": "palette_set_project",
+      "read_only": false,
+      "title": "Apply custom palette to project",
+      "writes": "Writes <project_dir>/palette/palette.pal and updates project.json; never modifies original/"
+    },
+    {
+      "description": "Remove the project's custom palette and fall back to the stock .pal row 0 (or the embedded .cg palette if no stock row exists). Saved sprite edits are unaffected.",
+      "destructive": false,
+      "domain": "palettes",
+      "idempotent": true,
+      "name": "palette_clear_project",
+      "read_only": false,
+      "title": "Revert project to stock palette",
+      "writes": "Removes <project_dir>/palette/palette.pal when present and updates project.json; never modifies original/"
+    },
+    {
+      "description": "Full-text search (all whitespace-separated terms must match, case-insensitive) over the shared knowledge/index.json facts about formats, characters and limitations. Optional category and character_id filters. Read-only.",
+      "destructive": false,
+      "domain": "knowledge",
+      "idempotent": true,
+      "name": "knowledge_search",
+      "read_only": true,
+      "title": "Search technical knowledge base",
+      "writes": ""
+    },
+    {
+      "description": "Return the full knowledge facts documented for a game file format (tags/id matching e.g. cg, pal, pat, ha6). Read-only.",
+      "destructive": false,
+      "domain": "knowledge",
+      "idempotent": true,
+      "name": "knowledge_get_format",
+      "read_only": true,
+      "title": "Read format facts",
+      "writes": ""
+    },
+    {
+      "description": "Return known technical limitations from the knowledge base, optionally filtered to a character (facts tagged with that character_id). Read-only.",
+      "destructive": false,
+      "domain": "knowledge",
+      "idempotent": true,
+      "name": "knowledge_get_limitations",
+      "read_only": true,
+      "title": "Read known limitations",
+      "writes": ""
+    },
+    {
+      "description": "Return knowledge-base facts tagged with a character id (structural findings, limitations, validation evidence). Read-only.",
+      "destructive": false,
+      "domain": "knowledge",
+      "idempotent": true,
+      "name": "knowledge_get_character",
+      "read_only": true,
+      "title": "Read character knowledge facts",
+      "writes": ""
+    }
+  ],
+  "version": "0.1.0"
+}

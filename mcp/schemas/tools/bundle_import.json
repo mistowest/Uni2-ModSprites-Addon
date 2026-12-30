@@ -1,0 +1,147 @@
+{
+  "description": "Validate and import a sprite bundle (directory, zip, tar, tar.gz/tgz) into a project's edits. Every entry is checked before any write (manifest, safe paths, PNG/index dimensions and editability); modified or RGBA PNGs (accept_rgba=true) are re-encoded as indexed PNGs. Existing edits that would change require allow_overwrite=true and confirm_overwrite=true. dry_run=true validates and reports the plan without writing. Bundle must match the project's character id.",
+  "destructive": true,
+  "domain": "bundles",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "accept_rgba": {
+        "description": "Allow RGBA PNGs whose colors map losslessly back to palette indices (default false)",
+        "type": "boolean"
+      },
+      "allow_overwrite": {
+        "description": "Allow replacing existing project edits when the bundle differs (default false)",
+        "type": "boolean"
+      },
+      "bundle_path": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "confirm_overwrite": {
+        "description": "Must also be true with allow_overwrite to replace existing edits",
+        "type": "boolean"
+      },
+      "dry_run": {
+        "description": "Validate and classify without writing edits (default false)",
+        "type": "boolean"
+      },
+      "format": {
+        "description": "Bundle format; inferred from bundle_path when omitted",
+        "enum": [
+          "directory",
+          "zip",
+          "tar",
+          "tar.gz",
+          "tgz"
+        ],
+        "type": "string"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir",
+      "bundle_path"
+    ],
+    "type": "object"
+  },
+  "name": "bundle_import",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "bundle_path": {
+        "type": "string"
+      },
+      "changed_pixels": {
+        "type": "integer"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "dry_run": {
+        "type": "boolean"
+      },
+      "edited": {
+        "type": "integer"
+      },
+      "edited_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "entries": {
+        "type": "integer"
+      },
+      "existing_edits_touched": {
+        "type": "integer"
+      },
+      "format": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "overwrote_existing_edits": {
+        "type": "boolean"
+      },
+      "palette_present": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "reverted": {
+        "type": "integer"
+      },
+      "reverted_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "unchanged": {
+        "type": "integer"
+      },
+      "unchanged_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "bundle_path",
+      "format",
+      "character_id",
+      "entries",
+      "edited",
+      "reverted",
+      "unchanged",
+      "changed_pixels",
+      "dry_run",
+      "palette_present",
+      "edited_ids",
+      "reverted_ids",
+      "unchanged_ids",
+      "existing_edits_touched",
+      "overwrote_existing_edits",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Import sprite bundle into project",
+  "writes": "Writes <project_dir>/edits/sprites/NNNN.png and edits/index.json after validating every bundle entry; never writes original/ or game files"
+}

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Uni2-ModSprites-Addon
+GenericName=Sprite Editor
+Comment=Edit real UNI2 Sys:Celes sprites, build variation packages and assemble the Mod
+Exec=uni2-sprite-editor
+Icon=uni2-modsprites-addon
+Terminal=false
+Categories=Graphics;Development;
+Keywords=UNI2;sprites;palette;editor;mod;
+StartupNotify=true

@@ -1,0 +1,93 @@
+{
+  "description": "List catalogued .cg sprites of a project with dimensions, editability, reference counts, animation/frame usage and modified status. Supports substring filtering, offset and limit pagination.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "editable_only": {
+        "description": "Only editable sprites (default false)",
+        "type": "boolean"
+      },
+      "filter": {
+        "description": "Case-insensitive substring matched against sprite id and name",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Page size (default 100)",
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "offset": {
+        "description": "Skip this many matching sprites (default 0)",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "only_modified": {
+        "description": "Only sprites with a saved edit (default false)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_list",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "limit": {
+        "type": "integer"
+      },
+      "matched": {
+        "type": "integer"
+      },
+      "offset": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "returned": {
+        "type": "integer"
+      },
+      "sprites": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "total_sprites": {
+        "type": "integer"
+      },
+      "truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "total_sprites",
+      "matched",
+      "offset",
+      "limit",
+      "returned",
+      "truncated",
+      "sprites"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "List project sprites",
+  "writes": ""
+}

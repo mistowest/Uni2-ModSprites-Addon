@@ -1,0 +1,48 @@
+{
+  "description": "Load an existing project, verify its original files against project.json hashes, and report catalog, palette, extraction and edit status without changing any file.",
+  "destructive": false,
+  "domain": "projects",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "project_dir": {
+        "description": "Project directory containing project.json",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "project_info",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "integrity_error": {
+        "type": "string"
+      },
+      "integrity_ok": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "ok",
+      "project",
+      "integrity_ok",
+      "integrity_error"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect sprite project",
+  "writes": ""
+}

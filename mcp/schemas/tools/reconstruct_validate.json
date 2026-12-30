@@ -1,0 +1,78 @@
+{
+  "description": "Validate that a project's originals match project.json hashes, its saved sprite edits are dimensionally consistent, and its .cg archive is in-place safe. Read-only: performs no reconstruction and writes nothing.",
+  "destructive": false,
+  "domain": "reconstruction",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "project_dir": {
+        "description": "Project directory containing project.json",
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "reconstruct_validate",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "character_id": {
+        "type": "string"
+      },
+      "edit_count": {
+        "type": "integer"
+      },
+      "edited_sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "in_place_safe": {
+        "type": "boolean"
+      },
+      "message": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_changed": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "ready": {
+        "type": "boolean"
+      },
+      "total_sprites": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "ready",
+      "character_id",
+      "total_sprites",
+      "edit_count",
+      "edited_sprite_ids",
+      "in_place_safe",
+      "writes_performed",
+      "message"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Validate project for reconstruction",
+  "writes": ""
+}

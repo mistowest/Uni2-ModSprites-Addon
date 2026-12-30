@@ -1,0 +1,31 @@
+# Hilda — validation report
+
+Run: `uni2-sprite-audit` (headless, disposable project per character, never writes to original files). The values below are copied from the audit report.
+
+| Check | Result |
+|---|---|
+| Create project + copy/hash originals | `create_ok=true` |
+| Extraction | `extract_ok=true` — 772 extracted, 0 already present, 0 unsupported |
+| Project integrity | `integrity_ok=true` |
+| No-edit round-trip | `no_edit_round_trip=true`, byte-identical `true` |
+| Unchanged import | `unchanged_import_ok=true`, changed `false` |
+| Representative edit (2 pixels) | sprite 770 (`999_016.bmp`): `edit_import_ok=true`, changed pixels 2, `edits_index_ok=true` |
+| Reconstruction | `reconstruct_ok=true`, `validate_rebuilt_ok=true`, round-trip `true`, changed bytes 2 |
+| Dimension change rejection | `dimension_change_rejected=true` |
+| Revert | `revert_ok=true`, clean `true` |
+| Type B package | `package_built=true`, `package_valid=true`, PNGs 1 |
+| Rebuilt `.cg` SHA-256 | `177f34f419171f31606fca0edc0449bab2e4dc9cf62d463c06578509d368f496` |
+
+## Compatibility matrix (this character)
+
+| Stage | State |
+|---|---|
+| File discovery | Confirmed by automated test |
+| Extraction | Confirmed by automated test |
+| Editing | Confirmed by automated test |
+| Import | Confirmed by automated test |
+| Reconstruction | Reconstruction validated |
+| UNI2-IM add-on integration | Under investigation (unit/smoke tested; not loaded inside the game here) |
+| In-game validation | Under investigation |
+
+Manual test still pending: install the add-on and a variation, launch the game, confirm the add-on logs the active variation and installs `Mods/data/chrNNN/chrNNN.cg`, then check selection, animations, transparency and reload. Checklist in `docs/MOD_BUILDING.md`.

@@ -1,0 +1,152 @@
+---
+name: character-chr010-hilda
+description: Edit, validate and package real sprites for Hilda (chr010) using verified automated pipeline facts.
+---
+
+# Hilda (chr010) — character Skill
+
+## Objective
+
+Edit indexed sprites of **Hilda** (`data/Hilda/chr010.cg` from your own legal copy of the game), rebuild the
+`.cg` without touching `.ha6`/`.pat`/gameplay data, and produce a validated Type B variation package that
+the native UNI2-IM add-on applies to `Mods/data/chrNNN/chrNNN.cg` at startup.
+
+## Prerequisites
+
+- Local, legally obtained game files copied to your workspace: `chr010.cg` (required) and optionally
+  `chr010.pal`, `chr010.pat`, `chr010.ha6`.
+- `uni2-sprite` and `uni2-mcp` built or installed from a release.
+- An empty project folder outside the game directory.
+- An MCP client connected to `uni2-mcp` (see [MCP_INSTALLATION.md](../../../docs/MCP_INSTALLATION.md)).
+
+## Knowledge
+
+Fact `character-chr010` (classification: **Confirmed by automated test**):
+
+- Hilda (chr010) 55182192 byte .cg with 772 images (772 editable), 1000 sequences, 130 palette rows; automated pipeline passed.
+- Folder: `Hilda`; images: 772 (editable: 772); sequences: 1000;
+  palette rows: 130; pixel bytes: 54781952.
+- `inPlaceSafe`: true (overlapping spans: 0, out of bounds:
+  0); invalid `.cg` references: 0.
+- No-edit round-trip byte-identical: true; representative edit
+  `770:999_016` changed ? pixel(s) / ? byte(s); package valid:
+  ?.
+- In-game status: **Under investigation** — the game was not run during automated validation. Keep this status
+  unless a manual test is recorded (see the manual checklist in
+  [MOD_BUILDING.md](../../../docs/MOD_BUILDING.md)).
+
+| Original file | Size (bytes) | SHA-256 |
+|---|---:|---|
+| `chr010.cg` | 55182192 | `8429e8ef4dc13335b5d68ac3c6046654a8834f59cc5555735ca2f181724368bf` |
+| `chr010.pal` | 133136 | `8b2ec00326ef1cded4c4763e1cfeffe12d22773362ef5b75e710a3339a8063ad` |
+| `chr010.pat` | 3505467 | `94f512e6a333139f47483eb8694f5e224a995170afb7934b2c7c842d4bec9e9a` |
+| `chr010.ha6` | 664080 | `52543b776e7c422c463c968b7b68cd2ab0b4d658e1dd0188dda1b982fc9ec5ef` |
+
+Fact `limitation-chr010-ingame` documents the pending manual in-game checks.
+
+## MCP Tools
+
+- `character_inspect`, `character_list` — locate and summarize the character files (read-only)
+- `project_create`, `project_info`, `project_extract`, `project_integrity` — workspace setup
+- `sprite_list`, `sprite_info`, `sprite_render`, `sprite_compare` — inspect sprites (read-only)
+- `sprite_export_png`, `sprite_import_png`, `sprite_edit_pixels`, `sprite_revert` — edit indexed pixels
+- `format_inspect_cg`, `format_inspect_cg_image`, `animation_list`, `animation_sprites`, `animation_check`
+- `bundle_export`, `bundle_import`, `bundle_inspect` — portable PNG bundles (directory, zip, tar, tar.gz)
+- `game_list_characters`, `game_import_character` — import file copies directly from a game installation
+- `reconstruct_validate`, `reconstruct_verify`, `reconstruct_build` — rebuild and verify `.cg`
+- `variation_build`, `variation_validate`, `variation_install` — Type B package workflow
+- `knowledge_get_character`, `knowledge_get_limitations`, `knowledge_search` — evidence lookup
+
+## Procedure
+
+1. Call `knowledge_get_character` with `character_id` `chr010` and read the recorded facts.
+2. Call `character_inspect` on your own `chr010` files to confirm sizes, SHA-256 and `inPlaceSafe`.
+3. Create the project with `project_create` (`cg_path` = your `chr010.cg` plus optional `.pal/.pat/.ha6`,
+   `extract=true`, empty `project_dir` outside the game directory), or import the file copies directly with
+   `game_list_characters` + `game_import_character` (`character_id` `chr010` and a new `project_dir` outside
+   the game root; optional `source` selects a pack/custom candidate).
+4. `sprite_list` with `editable_only=true` (optionally `filter`) to choose a sprite; inspect it with `sprite_info`
+   and `sprite_render`.
+5. For single sprites use `sprite_export_png` (`indexed=true`), paint using only palette indices inside writable
+   spans (index 0 is transparent), and `sprite_import_png`. For external batch editing, use `bundle_export`
+   (`directory`, `zip`, `tar`, `tar.gz`/`tgz`), edit the indexed `sprites/NNNN.png` files in place, then
+   `bundle_inspect` and `bundle_import` (use `dry_run=true` first; overwrite guards apply). Never change dimensions.
+6. `sprite_compare` to review; `animation_check` to see whether the edited sprite is referenced by `.ha6`.
+7. `reconstruct_validate` then `reconstruct_verify` (round-trip must pass).
+8. `variation_build` into an output root with a unique variation `id`/`name` and optional `palette_override`;
+   run `variation_validate` on the produced package. The add-on installs the rebuilt `.cg` and, when the
+   package declares `palette.pal`, the synthesized `Mods/data/chrNNN/chrNNN.pal`.
+9. Only with explicit user confirmation, `variation_install` with `confirm=true` into the UNI2-IM root.
+   Otherwise drop the package into the Mod `inbox/` (see [MOD_BUILDING.md](../../../docs/MOD_BUILDING.md)).
+
+## Examples
+
+```json
+{
+  "name": "project_create",
+  "arguments": {
+    "name": "Hilda Edit",
+    "cg_path": "/work/chr010.cg",
+    "pal_path": "/work/chr010.pal",
+    "project_dir": "/work/character-chr010-hilda"
+  }
+}
+```
+
+```json
+{
+  "name": "variation_build",
+  "arguments": {
+    "project_dir": "/work/character-chr010-hilda",
+    "output_root": "/work/packages",
+    "id": "chr010-variant",
+    "name": "Hilda Variant"
+  }
+}
+```
+
+## Cautions
+
+- Never point `reconstruct_build` or package outputs into the game's `data/` folder or into the project's
+  `original/` folder; never edit `.ha6`, `.pat` or gameplay files.
+- Keep the 8-bit indexed PNG palette intact. Import rejects non-zero pixels outside stored spans and
+  dimension changes; do not rasterize to RGBA unless you intentionally use `accept_rgba`.
+- `variation_install` writes into UNI2-IM's `Palettes/` folder and requires `confirm=true`; ask the user
+  first, and let the tool create its backup when overwriting.
+- `bundle_export` and `bundle_import` refuse game/original paths; replacing existing output or existing edits
+  needs explicit overwrite + confirmation flags. Bundle import validates every entry before writing, reports
+  warnings for PNGs modified outside the manifest hashes, and switches the project palette when a declared
+  `palette/palette.pal` or consistent indexed-PNG palette capture is present (`palette_applied`).
+
+## Limitations
+
+- Only typeId 0, 8bpp, inline-span images with no overlapping/out-of-bounds spans are editable; this
+  character's audit reports 0 unsupported images.
+- Pixels outside stored spans are implicit transparency and cannot be painted.
+- In-game selection and rendering are **not verified** in this environment. A single `.cg` variation is
+  active per character in UNI2-IM; P1/P2 using the same character with different variants is not supported.
+- `.ha6`/`.pat` are read-only; animation names are previews and may use Shift-JIS.
+
+## Error Handling
+
+- `project_integrity` failure means an original copy changed: stop and recreate the project from fresh copies.
+- `sprite_import_png` errors (dimensions, outside spans, colour not in palette) are rejections; fix the PNG and
+  retry — no partial edits are saved.
+- `reconstruct_verify` or `variation_validate` failures block packaging: report the error verbatim.
+- `variation_install` without `confirm=true` is refused by design.
+
+## Validation
+
+- `project_integrity` OK; `reconstruct_validate` OK; `reconstruct_verify` OK (byte-stable round-trip).
+- `variation_validate` on the built package reports valid.
+- Expected reference numbers for an unedited copy: 772 images (772 editable),
+  1000 sequences, 130 palette rows.
+
+## References
+
+- [Character documentation](../../../characters/chr010-Hilda/CHARACTER.md)
+- [Validation report](../../../characters/chr010-Hilda/VALIDATION_REPORT.md)
+- [Compatibility matrix](../../../docs/CHARACTER_COMPATIBILITY.md)
+- [Format support](../../../docs/FORMAT_SUPPORT.md)
+- [Reconstruction rules](../../../docs/SPRITE_RECONSTRUCTION.md)
+- Knowledge facts: `character-chr010`, `limitation-chr010-ingame`

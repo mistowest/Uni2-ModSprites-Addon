@@ -1,0 +1,72 @@
+{
+  "description": "Return full metadata for one sprite: bounds, format, editability, modified status, files and its .ha6 animation/frame uses.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "include_usages": {
+        "description": "Include bounded usage list and animation names (default true)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sprite_id"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_info",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "edit_png_path": {
+        "type": "string"
+      },
+      "extracted_metadata_path": {
+        "type": "string"
+      },
+      "extracted_png_path": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "palette_mode": {
+        "enum": [
+          "stock",
+          "custom"
+        ],
+        "type": "string"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sprite": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "sprite",
+      "extracted_png_path",
+      "extracted_metadata_path",
+      "edit_png_path",
+      "palette_mode"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect one project sprite",
+  "writes": ""
+}

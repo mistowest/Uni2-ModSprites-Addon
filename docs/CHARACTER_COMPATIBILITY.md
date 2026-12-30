@@ -1,0 +1,97 @@
+# Character Compatibility Matrix
+
+Generated from the `uni2-sprite-audit` report for the installed build (`chr000`–`chr027`, 28 characters). The audit ran headless against copies of the original `chrNNN.cg/.pal/.pat/.ha6` files and never wrote to the game folder.
+
+## States
+
+The matrix uses these states: `Not investigated`, `Under investigation`, `Partially supported`, `Supported`, `Reconstruction validated`, `Validated inside the game`, `Blocked by technical limitation`. Each stage is reported separately because a character can be fully reconstructable while still unverified inside the running game.
+
+## Central matrix
+
+| Character | Discovery | Extraction | Editing/Import | Reconstruction | Type B package | UNI2-IM add-on integration | Validated inside the game |
+|---|---|---|---|---|---|---|---|
+| [Hyde](../characters/chr000-Hyde/VALIDATION_REPORT.md) (`chr000`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Linne](../characters/chr001-Linne/VALIDATION_REPORT.md) (`chr001`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Waldstein](../characters/chr002-Waldstein/VALIDATION_REPORT.md) (`chr002`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Carmine](../characters/chr003-Carmine/VALIDATION_REPORT.md) (`chr003`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Orie](../characters/chr004-Orie/VALIDATION_REPORT.md) (`chr004`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Gordeau](../characters/chr005-Gordeau/VALIDATION_REPORT.md) (`chr005`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Merkava](../characters/chr006-Merkava/VALIDATION_REPORT.md) (`chr006`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Vatista](../characters/chr007-Vatista/VALIDATION_REPORT.md) (`chr007`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Seth](../characters/chr008-Seth/VALIDATION_REPORT.md) (`chr008`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Yuzuriha](../characters/chr009-Yuzuriha/VALIDATION_REPORT.md) (`chr009`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Hilda](../characters/chr010-Hilda/VALIDATION_REPORT.md) (`chr010`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Eltnum](../characters/chr011-Eltnum/VALIDATION_REPORT.md) (`chr011`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Nanase](../characters/chr012-Nanase/VALIDATION_REPORT.md) (`chr012`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Byakuya](../characters/chr013-Byakuya/VALIDATION_REPORT.md) (`chr013`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Akatsuki](../characters/chr014-Akatsuki/VALIDATION_REPORT.md) (`chr014`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Chaos](../characters/chr015-Chaos/VALIDATION_REPORT.md) (`chr015`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Wagner](../characters/chr016-Wagner/VALIDATION_REPORT.md) (`chr016`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Enkidu](../characters/chr017-Enkidu/VALIDATION_REPORT.md) (`chr017`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Londrekia](../characters/chr018-Londrekia/VALIDATION_REPORT.md) (`chr018`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Tsurugi](../characters/chr019-Tsurugi/VALIDATION_REPORT.md) (`chr019`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Uzuki](../characters/chr020-Uzuki/VALIDATION_REPORT.md) (`chr020`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Mika](../characters/chr021-Mika/VALIDATION_REPORT.md) (`chr021`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Kaguya](../characters/chr022-Kaguya/VALIDATION_REPORT.md) (`chr022`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Kuon](../characters/chr023-Kuon/VALIDATION_REPORT.md) (`chr023`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Phonon](../characters/chr024-Phonon/VALIDATION_REPORT.md) (`chr024`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Ogre](../characters/chr025-Ogre/VALIDATION_REPORT.md) (`chr025`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Izumi](../characters/chr026-Izumi/VALIDATION_REPORT.md) (`chr026`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+| [Zohar](../characters/chr027-Zohar/VALIDATION_REPORT.md) (`chr027`) | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Reconstruction validated | Under investigation | Under investigation |
+
+## Per-character evidence
+
+| Character | Editable / total images | Sequences | `.pal` rows | `.cg` (bytes) | No-edit byte-identical round-trip | Edit (sprite; pixels) | Changed bytes | Rebuilt `.cg` SHA-256 |
+|---|---:|---:|---:|---:|---|---|---:|---|
+| Hyde (`chr000`) | 679 / 679 | 1000 | 130 | 44380088 | yes | 664 `999_004.bmp`; 2 | 2 | `2ea7f2d230a74305aa481ac77228ec55679d17e1098b181e1453b829375ba1a2` |
+| Linne (`chr001`) | 669 / 669 | 1000 | 130 | 31528584 | yes | 657 `999_006.bmp`; 2 | 2 | `650d482517710b37fa8bb38745370529454e3c9df6e015b0b64d0bdac7afb1fd` |
+| Waldstein (`chr002`) | 644 / 644 | 1000 | 130 | 143221416 | yes | 151 `203_002.bmp`; 2 | 2 | `0eb2a4ad6284a3d9f125e49bfeba45505601dc1852bd880c2e876e312a01705b` |
+| Carmine (`chr003`) | 667 / 667 | 1000 | 130 | 39100136 | yes | 663 `999_015.bmp`; 2 | 2 | `f8d3dd5f7e37f34a54579ea7c6040c8a9fed0ed28a0958e0d316b5de05df4fc0` |
+| Orie (`chr004`) | 759 / 759 | 1000 | 130 | 62868624 | yes | 643 `999_003.bmp`; 2 | 2 | `20a95ab4a9fa5757c5bf311f16d5ef1e5ccda5d521cf2a239849391dd069bba6` |
+| Gordeau (`chr005`) | 807 / 807 | 1000 | 130 | 68545120 | yes | 804 `999_016.bmp`; 2 | 2 | `accb6152a5b693683ffc0bbcdecbbbb97afb2438310810262aef60c174d62c40` |
+| Merkava (`chr006`) | 807 / 807 | 1000 | 130 | 108104168 | yes | 366 `360_002.bmp`; 2 | 2 | `d4cb4af1218b918b73b533e35f2fcf0d51aebccad7a063a76eb586223b57bf87` |
+| Vatista (`chr007`) | 737 / 737 | 1000 | 130 | 47200136 | yes | 705 `999_002.bmp`; 2 | 2 | `0b7e2b963bbd963a2d33f2f88f6f45aa24df7394c78ea9c5b8a311cbca30b17c` |
+| Seth (`chr008`) | 633 / 633 | 1000 | 130 | 42905168 | yes | 627 `999_019.bmp`; 2 | 2 | `c22a9a4d4a11cca010f1a1d2e399a297701d659e899eb2bcf8a67d3355d2d362` |
+| Yuzuriha (`chr009`) | 689 / 689 | 1000 | 130 | 54145888 | yes | 676 `999_002.bmp`; 2 | 2 | `d3c2d46f9a64bc2f1ec35adee7bef20db87e3f82342ba1ebbe3af5e69d4771ee` |
+| Hilda (`chr010`) | 772 / 772 | 1000 | 130 | 55182192 | yes | 770 `999_016.bmp`; 2 | 2 | `177f34f419171f31606fca0edc0449bab2e4dc9cf62d463c06578509d368f496` |
+| Eltnum (`chr011`) | 654 / 654 | 1000 | 130 | 34342992 | yes | 653 `999_017.bmp`; 2 | 2 | `885158dcf97c0dbb9c72566ecd3c4f030a806f6c74b32cc519c57fbe73d0b374` |
+| Nanase (`chr012`) | 636 / 636 | 1000 | 130 | 41561608 | yes | 329 `395_002.bmp`; 2 | 2 | `2b8a3f1abab42cb9b90b1a5ced6e34958364bca40ddd763827c7f73e4fa367c3` |
+| Byakuya (`chr013`) | 650 / 650 | 1000 | 130 | 32503840 | yes | 623 `999_006.bmp`; 2 | 2 | `b7ef862fd74656c166657ec7e31d39461eeb6ab754bcfb158cc5a4e4202f473e` |
+| Akatsuki (`chr014`) | 623 / 623 | 1000 | 130 | 38389200 | yes | 599 `997_000.bmp`; 2 | 2 | `1625a4a5f811a9d10e68dc4e5e831a2805817f80d2f71c1128bdcc8112b892c3` |
+| Chaos (`chr015`) | 732 / 732 | 1000 | 130 | 51940832 | yes | 542 `999_016.bmp`; 2 | 2 | `25e9c62d0dbb8d6d5a6bde5906a17d5f41a1cdfb6668bf33818c5ce55d22d722` |
+| Wagner (`chr016`) | 714 / 714 | 1000 | 130 | 57445256 | yes | 375 `395_002.bmp`; 2 | 2 | `d10555b9fcce12b013b9f281177695739499c11d1d904bfc9ebc5d581b2c77b1` |
+| Enkidu (`chr017`) | 723 / 723 | 1000 | 130 | 66480512 | yes | 405 `395_016.bmp`; 2 | 2 | `ffc849972b6ac318ba2dd835971ff02611c36524618259c35709a03d8850e3d6` |
+| Londrekia (`chr018`) | 717 / 717 | 1000 | 130 | 51209984 | yes | 700 `999_002.bmp`; 2 | 2 | `813b4260657e2e5489c43b1b0d640b2ffe7cb4c8fb8cc553e2e0a6f21c58df3c` |
+| Tsurugi (`chr019`) | 748 / 748 | 1000 | 130 | 75895592 | yes | 402 `396_000.bmp`; 2 | 2 | `befb142faee74fb7918725d04f87a20c5235330d1557c4e56771d80607d3bc58` |
+| Uzuki (`chr020`) | 807 / 807 | 1000 | 130 | 65167968 | yes | 802 `999_013.bmp`; 2 | 2 | `f619b29233825b0ecf71bdc86a369bdc76c5d969e877d5c535f4e7207f3658cc` |
+| Mika (`chr021`) | 603 / 603 | 1000 | 130 | 53220944 | yes | 304 `395_001.bmp`; 2 | 2 | `d430c15532f0338e23294033ef7fa60b9e781db5bc200ae24a5692588de0059d` |
+| Kaguya (`chr022`) | 775 / 775 | 1000 | 130 | 68038872 | yes | 439 `396_004.bmp`; 2 | 2 | `448aa0343b8ddbd8eec142aaa435747638008007817864764fc851bee2780f30` |
+| Kuon (`chr023`) | 670 / 670 | 1000 | 130 | 77664736 | yes | 357 `396_007.bmp`; 2 | 2 | `bc1e44744f141dc0b2adc2b34fd021572d9a39445b76c359c511a337a06da933` |
+| Phonon (`chr024`) | 652 / 652 | 1000 | 130 | 32705048 | yes | 306 `396_001.bmp`; 2 | 2 | `ec0eddb1ff63656e308b238fa27f694b504c6013e977e39dcb4e9412b00a08db` |
+| Ogre (`chr025`) | 755 / 755 | 1000 | 130 | 66358928 | yes | 418 `395_026.bmp`; 2 | 2 | `accad444d99691768334d2ce75e3d7649123a419605ddf112f6132450f70b094` |
+| Izumi (`chr026`) | 1598 / 1598 | 1000 | 130 | 60718328 | yes | 1446 `999_010.bmp`; 2 | 2 | `3716f419888d19446461246507f0f057e88410e73a44b201975e9d753d07b295` |
+| Zohar (`chr027`) | 899 / 899 | 1000 | 130 | 66107192 | yes | 406 `397_008.bmp`; 2 | 2 | `4924661200b7ba1587ec44aff2d1b5be7da9b0d536125b6dd0009a538e1415b6` |
+
+## Summary
+
+- Characters tested: 28
+- Automated status `supported`: 28
+- Partially supported: 0
+- Under investigation: 0
+- Not tested: 0
+- Validated inside the running game: **0** — no game instance was exercised in this environment. See `docs/MOD_BUILDING.md` for the manual checklist.
+
+## What each state means here
+
+- **Extraction / Editing-Import / Reconstruction / Type B package = Reconstruction validated**: proven by the automated audit (project creation + hashes, extraction, unchanged import, representative 2-pixel edit, reconstruction validated by re-parsing and round-trip, dimension change rejected, revert, variation package built and validated).
+- **UNI2-IM add-on integration = Under investigation**: the hybrid add-on (`menu.lua` + `Uni2ModSpritesAddon.dll`) is covered by automated unit tests (including a Lua host-stub menu contract), a disposable-layout smoke test and a MinGW i686 PE/export verification; it has not been loaded inside the real UNI2-IM host and game in this environment.
+- **Validated inside the game = Under investigation**: requires the manual checklist with the real game.
+
+## Limitations applying to all characters
+
+- Pixels outside the stored alignment spans are implicitly transparent and cannot be edited in place.
+- Image dimensions cannot be changed; new art must fit existing spans.
+- Only 8bpp `typeId == 0` inline-span images are written; `.ha6`/`.pat` are read-only.
+- One sprite variant `.cg` is installed per character in UNI2-IM; P1 and P2 cannot wear different sprite variants of the same character at the same time.
+- The `.cg` is loaded at character selection; switching a variant takes effect on the next load.
+

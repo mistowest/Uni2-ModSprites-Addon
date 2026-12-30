@@ -1,0 +1,62 @@
+{
+  "description": "Remove the project's custom palette and fall back to the stock .pal row 0 (or the embedded .cg palette if no stock row exists). Saved sprite edits are unaffected.",
+  "destructive": false,
+  "domain": "palettes",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "palette_clear_project",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "custom_palette": {
+        "type": "boolean"
+      },
+      "had_custom_palette": {
+        "type": "boolean"
+      },
+      "mode": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "preview_from_stock": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "stock_rows": {
+        "type": "integer"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "mode",
+      "custom_palette",
+      "stock_rows",
+      "had_custom_palette",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Revert project to stock palette",
+  "writes": "Removes <project_dir>/palette/palette.pal when present and updates project.json; never modifies original/"
+}

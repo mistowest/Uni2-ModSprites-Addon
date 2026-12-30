@@ -1,0 +1,86 @@
+{
+  "description": "Full-text search (all whitespace-separated terms must match, case-insensitive) over the shared knowledge/index.json facts about formats, characters and limitations. Optional category and character_id filters. Read-only.",
+  "destructive": false,
+  "domain": "knowledge",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "category": {
+        "description": "Optional exact category filter (format, limitation, character, workflow, ...)",
+        "type": "string"
+      },
+      "character_id": {
+        "description": "Optional character filter such as chr007",
+        "type": "string"
+      },
+      "knowledge_root": {
+        "description": "Folder containing index.json (default: env UNI2_SPRITE_KNOWLEDGE_ROOT, ./knowledge, or nearest ancestor knowledge/)",
+        "type": "string"
+      },
+      "limit": {
+        "description": "Maximum results (default 10)",
+        "maximum": 50,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "query": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "type": "object"
+  },
+  "name": "knowledge_search",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "index_path": {
+        "type": "string"
+      },
+      "knowledge_root": {
+        "type": "string"
+      },
+      "matched": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "query": {
+        "type": "string"
+      },
+      "results": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "returned": {
+        "type": "integer"
+      },
+      "total_facts": {
+        "type": "integer"
+      },
+      "truncated": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "knowledge_root",
+      "query",
+      "total_facts",
+      "matched",
+      "returned",
+      "results"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Search technical knowledge base",
+  "writes": ""
+}

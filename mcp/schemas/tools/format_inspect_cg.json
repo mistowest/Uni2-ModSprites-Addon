@@ -1,0 +1,95 @@
+{
+  "description": "Parse a BMP Cutter3 (.cg) archive read-only and report image counts, pixel bytes, page count, in-place safety flags and (optionally) a bounded list of image headers.",
+  "destructive": false,
+  "domain": "formats",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "include_images": {
+        "description": "Include up to max_images image headers (default false)",
+        "type": "boolean"
+      },
+      "max_images": {
+        "description": "Maximum image headers to include (default 25)",
+        "maximum": 500,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "path": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "path"
+    ],
+    "type": "object"
+  },
+  "name": "format_inspect_cg",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "alignment_count": {
+        "type": "integer"
+      },
+      "file_bytes": {
+        "type": "integer"
+      },
+      "image_count": {
+        "type": "integer"
+      },
+      "images": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "images_truncated": {
+        "type": "boolean"
+      },
+      "in_place_safe": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "out_of_bounds_spans": {
+        "type": "integer"
+      },
+      "overlapping_spans": {
+        "type": "integer"
+      },
+      "pages": {
+        "type": "integer"
+      },
+      "path": {
+        "type": "string"
+      },
+      "pixel_bytes": {
+        "type": "integer"
+      },
+      "table_unknown": {
+        "type": "integer"
+      },
+      "unsupported_images": {
+        "type": "integer"
+      },
+      "unused_images": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "path",
+      "file_bytes",
+      "image_count",
+      "pages",
+      "in_place_safe"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect .cg archive",
+  "writes": ""
+}

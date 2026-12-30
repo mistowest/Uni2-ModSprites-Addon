@@ -1,0 +1,131 @@
+{
+  "description": "Export editable sprites of a project as a portable bundle (directory, zip, tar, tar.gz/tgz) with raw indexed PNGs, manifest.json and optional custom palette. Sprites can be edited in any external image editor and re-imported with bundle_import. Never writes inside game data/chrNNN paths. Existing files or non-empty directories require overwrite=true and confirm_overwrite=true; directory bundles only replace empty folders or previous sprite bundles.",
+  "destructive": false,
+  "domain": "bundles",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "confirm_overwrite": {
+        "description": "Must also be true with overwrite to replace existing output",
+        "type": "boolean"
+      },
+      "format": {
+        "description": "Bundle format; inferred from output_path when omitted",
+        "enum": [
+          "directory",
+          "zip",
+          "tar",
+          "tar.gz",
+          "tgz"
+        ],
+        "type": "string"
+      },
+      "include_palette": {
+        "description": "Include the project custom palette when present (default true)",
+        "type": "boolean"
+      },
+      "only_modified": {
+        "description": "Export only sprites with saved edits (default false)",
+        "type": "boolean"
+      },
+      "output_path": {
+        "description": "Destination file (.zip/.tar/.tar.gz/.tgz) or directory outside game data paths",
+        "minLength": 1,
+        "type": "string"
+      },
+      "overwrite": {
+        "description": "Allow replacing an existing bundle/output (default false)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sprite_ids": {
+        "description": "Optional subset of editable sprite ids (default: all editable sprites)",
+        "items": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "maxItems": 10000,
+        "type": "array"
+      }
+    },
+    "required": [
+      "project_dir",
+      "output_path"
+    ],
+    "type": "object"
+  },
+  "name": "bundle_export",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "archive_bytes": {
+        "type": "integer"
+      },
+      "format": {
+        "type": "string"
+      },
+      "manifest_sha256": {
+        "type": "string"
+      },
+      "modified_count": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "overwrote_existing": {
+        "type": "boolean"
+      },
+      "palette_included": {
+        "type": "boolean"
+      },
+      "path": {
+        "type": "string"
+      },
+      "png_entries": {
+        "type": "integer"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sprite_count": {
+        "type": "integer"
+      },
+      "sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "path",
+      "format",
+      "manifest_sha256",
+      "sprite_count",
+      "modified_count",
+      "png_entries",
+      "archive_bytes",
+      "palette_included",
+      "sprite_ids",
+      "overwrote_existing",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Export editable sprite bundle",
+  "writes": "Writes a directory, .zip, .tar, .tar.gz or .tgz sprite bundle to output_path (never game data/chrNNN); existing output needs overwrite+confirm_overwrite"
+}

@@ -1,0 +1,102 @@
+{
+  "description": "Locate one character's original files (by assets_root + character_id or explicit character_dir) and build the full read-only catalog: .cg image/editability/safety stats, sprite-to-animation usage from .ha6, .pat metadata counts and stock palette rows. Fails with a clear message when a file cannot be parsed. Does not imply in-game validation.",
+  "destructive": false,
+  "domain": "characters",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "assets_root": {
+        "description": "Assets root containing chrNNN/ or data/chrNNN/; required unless character_dir is given",
+        "type": "string"
+      },
+      "character_dir": {
+        "description": "Direct path to the folder containing chrNNN.cg/.pal/.pat/.ha6 (overrides assets_root lookup)",
+        "type": "string"
+      },
+      "character_id": {
+        "description": "Character id such as chr007",
+        "maxLength": 6,
+        "minLength": 6,
+        "type": "string"
+      },
+      "include_hashes": {
+        "description": "Include SHA-256 of original files (default false)",
+        "type": "boolean"
+      },
+      "max_sequences": {
+        "description": "Sequences to include (default 10)",
+        "maximum": 100,
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "character_id"
+    ],
+    "type": "object"
+  },
+  "name": "character_inspect",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "cg": {
+        "type": "object"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "dir": {
+        "type": "string"
+      },
+      "files": {
+        "type": "object"
+      },
+      "folder": {
+        "type": "string"
+      },
+      "ha6": {
+        "type": "object"
+      },
+      "name": {
+        "type": "string"
+      },
+      "note": {
+        "type": "string"
+      },
+      "number": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "palette": {
+        "type": "object"
+      },
+      "pat": {
+        "type": "object"
+      },
+      "requires_in_game_validation": {
+        "type": "boolean"
+      },
+      "sprite_summary": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "ok",
+      "character_id",
+      "name",
+      "files",
+      "cg",
+      "sprite_summary",
+      "palette",
+      "pat",
+      "ha6"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect one character's original files",
+  "writes": ""
+}

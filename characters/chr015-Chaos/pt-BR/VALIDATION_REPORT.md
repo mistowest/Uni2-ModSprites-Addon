@@ -1,0 +1,31 @@
+# Chaos — relatório de validação
+
+Execução: `uni2-sprite-audit` (headless, projeto descartável por personagem, nunca escreve nos arquivos originais). Os valores abaixo vêm do relatório da auditoria.
+
+| Verificação | Resultado |
+|---|---|
+| Criar projeto + copiar/hash dos originais | `create_ok=true` |
+| Extração | `extract_ok=true` — 732 extraídos, 0 já presentes, 0 não suportados |
+| Integridade do projeto | `integrity_ok=true` |
+| Round-trip sem edição | `no_edit_round_trip=true`, idêntico byte a byte `true` |
+| Importação sem alterações | `unchanged_import_ok=true`, alterado `false` |
+| Edição representativa (2 píxeis) | sprite 542 (`999_016.bmp`): `edit_import_ok=true`, píxeis alterados 2, `edits_index_ok=true` |
+| Reconstrução | `reconstruct_ok=true`, `validate_rebuilt_ok=true`, round-trip `true`, bytes alterados 2 |
+| Rejeição de mudança de dimensão | `dimension_change_rejected=true` |
+| Reversão | `revert_ok=true`, limpo `true` |
+| Pacote Tipo B | `package_built=true`, `package_valid=true`, PNGs 1 |
+| SHA-256 do `.cg` reconstruído | `25e9c62d0dbb8d6d5a6bde5906a17d5f41a1cdfb6668bf33818c5ce55d22d722` |
+
+## Matriz de compatibilidade (este personagem)
+
+| Etapa | Estado |
+|---|---|
+| Descoberta de arquivos | Confirmado por teste automatizado |
+| Extração | Confirmado por teste automatizado |
+| Edição | Confirmado por teste automatizado |
+| Importação | Confirmado por teste automatizado |
+| Reconstrução | Reconstrução validada |
+| Integração via add-on do UNI2-IM | Em investigação (testes unitários/smoke; não carregado dentro do jogo aqui) |
+| Validação dentro do jogo | Em investigação |
+
+Teste manual pendente: instalar o add-on e uma variação, abrir o jogo, confirmar no log do add-on a variação ativa e a instalação de `Mods/data/chrNNN/chrNNN.cg`, e então verificar seleção, animações, transparência e recarga. Checklist em `docs/MOD_BUILDING.md`.

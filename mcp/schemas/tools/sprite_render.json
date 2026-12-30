@@ -1,0 +1,113 @@
+{
+  "description": "Render a sprite (original, working, or side-by-side comparison) with palette preview, selected background and nearest-neighbour zoom. Returns PNG bytes as base64 plus dimensions and SHA-256.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "background": {
+        "description": "Preview background (default checker)",
+        "enum": [
+          "checker",
+          "transparent",
+          "dark",
+          "light"
+        ],
+        "type": "string"
+      },
+      "compare": {
+        "description": "Render original and working side by side (default false)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "scale": {
+        "description": "Nearest-neighbour zoom factor (default 2)",
+        "maximum": 16,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "which": {
+        "description": "Image to render when compare is false (default working)",
+        "enum": [
+          "working",
+          "original"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sprite_id"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_render",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "background": {
+        "type": "string"
+      },
+      "compare": {
+        "type": "boolean"
+      },
+      "height": {
+        "type": "integer"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "png_base64": {
+        "type": "string"
+      },
+      "png_bytes": {
+        "type": "integer"
+      },
+      "png_sha256": {
+        "type": "string"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "scale": {
+        "type": "integer"
+      },
+      "sprite_id": {
+        "type": "integer"
+      },
+      "sprite_name": {
+        "type": "string"
+      },
+      "which": {
+        "type": "string"
+      },
+      "width": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "sprite_id",
+      "which",
+      "scale",
+      "background",
+      "width",
+      "height",
+      "png_bytes",
+      "png_sha256",
+      "png_base64"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Render sprite preview PNG",
+  "writes": ""
+}

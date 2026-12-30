@@ -1,0 +1,108 @@
+{
+  "description": "Edit the real sprite bitmap by setting palette indices at pixel coordinates. Applies changes on top of the current working image, preserves dimensions, rejects out-of-bounds coordinates/indices, and saves a validated indexed PNG edit in the project. Index 0 is transparent; never quantises colours.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "changes": {
+        "description": "Pixel changes in paint order; later entries override earlier ones at the same coordinate",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "index": {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "x": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "y": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "index"
+          ],
+          "type": "object"
+        },
+        "maxItems": 100000,
+        "minItems": 1,
+        "type": "array"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sprite_id",
+      "changes"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_edit_pixels",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "changed": {
+        "type": "boolean"
+      },
+      "changed_pixels": {
+        "type": "integer"
+      },
+      "edit_png_path": {
+        "type": "string"
+      },
+      "edited_sprite_count": {
+        "type": "integer"
+      },
+      "edited_sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "modified": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "previously_modified": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sprite_id": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "sprite_id",
+      "changed",
+      "changed_pixels",
+      "modified",
+      "edited_sprite_count",
+      "edited_sprite_ids"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Paint sprite palette indices",
+  "writes": "Writes edits/sprites/NNNN.png and updates edits/edits.json inside the project (original .cg and original/ untouched)"
+}

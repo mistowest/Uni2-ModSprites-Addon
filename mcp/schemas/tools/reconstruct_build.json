@@ -1,0 +1,103 @@
+{
+  "description": "Reconstruct the real .cg archive from the original and saved indexed sprite edits, validate and round-trip verify it, then write it to an explicit output_cg_path. Refuses game data/chrNNN paths, project original/ and .ha6/.pat targets; overwrites only with overwrite=true and confirm_overwrite=true.",
+  "destructive": true,
+  "domain": "reconstruction",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "confirm_overwrite": {
+        "description": "Second explicit confirmation for overwrite",
+        "type": "boolean"
+      },
+      "output_cg_path": {
+        "description": "Destination .cg file outside game data paths",
+        "minLength": 1,
+        "type": "string"
+      },
+      "overwrite": {
+        "description": "Allow replacing an existing output file (default false)",
+        "type": "boolean"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "verify": {
+        "description": "Validate and round-trip before writing (default true)",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "project_dir",
+      "output_cg_path"
+    ],
+    "type": "object"
+  },
+  "name": "reconstruct_build",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "bytes": {
+        "type": "integer"
+      },
+      "changed_bytes": {
+        "type": "integer"
+      },
+      "character_id": {
+        "type": "string"
+      },
+      "edited_sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "original_sha256": {
+        "type": "string"
+      },
+      "output_cg_path": {
+        "type": "string"
+      },
+      "overwrote_existing": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sha256": {
+        "type": "string"
+      },
+      "total_sprites": {
+        "type": "integer"
+      },
+      "verified": {
+        "type": "boolean"
+      },
+      "writes_performed": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "output_cg_path",
+      "character_id",
+      "bytes",
+      "sha256",
+      "original_sha256",
+      "edited_sprite_ids",
+      "changed_bytes",
+      "total_sprites",
+      "verified",
+      "writes_performed"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Rebuild and write .cg archive",
+  "writes": "Writes one rebuilt .cg file to output_cg_path (never game data/chrNNN, never .ha6/.pat, never project original/); existing files need overwrite+confirm_overwrite"
+}

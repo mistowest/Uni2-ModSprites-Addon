@@ -1,0 +1,87 @@
+{
+  "description": "Import an edited PNG over one sprite. An 8-bit palette-indexed PNG is required by default, preserving exact palette indices; set accept_rgba=true only for RGBA PNGs whose opaque colours map unambiguously onto the active palette. Dimensions must match; importing the original removes the edit.",
+  "destructive": false,
+  "domain": "sprites",
+  "idempotent": false,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "accept_rgba": {
+        "description": "Also accept RGBA PNGs with exact unambiguous palette mapping (default false)",
+        "type": "boolean"
+      },
+      "png_path": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "sprite_id": {
+        "minimum": 0,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "project_dir",
+      "sprite_id",
+      "png_path"
+    ],
+    "type": "object"
+  },
+  "name": "sprite_import_png",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "accept_rgba": {
+        "type": "boolean"
+      },
+      "changed": {
+        "type": "boolean"
+      },
+      "changed_pixels": {
+        "type": "integer"
+      },
+      "edit_png_path": {
+        "type": "string"
+      },
+      "edited_sprite_count": {
+        "type": "integer"
+      },
+      "edited_sprite_ids": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "modified": {
+        "type": "boolean"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "sprite_id": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "sprite_id",
+      "changed",
+      "changed_pixels",
+      "accept_rgba",
+      "modified",
+      "edited_sprite_count",
+      "edited_sprite_ids"
+    ],
+    "type": "object"
+  },
+  "read_only": false,
+  "title": "Import sprite PNG edit",
+  "writes": "Writes edits/sprites/NNNN.png and updates edits/edits.json inside the project (original .cg and original/ untouched)"
+}

@@ -1,0 +1,111 @@
+{
+  "description": "Run a bounded, sandboxed Lua 5.4 script against a loaded project. Scripts get read-only helpers (log, fail, app.project/sprites/edited/palette/sprite_stats) and no os/io/package/debug or filesystem access. Provide exactly one of script_text or script_path. Returns logs, failures, exit_code, memory peak and instruction count; never modifies the project.",
+  "destructive": false,
+  "domain": "scripts",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "instruction_budget": {
+        "description": "Approximate VM instruction budget (default 20000000)",
+        "maximum": 200000000,
+        "minimum": 1000,
+        "type": "integer"
+      },
+      "memory_mb": {
+        "description": "Lua memory limit in MiB (default 16)",
+        "maximum": 64,
+        "minimum": 1,
+        "type": "integer"
+      },
+      "project_dir": {
+        "description": "Project directory containing project.json",
+        "minLength": 1,
+        "type": "string"
+      },
+      "script_path": {
+        "description": "Path to a .lua file (mutually exclusive with script_text)",
+        "type": "string"
+      },
+      "script_text": {
+        "description": "Inline Lua source (mutually exclusive with script_path)",
+        "maxLength": 262144,
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "script_lua_run",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "error": {
+        "type": "string"
+      },
+      "exit_code": {
+        "type": "integer"
+      },
+      "failures": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "instruction_budget": {
+        "type": "integer"
+      },
+      "instructions": {
+        "type": "integer"
+      },
+      "logs": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "memory_limit_bytes": {
+        "type": "integer"
+      },
+      "memory_peak_bytes": {
+        "type": "integer"
+      },
+      "note": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "passed": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "read_only": {
+        "type": "boolean"
+      },
+      "source": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "ok",
+      "passed",
+      "exit_code",
+      "logs",
+      "failures",
+      "error",
+      "memory_peak_bytes",
+      "instructions",
+      "read_only"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Run sandboxed Lua inspection script",
+  "writes": ""
+}

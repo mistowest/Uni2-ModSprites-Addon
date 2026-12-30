@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Generate mcp/servers/*.md and mcp/tools/*.md from mcp/schemas/index.json.
+
+Usage:
+  tools/generate_mcp_notes.py [--repo .]
+"""
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent))
+    args = parser.parse_args()
+    repo = Path(args.repo).resolve()
+    index = json.loads((repo / "mcp" / "schemas" / "index.json").read_text(encoding="utf-8"))
+    tools = index["tools"]
+    by_domain = defaultdict(list)
+    for tool in tools:
+        by_domain[tool["domain"]].append(tool)
+
+    servers_dir = repo / "mcp" / "servers"
+    tools_dir = repo / "mcp" / "tools"
+    servers_dir.mkdir(parents=True, exist_ok=True)
+    tools_dir.mkdir(parents=True, exist_ok=True)
+
+    # Per-tool notes.
+    for tool in sorted(tools, key=lambda t: t["name"]):
+        schema_path = repo / "mcp" / "schemas" / "tools" / f"{tool['name']}.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8")) if schema_path.is_file() else {}
+        inputs = schema.get("inputSchema", schema.get("input_schema", {}))
+        required = set(inputs.get("required", [])) if isinstance(inputs, dict) else set()
+        props = inputs.get("properties", {}) if isinstance(inputs, dict) else {}
+        rows = []
+        for pname in sorted(props):
+            p = props[pname]
+            ptype = p.get("type", "any")
+            if isinstance(ptype, list):
+                ptype = " | ".join(str(x) for x in ptype)
+            desc = str(p.get("description", "")).replace("\n", " ").replace("|", "\\|")
+            rows.append(
+                f"| `{pname}` | `{ptype}` | {'yes' if pname in required else 'no'} | {desc} |"
+            )
+        table = "\n".join(rows) if rows else "| _(no inputs)_ | | | |"
+        writes = tool.get("writes") or "Nothing; read-only."
+        text = f"""# `{tool['name']}`
+
+- **Server:** `uni2-mcp` / `uni2-mcp-{tool['domain']}` (domain `{tool['domain']}`)
+- **Title:** {tool['title']}
+- **Read-only:** {'yes' if tool.get('read_only') else 'no'}
+- **Destructive:** {'yes' if tool.get('destructive') else 'no'}
+- **Idempotent:** {'yes' if tool.get('idempotent') else 'no'}
+- **Open world:** no (local files only)
+
+## Description
+
+{tool['description']}
+
+## Writes
+
+{writes}
+
+## Inputs
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+{table}
+
+Schemas: [JSON schema](../schemas/tools/{tool['name']}.json). Full reference:
+[MCP_TOOLS_REFERENCE.md](../../docs/MCP_TOOLS_REFERENCE.md).
+"""
+        (tools_dir / f"{tool['name']}.md").write_text(text, encoding="utf-8")
+
+    # Per-domain server notes.
+    for domain in sorted(by_domain):
+        domain_tools = sorted(by_domain[domain], key=lambda t: t["name"])
+        rows = "\n".join(
+            f"| `{t['name']}` | {t['title']} | {'yes' if t['read_only'] else 'no'} | "
+            f"{'yes' if t['destructive'] else 'no'} |"
+            for t in domain_tools
+        )
+        text = f"""# `uni2-mcp-{domain}`
+
+Binary `uni2-mcp-{domain}` exposes the **{domain}** domain ({len(domain_tools)} tools) over JSON-RPC 2.0
+stdio. It is equivalent to `uni2-mcp --domain {domain}`. The unified `uni2-mcp` binary exposes all
+{len(tools)} tools across all domains.
+
+## Tools
+
+| Tool | Title | Read-only | Destructive |
+|---|---|---|---|
+{rows}
+
+## Transport
+
+Newline-delimited JSON-RPC or `Content-Length` framing. Supported methods: `initialize`,
+`notifications/initialized`, `ping`, `tools/list`, `tools/call`. Every call is validated against its
+JSON schema; write calls append an audit line unless `--no-audit` is passed.
+
+## Notes
+
+- All paths are local; the server makes no network requests.
+- Tool notes live in [mcp/tools/](../tools/); the generated reference is
+  [MCP_TOOLS_REFERENCE.md](../../docs/MCP_TOOLS_REFERENCE.md).
+- Registration in `ToolRegistry.cpp` uses domain filters; tests in `tests/integration/mcp_tests.cpp`
+  cover both the unified and domain binaries.
+"""
+        (servers_dir / f"{domain}.md").write_text(text, encoding="utf-8")
+
+    readme = f"""# MCP servers
+
+`uni2-mcp` is the unified server ({len(tools)} tools in {len(by_domain)} domains). Each domain also has a
+thin binary `uni2-mcp-<domain>`:
+
+| Domain | Binary | Tools | Notes |
+|---|---|---|---|
+""" + "\n".join(
+        f"| `{d}` | `uni2-mcp-{d}` | {len(by_domain[d])} | [{d}.md]({d}.md) |"
+        for d in sorted(by_domain)
+    ) + f"""
+
+See [MCP_ARCHITECTURE.md](../../docs/MCP_ARCHITECTURE.md),
+[MCP_INSTALLATION.md](../../docs/MCP_INSTALLATION.md) and the generated reference
+[MCP_TOOLS_REFERENCE.md](../../docs/MCP_TOOLS_REFERENCE.md).
+"""
+    (servers_dir / "README.md").write_text(readme, encoding="utf-8")
+
+    tools_readme = f"""# MCP tool notes
+
+One note per MCP tool ({len(tools)} tools) with safety annotations, write behaviour and the input table
+derived from [mcp/schemas/](../schemas/index.json). Generated by `tools/generate_mcp_notes.py`.
+
+| Tool | Domain | Read-only | Destructive |
+|---|---|---|---|
+""" + "\n".join(
+        f"| [`{t['name']}`]({t['name']}.md) | `{t['domain']}` | {'yes' if t['read_only'] else 'no'} | "
+        f"{'yes' if t['destructive'] else 'no'} |"
+        for t in sorted(tools, key=lambda t: (t["domain"], t["name"]))
+    ) + "\n"
+    (tools_dir / "README.md").write_text(tools_readme, encoding="utf-8")
+    print(f"generated {len(tools)} tool notes and {len(by_domain)} server notes")
+
+
+if __name__ == "__main__":
+    main()

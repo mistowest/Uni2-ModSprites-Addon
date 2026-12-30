@@ -1,0 +1,10 @@
+# Izumi — formatos de arquivo
+
+| Formato | Arquivo | Leitura | Escrita | Observação |
+|---|---|---|---|---|
+| `.cg` (BMP Cutter3) | `chr026.cg` | completa | somente bytes de píxeis de imagens editadas | 8bpp, `typeId=0`, spans inline, `copyFlag=0`; 1598 imagens |
+| `.pal` stock | `chr026.pal` | completa (linhas de 1024 bytes) | nunca | 130 linhas; a linha 0 é a paleta ativa padrão |
+| `.pat` | `chr026.pat` | estrutural/estatística | nunca | atlas true-colour DXT5; 726 usos de camada |
+| `.ha6` | `chr026.ha6` | sequências, quadros, durações, referências | nunca | 1000 sequências; nomes Shift-JIS não decodificados |
+
+Formatos de saída: PNG indexado de 8 bits (sprites de trabalho) e pacote de variação Tipo B (`manifest.json` + `sprites/chr026.cg` + PNGs + `palette.pal` opcional).

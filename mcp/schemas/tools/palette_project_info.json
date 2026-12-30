@@ -1,0 +1,79 @@
+{
+  "description": "Describe the active palette of a project: custom .pal vs stock/embedded mode, metadata, stock row count, unique colour count and a bounded sample of colour entries. Read-only.",
+  "destructive": false,
+  "domain": "palettes",
+  "idempotent": true,
+  "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+      "max_colors": {
+        "description": "Number of colour entries to return (default 32)",
+        "maximum": 256,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "project_dir": {
+        "minLength": 1,
+        "type": "string"
+      }
+    },
+    "required": [
+      "project_dir"
+    ],
+    "type": "object"
+  },
+  "name": "palette_project_info",
+  "output_schema": {
+    "additionalProperties": true,
+    "properties": {
+      "character_id": {
+        "type": "string"
+      },
+      "colors": {
+        "items": {
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "colors_truncated": {
+        "type": "boolean"
+      },
+      "custom_palette": {
+        "type": "boolean"
+      },
+      "mode": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "ok": {
+        "type": "boolean"
+      },
+      "preview_from_stock": {
+        "type": "boolean"
+      },
+      "project_dir": {
+        "type": "string"
+      },
+      "stock_rows": {
+        "type": "integer"
+      },
+      "unique_opaque_colors_1_to_255": {
+        "type": "integer"
+      }
+    },
+    "required": [
+      "ok",
+      "project_dir",
+      "mode",
+      "custom_palette",
+      "stock_rows",
+      "colors"
+    ],
+    "type": "object"
+  },
+  "read_only": true,
+  "title": "Inspect project palette",
+  "writes": ""
+}

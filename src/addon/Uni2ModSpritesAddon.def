@@ -1,0 +1,4 @@
+LIBRARY Uni2ModSpritesAddon
+EXPORTS
+    UNI2_AddonInit=_UNI2_AddonInit@8
+    UNI2_AddonShutdown=_UNI2_AddonShutdown@0
