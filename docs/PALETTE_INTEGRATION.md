@@ -45,8 +45,8 @@ The project ships a hybrid add-on for the UNI2-IM add-on API v7 and Lua UI API, 
   `Native = Uni2ModSpritesAddon.dll`, and the settings `Enabled` (toggle, default `true`) and `Variation` (text
   selector, default empty) under section `Addon.uni2-modsprites-addon`.
 - `menu.lua` — Lua UI companion loaded first. It registers the **Sprite Variations** window in UNI2-IM's
-  `F1 -> Mod` launcher cards, lists packages from `catalog.json` per character (with invalid candidates and their
-  problem), shows the active marker from `state.json`, and offers **Use** per variation, **Use none (vanilla)** per
+  `F1 -> Mod` launcher cards, lists packages from `catalog.json` per character (with each package's manifest
+  format, and invalid candidates with their problem), shows the active marker from `state.json`, and offers **Use** per variation, **Use none (vanilla)** per
   character, global **Auto** / **None**, an **Enable sprite variations** toggle and **Refresh packages**. It writes
   `Enabled` / `Variation` through `uni2.config` and creates `apply.request` / `rescan.request`; a per-variation
   **Diagnostics** button writes `diagnostics.request`. It never validates packages or writes `.cg`/`.pal` files
@@ -73,7 +73,7 @@ At game start (`UNI2_AddonInit`) the native add-on:
      `<chrNNN>/<...>`, or a unique variation folder / manifest id / manifest name. Matches that are ambiguous are
      ignored with a warning.
 4. Writes `UNI2-IM/Addons/Uni2-ModSprites-Addon/catalog.json` (characters, variation folders/labels/ids,
-   validity, and `palette` / `paletteTarget`), used by `menu.lua`, and materialises each selected package's
+   validity, `manifestFormat`, and `palette` / `paletteTarget`), used by `menu.lua`, and materialises each selected package's
    `sprites/chrNNN.cg` to `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`. When the package declares `palette.pal`, the add-on
    synthesizes a 130-row game-counted palette (16-byte header `{0x0000ffff,1,0,130}` + 130 identical rows with
    alpha 255, 133136 bytes) and installs it atomically together with the `.cg` at

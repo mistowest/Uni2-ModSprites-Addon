@@ -56,6 +56,7 @@ local T = {
 	auto_selected = pick("Automatic mode selected.", "Modo automático selecionado.", "Modo automático seleccionado."),
 	none_selected = pick("No variation selected.", "Nenhuma variação selecionada.", "Ninguna variación seleccionada."),
 	active_tag = pick("active", "ativo", "activo"),
+	manifest_format = pick("manifest format %d", "manifesto formato %d", "manifiesto formato %d"),
 	diagnostics_btn = pick("Diagnostics", "Diagnósticos", "Diagnósticos"),
 	diagnostics_requested = pick(
 		"Diagnostics export requested; files appear under diagnostics/.",
@@ -128,6 +129,7 @@ local function load_catalog()
 							id = tostring(rawVariation.id or ""),
 							name = tostring(rawVariation.name or rawVariation.folder or ""),
 							label = tostring(rawVariation.label or ""),
+							manifestFormat = tonumber(rawVariation.manifestFormat) or 0,
 							valid = rawVariation.valid == true,
 							problem = tostring(rawVariation.problem or ""),
 						})
@@ -325,7 +327,11 @@ local function draw_variation(character, variation, characterIndex, variationInd
 	else
 		uni2.ui.text(title)
 	end
-	uni2.ui.text_muted("    " .. variation.label)
+	local detail = "    " .. variation.label
+	if variation.manifestFormat > 0 then
+		detail = detail .. " · " .. string.format(T.manifest_format, variation.manifestFormat)
+	end
+	uni2.ui.text_muted(detail)
 	if not variation.valid then
 		uni2.ui.text_warn("    " .. T.invalid .. ": " .. variation.problem)
 		return

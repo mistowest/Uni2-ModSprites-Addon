@@ -41,6 +41,7 @@ struct Candidate
 	std::string sourceRel;
 	std::string sha256;
 	uint64_t size = 0;
+	int manifestFormat = 0;
 	std::string label; // CharacterFolder/VariationFolder
 
 	// Optional custom palette (package palette.pal): parsed and validated from
@@ -399,6 +400,7 @@ bool parseCandidate(const InstalledVariantInfo& info, Candidate& out, std::strin
 	out.variantId = info.variantId;
 	out.variantName = info.variantName;
 	out.packageDir = info.path;
+	out.manifestFormat = static_cast<int>(version);
 	out.target = asset.stringOr("target");
 	out.sourceRel = asset.stringOr("path");
 	out.sha256 = asset.stringOr("sha256");
@@ -848,7 +850,8 @@ bool applyVariations(const ApplyOptions& options, LogFn log, ToastFn toast, Appl
 					newState[plan.target] = updated;
 				}
 				logMessage(log, LogLevel::Info,
-					"variation '" + candidate.label + "' is already active at Mods/" + plan.target);
+					"variation '" + candidate.label + "' (manifest format " +
+					std::to_string(candidate.manifestFormat) + ") is already active at Mods/" + plan.target);
 				continue;
 			}
 			if (blocked)
@@ -876,7 +879,8 @@ bool applyVariations(const ApplyOptions& options, LogFn log, ToastFn toast, Appl
 			out.touchedMods = true;
 			addActiveLabel(candidate.label);
 			logMessage(log, LogLevel::Info,
-				"installed variation '" + candidate.label + "' as Mods/" + plan.target +
+				"installed variation '" + candidate.label + "' (manifest format " +
+				std::to_string(candidate.manifestFormat) + ") as Mods/" + plan.target +
 				" (sha256 " + plan.sha256.substr(0, 12) + "...)");
 		}
 	}
@@ -970,6 +974,7 @@ bool writeVariationCatalog(const std::string& modRoot, const std::string& addonD
 		std::string target;
 		std::string paletteTarget;
 		std::string problem;
+		int manifestFormat = 0;
 		bool valid = false;
 		bool palette = false;
 	};
@@ -987,6 +992,7 @@ bool writeVariationCatalog(const std::string& modRoot, const std::string& addonD
 		entry.folder = fs::fileName(info.path);
 		entry.name = entry.folder;
 		entry.label = info.characterFolder + "/" + entry.folder;
+		entry.manifestFormat = info.manifestFormat;
 		if (info.valid)
 		{
 			Candidate candidate;
@@ -999,6 +1005,7 @@ bool writeVariationCatalog(const std::string& modRoot, const std::string& addonD
 				entry.target = candidate.target;
 				entry.palette = candidate.hasPalette;
 				entry.paletteTarget = candidate.paletteTarget;
+				entry.manifestFormat = candidate.manifestFormat;
 			}
 			else
 			{
@@ -1048,6 +1055,7 @@ bool writeVariationCatalog(const std::string& modRoot, const std::string& addonD
 			writer.field("target", entry.target);
 			writer.field("palette", entry.palette);
 			writer.field("paletteTarget", entry.paletteTarget);
+			writer.field("manifestFormat", entry.manifestFormat);
 			writer.field("valid", entry.valid);
 			writer.field("problem", entry.problem);
 			writer.endObject();

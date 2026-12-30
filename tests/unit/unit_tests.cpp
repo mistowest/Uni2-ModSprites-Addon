@@ -1789,10 +1789,13 @@ TEST(addon_catalog_and_none_selector)
 	CHECK(alpha->stringOr("target") == "data/chr000/chr000.cg");
 	CHECK(!alpha->boolOr("palette", true));
 	CHECK(alpha->stringOr("paletteTarget").empty());
+	CHECK(alpha->intOr("manifestFormat", 0) == 2);
 	CHECK(beta->boolOr("valid"));
 	CHECK(beta->stringOr("id") == "catalog-beta");
 	CHECK(beta->stringOr("name") == "Catalog Beta");
+	CHECK(beta->intOr("manifestFormat", 0) == 2);
 	CHECK(!invalid->boolOr("valid"));
+	CHECK(invalid->intOr("manifestFormat", 0) == 1);
 	CHECK(!invalid->stringOr("problem").empty());
 
 	// Menu selection path: pick one variation, then switch to the explicit
@@ -1889,6 +1892,7 @@ TEST(addon_palette_override)
 	CHECK(variations->array[0].boolOr("palette", false));
 	CHECK(variations->array[0].stringOr("paletteTarget") == "data/chr000/chr000.pal");
 	CHECK(variations->array[0].stringOr("target") == "data/chr000/chr000.cg");
+	CHECK(variations->array[0].intOr("manifestFormat", 0) == 2);
 
 	uni2::addon::ApplyOptions apply;
 	apply.modRoot = root;
@@ -2125,12 +2129,12 @@ local catalog = {
   format = 1,
   characters = {
     { character = "Hyde", characterId = "chr000", variations = {
-      { folder = "Alpha", id = "alpha", name = "Alpha", label = "Hyde/Alpha", target = "data/chr000/chr000.cg", valid = true, problem = "" },
-      { folder = "Beta", id = "beta", name = "Beta", label = "Hyde/Beta", target = "data/chr000/chr000.cg", valid = true, problem = "" },
-      { folder = "Broken", id = "", name = "Broken", label = "Hyde/Broken", target = "", valid = false, problem = "bad manifest" },
+      { folder = "Alpha", id = "alpha", name = "Alpha", label = "Hyde/Alpha", target = "data/chr000/chr000.cg", manifestFormat = 2, valid = true, problem = "" },
+      { folder = "Beta", id = "beta", name = "Beta", label = "Hyde/Beta", target = "data/chr000/chr000.cg", manifestFormat = 2, valid = true, problem = "" },
+      { folder = "Broken", id = "", name = "Broken", label = "Hyde/Broken", target = "", manifestFormat = 1, valid = false, problem = "bad manifest" },
     } },
     { character = "Vatista", characterId = "chr007", variations = {
-      { folder = "Christmas", id = "xmas", name = "Christmas", label = "Vatista/Christmas", target = "data/chr007/chr007.cg", valid = true, problem = "" },
+      { folder = "Christmas", id = "xmas", name = "Christmas", label = "Vatista/Christmas", target = "data/chr007/chr007.cg", manifestFormat = 2, valid = true, problem = "" },
     } },
   },
 }
@@ -2195,6 +2199,8 @@ local joined = table.concat(texts, "\n")
 assert(joined:find("Hyde", 1, true), "Hyde missing")
 assert(joined:find("Vatista", 1, true), "Vatista missing")
 assert(joined:find("Pacote inválido", 1, true), "invalid package warning missing")
+assert(joined:find("manifesto formato 2", 1, true), "manifest format label missing")
+assert(joined:find("manifesto formato 1", 1, true), "legacy manifest format label missing")
 assert(joined:find("Overrides ativos: 0", 1, true), "status missing")
 
 -- Use button selects that variation and signals the native DLL.

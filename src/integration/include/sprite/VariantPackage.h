@@ -90,6 +90,7 @@ struct InstalledVariantInfo
 	std::string variantId;
 	std::string variantName;
 	std::string characterId;
+	int manifestFormat = 0;
 	bool valid = false;
 	std::string problem;
 };

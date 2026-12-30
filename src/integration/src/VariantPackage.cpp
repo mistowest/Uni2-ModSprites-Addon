@@ -946,12 +946,14 @@ bool listInstalledVariants(const std::string& uni2ImRoot, std::vector<InstalledV
 				info.variantId = validation.variantId;
 				info.variantName = validation.variantName;
 				info.characterId = validation.characterId;
+				info.manifestFormat = validation.manifestFormat;
 			}
 			else
 			{
 				info.valid = false;
 				info.variantName = variationDir;
 				info.problem = detail;
+				info.manifestFormat = validation.manifestFormat;
 			}
 			out.push_back(std::move(info));
 		}

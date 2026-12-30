@@ -48,8 +48,8 @@ O projeto inclui um add-on híbrido para a API de add-on v7 e a API de UI Lua do
   `Native = Uni2ModSpritesAddon.dll`, e as configurações `Enabled` (toggle, padrão `true`) e `Variation` (seletor
   de texto, padrão vazio) na seção `Addon.uni2-modsprites-addon`.
 - `menu.lua` — companion de UI Lua carregado primeiro. Registra a janela **Sprite Variations** nos cartões do
-  launcher `F1 -> Mod` do UNI2-IM, lista os pacotes de `catalog.json` por personagem (com candidatos inválidos e
-  seu problema), mostra o marcador ativo de `state.json` e oferece **Usar** por variação, **Usar nenhuma
+  launcher `F1 -> Mod` do UNI2-IM, lista os pacotes de `catalog.json` por personagem (com o formato do manifesto
+  de cada pacote e os candidatos inválidos com seu problema), mostra o marcador ativo de `state.json` e oferece **Usar** por variação, **Usar nenhuma
   (original)** por personagem, **Automático** / **Nenhuma** globais, o botão **Ativar variações de sprites** e
   **Atualizar pacotes**. Grava `Enabled` / `Variation` via `uni2.config` e cria `apply.request` /
   `rescan.request`; um botão **Diagnostics** por variação grava `diagnostics.request`. Nunca valida pacotes nem
@@ -77,7 +77,7 @@ Na inicialização do jogo (`UNI2_AddonInit`) o add-on nativo:
      `<CharacterFolder>/<manifest.name>`, `<chrNNN>/<...>`, ou uma pasta/ID/nome de variação único. Correspondências
      ambíguas são ignoradas com um aviso.
 4. Grava `UNI2-IM/Addons/Uni2-ModSprites-Addon/catalog.json` (personagens, pastas/rótulos/ids de variação,
-   validade e `palette` / `paletteTarget`), usado por `menu.lua`, e materializa o `sprites/chrNNN.cg` de cada
+   validade, `manifestFormat` e `palette` / `paletteTarget`), usado por `menu.lua`, e materializa o `sprites/chrNNN.cg` de cada
    pacote selecionado em `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`. Quando o pacote declara `palette.pal`, o add-on
    sintetiza uma paleta de jogo contada com 130 linhas (cabeçalho de 16 bytes `{0x0000ffff,1,0,130}` + 130 linhas
    idênticas com alpha 255, 133136 bytes) e a instala atomicamente junto com o `.cg` em

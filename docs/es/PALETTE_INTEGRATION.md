@@ -50,8 +50,8 @@ El proyecto incluye un add-on híbrido para la API de add-on v7 y la API de UI L
   `Native = Uni2ModSpritesAddon.dll`, y las configuraciones `Enabled` (toggle, predeterminado `true`) y
   `Variation` (selector de texto, predeterminado vacío) en la sección `Addon.uni2-modsprites-addon`.
 - `menu.lua` — companion de UI Lua que se carga primero. Registra la ventana **Sprite Variations** en las tarjetas
-  del launcher `F1 -> Mod` de UNI2-IM, lista los paquetes de `catalog.json` por personaje (con los candidatos
-  inválidos y su problema), muestra el marcador activo de `state.json` y ofrece **Usar** por variación, **Usar
+  del launcher `F1 -> Mod` de UNI2-IM, lista los paquetes de `catalog.json` por personaje (con el formato del
+  manifiesto de cada paquete y los candidatos inválidos con su problema), muestra el marcador activo de `state.json` y ofrece **Usar** por variación, **Usar
   ninguna (original)** por personaje, **Automático** / **Ninguna** globales, el botón **Activar variaciones de
   sprites** y **Actualizar paquetes**. Escribe `Enabled` / `Variation` mediante `uni2.config` y crea
   `apply.request` / `rescan.request`; un botón **Diagnostics** por variación escribe `diagnostics.request`. Nunca
@@ -79,7 +79,7 @@ Al iniciar el juego (`UNI2_AddonInit`) el add-on nativo:
      `<CharacterFolder>/<manifest.name>`, `<chrNNN>/<...>`, o una carpeta/ID/nombre de variación único. Las
      coincidencias ambiguas se ignoran con un aviso.
 4. Escribe `UNI2-IM/Addons/Uni2-ModSprites-Addon/catalog.json` (personajes, carpetas/etiquetas/ids de variación,
-   validez y `palette` / `paletteTarget`), usado por `menu.lua`, y materializa el `sprites/chrNNN.cg` de cada
+   validez, `manifestFormat` y `palette` / `paletteTarget`), usado por `menu.lua`, y materializa el `sprites/chrNNN.cg` de cada
    paquete seleccionado en `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`. Cuando el paquete declara `palette.pal`, el add-on
    sintetiza una paleta de juego contada de 130 filas (cabecera de 16 bytes `{0x0000ffff,1,0,130}` + 130 filas
    idénticas con alfa 255, 133136 bytes) y la instala atómicamente junto con el `.cg` en

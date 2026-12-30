@@ -20,6 +20,9 @@ All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vo
   under `UNI2-IM/Palettes/` and re-validates the compiled package with the CLI when available. Documentation, MCP
   references, Skills and character validation reports in English, pt-BR and es were updated; stale claims that
   `.pat` asset targets are accepted were corrected (only `data/chrNNN/chrNNN.cg` is allowed).
+- The add-on catalog and **Sprite Variations** menu now show each package's `manifestFormat` (for example
+  `manifest format 2`), and startup apply logs include the manifest format for installed/current variations so the
+  active format can be checked directly in-game and in UNI2-IM logs.
 
 ### Standalone Linux and Windows script packs (implemented)
 
@@ -176,8 +179,8 @@ All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vo
   menu requests; `addon_menu_lua_contract`: Lua host-stub window/buttons/actions), a disposable-layout smoke test,
   Lua 5.4 syntax check and a MinGW i686 cross-build verified by `tools/verify_addon.py`. Loading inside the real
   UNI2-IM host/game remains pending.
-- Recorded Linux test run: 3173 unit checks (including the three add-on suites and `bundle_validation`), 235
-  integration checks and 1390 MCP checks (4798 checks, 0 failures).
+- Recorded Linux test run: 3177 unit checks (including the three add-on suites and `bundle_validation`), 235
+  integration checks and 1390 MCP checks (4802 checks, 0 failures).
 
 ## 0.1.0 — 2026-12-29 (initial public repository state)
 

@@ -203,9 +203,9 @@ inbox/               drop valid Type B packages here for the Mod build
 
 ## Verification summary
 
-- CTest suites pass locally: 3173 unit checks (including the add-on `addon_apply_variation`,
+- CTest suites pass locally: 3177 unit checks (including the add-on `addon_apply_variation`,
   `addon_catalog_and_none_selector` and `addon_menu_lua_contract` suites and `bundle_validation`), 235 integration
-  checks and 1390 MCP checks — 4798 checks, 0 failures (see [CHANGELOG.md](docs/CHANGELOG.md) for the recorded run).
+  checks and 1390 MCP checks — 4802 checks, 0 failures (see [CHANGELOG.md](docs/CHANGELOG.md) for the recorded run).
 - `uni2-sprite-audit`: 28/28 stock characters pass project creation, extraction, unchanged import, 2-pixel edit,
   validated reconstruction, dimension-change rejection, revert and Type B package validation.
 - `tools/check_repo.py` and `tools/validate_skills.py` run in CI and locally.

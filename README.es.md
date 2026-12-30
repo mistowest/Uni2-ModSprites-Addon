@@ -213,9 +213,9 @@ La versión canónica en inglés está en [README.md](README.md) y en [docs/](do
 
 ## Resumen de verificación
 
-- Las suites CTest pasan localmente: 3173 comprobaciones de unidad (incluidas las suites del add-on
+- Las suites CTest pasan localmente: 3177 comprobaciones de unidad (incluidas las suites del add-on
   `addon_apply_variation`, `addon_catalog_and_none_selector` y `addon_menu_lua_contract` y `bundle_validation`),
-  235 de integración y 1390 de MCP — 4798 comprobaciones, 0 fallos (vea [CHANGELOG.md](docs/es/CHANGELOG.md)
+  235 de integración y 1390 de MCP — 4802 comprobaciones, 0 fallos (vea [CHANGELOG.md](docs/es/CHANGELOG.md)
   para la ejecución registrada).
 - `uni2-sprite-audit`: 28/28 personajes stock pasan creación de proyecto, extracción, importación sin cambios,
   edición de 2 píxeles, reconstrucción validada, rechazo de cambio de dimensión, reversión y validación de paquete

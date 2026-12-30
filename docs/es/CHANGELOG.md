@@ -24,6 +24,9 @@ real), planificado.
   en `UNI2-IM/Palettes/` y vuelve a validar el paquete compilado con el CLI cuando está disponible. Se actualizaron
   documentación, referencias MCP, Skills e informes de validación de personajes en inglés, pt-BR y es; se corrigieron
   afirmaciones obsoletas de que se aceptaban destinos `.pat` (solo se permite `data/chrNNN/chrNNN.cg`).
+- El catálogo del add-on y la ventana **Sprite Variations** ahora muestran el `manifestFormat` de cada paquete
+  (por ejemplo `manifiesto formato 2`), y los logs de aplicación al inicio incluyen el formato del manifiesto de
+  las variaciones instaladas/actuales, para comprobar el formato activo dentro del juego y en los logs de UNI2-IM.
 
 ### Paquetes de scripts autónomos para Linux y Windows (implementado)
 
@@ -171,8 +174,8 @@ real), planificado.
   ventana/botones/acciones con stub de host Lua), una prueba de humo en diseño desechable, comprobación de sintaxis Lua
   5.4 y un cross-build MinGW i686 verificado por `tools/verify_addon.py`. La carga en el host/juego real de UNI2-IM
   sigue pendiente.
-- Ejecución de pruebas Linux registrada: 3173 comprobaciones unitarias (incluidas las tres suites del add-on y
-  `bundle_validation`), 235 de integración y 1390 de MCP (4798 comprobaciones, 0 fallos).
+- Ejecución de pruebas Linux registrada: 3177 comprobaciones unitarias (incluidas las tres suites del add-on y
+  `bundle_validation`), 235 de integración y 1390 de MCP (4802 comprobaciones, 0 fallos).
 
 ## 0.1.0 — 2026-12-29 (estado inicial del repositorio público)
 
