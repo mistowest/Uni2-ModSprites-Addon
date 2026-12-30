@@ -21,6 +21,9 @@ namespace {
 
 using namespace uni2;
 
+// G_CONNECT_DEFAULT was added in GLib 2.74; keep building on older GLib (Ubuntu 22.04 has 2.72).
+constexpr GConnectFlags kConnectDefault = static_cast<GConnectFlags>(0);
+
 std::string entryText(GtkWidget* entry)
 {
 	const gchar* const text = gtk_entry_get_text(GTK_ENTRY(entry));
@@ -306,7 +309,7 @@ struct GtkEditor
 				}
 				if (!chosen.empty())
 					gtk_entry_set_text(GTK_ENTRY(d->entry), chosen.c_str());
-			}), data, [](gpointer user, GClosure*) { delete static_cast<BrowseData*>(user); }, G_CONNECT_DEFAULT);
+			}), data, [](gpointer user, GClosure*) { delete static_cast<BrowseData*>(user); }, kConnectDefault);
 			gtk_grid_attach(GTK_GRID(grid), label, 0, static_cast<gint>(i), 1, 1);
 			gtk_grid_attach(GTK_GRID(grid), row.entry, 1, static_cast<gint>(i), 1, 1);
 			gtk_grid_attach(GTK_GRID(grid), browse, 2, static_cast<gint>(i), 1, 1);
@@ -619,7 +622,7 @@ struct GtkEditor
 			const std::string chosen = d->app->chooseFolder(d->title, entryText(d->entry));
 			if (!chosen.empty())
 				gtk_entry_set_text(GTK_ENTRY(d->entry), chosen.c_str());
-		}), outData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, G_CONNECT_DEFAULT);
+		}), outData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, kConnectDefault);
 		gtk_grid_attach(GTK_GRID(grid), browseOut, 2, 5, 1, 1);
 
 		GtkWidget* browsePal = gtk_button_new_with_label("Procurar...");
@@ -629,7 +632,7 @@ struct GtkEditor
 			const std::string chosen = d->app->chooseFile(d->title, ui("Palette (*.pal)"), "*.pal");
 			if (!chosen.empty())
 				gtk_entry_set_text(GTK_ENTRY(d->entry), chosen.c_str());
-		}), palData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, G_CONNECT_DEFAULT);
+		}), palData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, kConnectDefault);
 		gtk_grid_attach(GTK_GRID(grid), browsePal, 2, 6, 1, 1);
 
 		GtkWidget* overwrite = gtk_check_button_new_with_label(ui("Overwrite package already present in the same folder"));
@@ -718,7 +721,7 @@ struct GtkEditor
 			const std::string chosen = d->app->chooseFolder(d->title, entryText(d->entry));
 			if (!chosen.empty())
 				gtk_entry_set_text(GTK_ENTRY(d->entry), chosen.c_str());
-		}), pkgData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, G_CONNECT_DEFAULT);
+		}), pkgData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, kConnectDefault);
 		gtk_grid_attach(GTK_GRID(grid), browsePkg, 2, 0, 1, 1);
 		GtkWidget* browseRoot = gtk_button_new_with_label("...");
 		PickData* const rootData = new PickData{ this, rootEntry, true, ui("Choose UNI2-IM folder") };
@@ -727,7 +730,7 @@ struct GtkEditor
 			const std::string chosen = d->app->chooseFolder(d->title, entryText(d->entry));
 			if (!chosen.empty())
 				gtk_entry_set_text(GTK_ENTRY(d->entry), chosen.c_str());
-		}), rootData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, G_CONNECT_DEFAULT);
+		}), rootData, [](gpointer user, GClosure*) { delete static_cast<PickData*>(user); }, kConnectDefault);
 		gtk_grid_attach(GTK_GRID(grid), browseRoot, 2, 1, 1, 1);
 		gtk_widget_show_all(dialog);
 

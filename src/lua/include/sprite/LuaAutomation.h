@@ -10,7 +10,7 @@ struct lua_Debug;
 
 namespace uni2 {
 
-class Project;
+struct Project;
 
 struct LuaSandboxLimits
 {
