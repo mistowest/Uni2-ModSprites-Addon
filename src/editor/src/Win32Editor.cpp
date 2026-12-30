@@ -936,11 +936,11 @@ struct Win32Editor
 					frames.insert(std::make_pair(usage.sequenceId, usage.frameIndex));
 				}
 				const std::string dims = std::to_string(entry.width) + "x" + std::to_string(entry.height);
-				const std::string format = entry.editable ? (std::to_string(entry.bpp) + "bpp") : std::string(ui("not edit."));
+				const std::string format = entry.editable ? (std::to_string(entry.bpp) + "bpp") : ui("not edit.").str();
 				const std::string palette = paletteLabel.substr(0, 18);
 				const std::string frameText = std::to_string(frames.size());
 				const std::string animText = std::to_string(sequences.size());
-				const std::string status = isModified(model.project(), id) ? ui("* edited") : std::string(ui("original"));
+				const std::string status = isModified(model.project(), id) ? ui("* edited").str() : ui("original").str();
 
 				LVITEMA item = {};
 				item.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_PARAM;
@@ -1059,9 +1059,9 @@ struct Win32Editor
 		text += ui("Bounds: (") + std::to_string(entry.boundsX1) + "," + std::to_string(entry.boundsY1) + ")-(" +
 			std::to_string(entry.boundsX2) + "," + std::to_string(entry.boundsY2) + ")\n";
 		text += ui("Format: typeId ") + std::to_string(entry.typeId) + ", " + std::to_string(entry.bpp) + ui(" bpp\n");
-		text += ui("Editable: ") + std::string(entry.editable ? ui("yes") : ui("no")) + "\n";
-		text += ui("Status: ") + std::string(model.hasUnsavedChanges() ? ui("modified (unsaved)") :
-			(model.isSavedModified() ? ui("saved in edits/") : ui("original"))) + "\n";
+		text += ui("Editable: ") + (entry.editable ? ui("yes") : ui("no")).str() + "\n";
+		text += ui("Status: ") + (model.hasUnsavedChanges() ? ui("modified (unsaved)") :
+			(model.isSavedModified() ? ui("saved in edits/") : ui("original"))).str() + "\n";
 		text += ui(".ha6 references: ") + std::to_string(entry.referenceCount) + "\n";
 
 		std::vector<uint32_t> seqIds;
@@ -1102,7 +1102,7 @@ struct Win32Editor
 		const int brush = model.brushIndex();
 		char brushText[128] = {};
 		if (brush == 0)
-			std::snprintf(brushText, sizeof(brushText), "%s", std::string(ui("Brush: index 0 (transparent)")).c_str());
+			std::snprintf(brushText, sizeof(brushText), "%s", ui("Brush: index 0 (transparent)").str().c_str());
 		else
 		{
 			const std::string brushFormat = ui("Brush: index %d  RGB(%d,%d,%d)");
@@ -1575,7 +1575,7 @@ struct Win32Editor
 		if (!confirmDiscard())
 			return;
 		std::string path;
-		if (!pickFile(window, acceptRgba ? std::string(ui("Import RGBA PNG (exact colour mapping)")) : std::string(ui("Import 8-bit indexed PNG")),
+		if (!pickFile(window, acceptRgba ? ui("Import RGBA PNG (exact colour mapping)").str() : ui("Import 8-bit indexed PNG").str(),
 			filterFor("png"), path, false))
 			return;
 		ImportResult result;
@@ -1775,7 +1775,7 @@ struct Win32Editor
 			return;
 		}
 		const std::string defaultId = EditorModel::makeVariantId(model.project().name);
-		std::string displayDefault = model.project().name.empty() ? std::string(ui("New Variation")) : model.project().name;
+		std::string displayDefault = model.project().name.empty() ? ui("New Variation").str() : model.project().name;
 		if (displayDefault == model.project().characterName)
 			displayDefault = ui("New ") + model.project().characterName;
 		const std::string defaultOut = fs::join(fs::parent(model.project().root), "variants");
@@ -1815,7 +1815,7 @@ struct Win32Editor
 			break;
 		}
 		const std::string message = ui("Package: ") + result.packageDir + ui("\nSprites included: ") +
-			std::to_string(result.pngCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : std::string(ui("none"))) +
+			std::to_string(result.pngCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : ui("none").str()) +
 			ui("\nCG: ") + std::to_string(result.cgSize) + ui(" bytes\nSHA-256: ") + result.cgSha256;
 		showInfo(ui("Variation built and validated"), message);
 		setStatus(ui("Package built and validated at ") + result.packageDir);
@@ -1891,7 +1891,7 @@ struct Win32Editor
 		default: return;
 		}
 		refreshView();
-		setStatus(std::string(ui("Background: ")) + colorNamePt(model.background()) + ".");
+		setStatus(ui("Background: ").str() + colorNamePt(model.background()) + ".");
 	}
 
 	// ------------------------------------------------------------- window

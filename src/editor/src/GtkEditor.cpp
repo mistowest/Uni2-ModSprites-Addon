@@ -487,7 +487,7 @@ struct GtkEditor
 		}
 		if (!launched)
 		{
-			const std::string message = std::string(ui("Could not open the default external editor.")) +
+			const std::string message = ui("Could not open the default external editor.").str() +
 				(gerror != nullptr ? std::string(" ") + gerror->message : std::string());
 			if (gerror != nullptr)
 				g_error_free(gerror);
@@ -589,7 +589,7 @@ struct GtkEditor
 		gtk_box_pack_start(GTK_BOX(area), grid, TRUE, TRUE, 0);
 
 		const std::string defaultName = model.makeVariantId(model.project().name);
-		std::string displayDefault = model.project().name.empty() ? std::string(ui("New Variation")) : model.project().name;
+		std::string displayDefault = model.project().name.empty() ? ui("New Variation").str() : model.project().name;
 		if (displayDefault == model.project().characterName)
 			displayDefault = ui("New ") + model.project().characterName;
 		const std::string defaultOut = fs::join(fs::parent(model.project().root), "variants");
@@ -679,7 +679,7 @@ struct GtkEditor
 		if (!built)
 			return;
 		const std::string message = ui("Package: ") + result.packageDir + ui("\nSprites included: ") +
-			std::to_string(result.pngCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : std::string(ui("none"))) +
+			std::to_string(result.pngCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : ui("none").str()) +
 			ui("\nCG: ") + std::to_string(result.cgSize) + ui(" bytes\nSHA-256: ") + result.cgSha256;
 		showInfo(ui("Variation built and validated"), message);
 		setStatus(ui("Package built and validated at ") + result.packageDir);
@@ -900,9 +900,9 @@ struct GtkEditor
 		text += ui("Bounds: (") + std::to_string(entry.boundsX1) + "," + std::to_string(entry.boundsY1) + ")-(" +
 			std::to_string(entry.boundsX2) + "," + std::to_string(entry.boundsY2) + ")\n";
 		text += ui("Format: typeId ") + std::to_string(entry.typeId) + ", " + std::to_string(entry.bpp) + ui(" bpp\n");
-		text += ui("Editable: ") + std::string(entry.editable ? ui("yes") : ui("no")) + "\n";
-		text += ui("Status: ") + std::string(model.hasUnsavedChanges() ? ui("modified (unsaved)") :
-			(model.isSavedModified() ? ui("saved in edits/") : ui("original"))) + "\n";
+		text += ui("Editable: ") + (entry.editable ? ui("yes") : ui("no")).str() + "\n";
+		text += ui("Status: ") + (model.hasUnsavedChanges() ? ui("modified (unsaved)") :
+			(model.isSavedModified() ? ui("saved in edits/") : ui("original"))).str() + "\n";
 		text += ui(".ha6 references: ") + std::to_string(entry.referenceCount) + "\n";
 
 		std::vector<uint32_t> seqIds;
@@ -943,7 +943,7 @@ struct GtkEditor
 		const int brush = model.brushIndex();
 		char brushText[128] = {};
 		if (brush == 0)
-			std::snprintf(brushText, sizeof(brushText), "%s", std::string(ui("Brush: index 0 (transparent)")).c_str());
+			std::snprintf(brushText, sizeof(brushText), "%s", ui("Brush: index 0 (transparent)").str().c_str());
 		else
 		{
 			const std::string brushFormat = ui("Brush: index %d  RGB(%d,%d,%d)");
@@ -1387,7 +1387,7 @@ struct GtkEditor
 			default: return;
 			}
 			app->refreshView();
-			app->setStatus(std::string(ui("Background: ")) + colorName(app->model.background()) + ".");
+			app->setStatus(ui("Background: ").str() + colorName(app->model.background()) + ".");
 		}), this);
 		gtk_box_pack_start(GTK_BOX(toolbar), backgroundCombo, FALSE, FALSE, 4);
 		TOOLBAR_BUTTON(ui("Build package"), app->buildPackage());

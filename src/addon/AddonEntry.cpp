@@ -359,7 +359,11 @@ void __stdcall OnFrame(void* user)
 
 } // namespace
 
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) && defined(_M_IX86)
+// 32-bit MSVC exports undecorated names through Uni2ModSpritesAddon.def,
+// which aliases them to the x86 stdcall symbols. Other targets use
+// __declspec(dllexport): x64 already has undecorated symbol names and
+// MinGW strips the @N suffixes with --kill-at.
 #define UNI2_ADDON_EXPORT
 #else
 #define UNI2_ADDON_EXPORT __declspec(dllexport)

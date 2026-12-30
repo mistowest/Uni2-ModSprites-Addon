@@ -143,7 +143,12 @@ if(WIN32)
 	)
 	target_link_libraries(uni2_modsprites_addon PRIVATE sprite_addon_core)
 	if(MSVC)
-		target_sources(uni2_modsprites_addon PRIVATE src/addon/Uni2ModSpritesAddon.def)
+		# The .def maps stdcall-decorated x86 symbols (_UNI2_AddonInit@8)
+		# to the undecorated names UNI2-IM imports. x64 has no stdcall
+		# decoration and exports the same names through __declspec(dllexport).
+		if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+			target_sources(uni2_modsprites_addon PRIVATE src/addon/Uni2ModSpritesAddon.def)
+		endif()
 	elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 		# --kill-at exports UNI2_AddonInit / UNI2_AddonShutdown undecorated
 		# (without the x86 stdcall @8/@0 suffixes).

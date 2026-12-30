@@ -59,6 +59,12 @@ FORBIDDEN_SUFFIXES = {
 BINARY_SUFFIXES = {".png"}
 ALLOWED_BINARY = {"packaging/uni2-modsprites-addon.png"}
 SKIP_DIRS = {".git", "build", "build-addon", "build-mod", "dist", "out", ".cache", "__pycache__"}
+# Ignored CMake build trees such as build-asan/ or cmake-build-*/.
+SKIP_DIR_PREFIXES = ("build-", "cmake-build-")
+
+
+def is_skipped_dir(part: str, names: set[str]) -> bool:
+    return part in names or part.startswith(SKIP_DIR_PREFIXES)
 
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
@@ -128,7 +134,7 @@ def check_links(errors):
 def check_binary_and_forbidden(errors):
     for path in ROOT.rglob("*"):
         rel_parts = path.relative_to(ROOT).parts
-        if any(part in SKIP_DIRS for part in rel_parts):
+        if any(is_skipped_dir(part, SKIP_DIRS) for part in rel_parts):
             continue
         if not path.is_file():
             continue
@@ -243,7 +249,7 @@ def check_ui_localization(errors):
 def check_no_patch_architecture(errors):
     for path in ROOT.rglob("*"):
         rel_parts = path.relative_to(ROOT).parts
-        if any(part in FORBIDDEN_WALK_SKIP for part in rel_parts):
+        if any(is_skipped_dir(part, FORBIDDEN_WALK_SKIP) for part in rel_parts):
             continue
         if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:
             continue
