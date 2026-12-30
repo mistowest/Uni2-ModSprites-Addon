@@ -314,6 +314,12 @@ def check_json_and_workflows(errors):
             fail(errors, f"release.yml does not reference {name}")
     if "windows-x64.zip" not in rel or "-mod.zip" not in rel or ".AppImage" not in rel:
         fail(errors, "release.yml must publish Windows zip, Mod zip and AppImage")
+    expected_version_sed = (
+        "sed -n 's/.*constexpr const char\\* kVersion = \"\\(.*\\)\";/\\1/p' "
+        "src/core/include/sprite/Version.h"
+    )
+    if rel.count(expected_version_sed) != 4:
+        fail(errors, "release.yml version extraction command is missing or malformed")
     if "assemble_mod.py" not in read("tools/build_mod.ps1") or "uni2_modsprites_addon" not in read("tools/build_mod.ps1"):
         fail(errors, "tools/build_mod.ps1 must build the native add-on and call tools/assemble_mod.py")
     # The Mod must not contain or build patched UNI2-IM binaries.

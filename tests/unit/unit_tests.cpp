@@ -1881,7 +1881,8 @@ TEST(addon_diagnostics_export)
 	CHECK(report.usedIndexCount > 0);
 	CHECK(report.maskCount > 0);
 	CHECK(report.totalBytes > 0);
-	CHECK(report.outputDir == fs::join(addonDir, "diagnostics/Hyde_Diag_Variant"));
+	CHECK(fs::absolute(report.outputDir) ==
+		fs::trimTrailingSeparators(fs::absolute(fs::join(addonDir, "diagnostics/Hyde_Diag_Variant"))));
 	CHECK(report.label == "Hyde");
 	CHECK(fs::exists(fs::join(report.outputDir, "manifest.json")));
 	CHECK(fs::exists(fs::join(report.outputDir, "Hyde_Diagnostic.pal")));
