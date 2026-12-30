@@ -93,27 +93,29 @@ Built by `uni2-sprite build` / MCP `variation_build` / the editor, validated by 
 <outputRoot>/<CharacterFolder>/<VariantName>/
   manifest.json
   sprites/chrNNN.cg
-  sprites/NNNN.png
   palette.pal            (optional)
 ```
 
-Manifest format 1 (`kind: "uni2-sprite-variant"`):
+Current packages use **manifest format 2** (`kind: "uni2-sprite-variant"`): only `manifest.json`,
+`sprites/chrNNN.cg` and the optional `palette.pal` are written. Legacy format 1 packages (which also carry edited
+`sprites/NNNN.png` files) remain readable by validation; `tools/assemble_mod.py` compiles format 1 or 2 input to
+manifest format 2.
 
 | Field | Content |
 |---|---|
-| `format`, `kind`, `generator` | `1`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.1.0` |
+| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.1.0` |
 | `id`, `name`, `version`, `author`, `description` | variation identity; `id` is a slug `[a-z0-9][a-z0-9._-]{0,63}`; `name` is also the folder name and must be a safe Windows folder name |
 | `character` | `{id, name, folder}` |
-| `assets[]` | `{target, path, size, sha256}`; the target is `data/chrNNN/chrNNN.cg` (only `.cg` is produced by the builder; the validator also accepts `.pat` targets without sprite PNG lists) |
-| `sprites[]` | edited sprites `{id, path, size, sha256, width, height}` |
+| `assets[]` | `{target, path, size, sha256}`; the target must be `data/chrNNN/chrNNN.cg` (`.pat` targets are rejected) and the path is `sprites/chrNNN.cg` |
+| `sprites[]` | metadata-only entries `{id, width, height}` for each edited sprite; `path`, `size` and `sha256` (or any other field) are rejected in format 2. Legacy format 1 uses `{id, path, size, sha256, width, height}` and its PNGs must hash-match and round-trip to the `.cg` pixels |
 | `palette` | `null` or `{path: "palette.pal", size, sha256, name}` |
 | `safety` | `{gameplayDataModified:false, ha6Modified:false, scriptFilesModified:false, allowedTargetsOnly:true}` |
 | `source` | `{tool, originalCgSha256, rebuiltCgSha256, editedSprites}` |
 
-Validation rejects path traversal, absolute paths, unknown/unexpected files, mismatched sizes/hashes, unsafe
-targets (anything outside `data/<chr>/<chr>.{cg,pat}`), `.ha6`/scripts/gameplay data, corrupt archives and PNGs
-whose indices do not round-trip. See [SPRITE_RECONSTRUCTION.md](SPRITE_RECONSTRUCTION.md) and
-[MOD_BUILDING.md](MOD_BUILDING.md).
+Validation rejects path traversal, absolute paths, unknown/unexpected files (including any `.png` in format 2),
+mismatched sizes/hashes, unsafe targets (anything outside `data/<chr>/<chr>.cg`), `.ha6`/scripts/gameplay data and
+corrupt archives; format 2 also checks each sprite's `id`/`width`/`height` against the parsed `.cg` image slots.
+See [SPRITE_RECONSTRUCTION.md](SPRITE_RECONSTRUCTION.md) and [MOD_BUILDING.md](MOD_BUILDING.md).
 
 ## Editable sprite bundles (export/import)
 

@@ -59,6 +59,9 @@
       "installed_path": {
         "type": "string"
       },
+      "manifest_format": {
+        "type": "integer"
+      },
       "note": {
         "type": "string"
       },
@@ -73,6 +76,9 @@
       },
       "replaced_existing": {
         "type": "boolean"
+      },
+      "sprite_count": {
+        "type": "integer"
       },
       "target_paths": {
         "items": {

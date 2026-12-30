@@ -22,9 +22,8 @@ Uni2-ModSprites-Addon/
         Uni2ModSpritesAddon.dll   add-on nativo: catálogo, validación y overrides .cg/.pal
     Palettes/
       <CharacterFolder>/<VariationName>/
-        manifest.json         paquete de variación Type B
+        manifest.json         paquete de variación Type B (manifiesto formato 2)
         sprites/<chrNNN>.cg   archivo de sprites reconstruido completo
-        sprites/<NNNN>.png    sprites editados (vistas previas/datos de round-trip)
         palette.pal           paleta opcional incluida con la variación
   BUILD_INFO.json             qué se compiló, hashes del add-on/paquetes, avisos
   LICENSE, THIRD_PARTY_NOTICES.md
@@ -76,16 +75,19 @@ Uni2-ModSprites-Addon/
    del repositorio. `inbox/` está ignorada por git excepto por su README, así que los paquetes nunca entran en el
    control de versiones.
 3. Compile el Mod (vea abajo). Cada paquete se valida:
-   - **Validación estructural en Python** (`tools/assemble_mod.py`): formato de manifiesto 1 / tipo
+   - **Validación estructural en Python** (`tools/assemble_mod.py`): formato de manifiesto 1 o 2 / tipo
      `uni2-sprite-variant`, slug y nombres de carpeta seguros, `character.id` = `chrNNN`, flags de seguridad, destino
      de asset permitido (solo `data/chrNNN/chrNNN.cg`), rutas relativas seguras, tamaños, SHA-256 de assets, sprites
-     y paleta, rechazo de archivos inesperados (por ejemplo `.pat`, `.ha6`, scripts o ejecutables).
+     y paleta, metadatos de sprites (`id`/`width`/`height`) frente a los límites de las imágenes del `.cg`, y rechazo
+     de archivos inesperados (por ejemplo `.pat`, `.ha6`, scripts o ejecutables). El formato 2 rechaza archivos PNG
+     y campos desconocidos en sprites.
    - **Validación autoritativa en C++** (`uni2-sprite package validate`) cuando la CLI está disponible: vuelve a
-     analizar el `.cg`, verifica de nuevo el round-trip PNG/índice, la forma de la paleta y las restricciones de
-     destino.
-4. Los paquetes ensamblados se copian a `<output>/UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/`. Las
-   variaciones existentes se omiten a menos que se use `--overwrite`, así que puede añadir nuevos personajes
-   repetidamente sin sobrescribir la preparación anterior.
+     analizar el `.cg`, verifica de nuevo los metadatos de sprites, la forma de la paleta y las restricciones de
+     destino; el formato heredado 1 también verifica el hash/decode/round-trip de píxeles de los PNG.
+4. Las entradas válidas se compilan a manifiesto formato 2 (`manifest.json`, `sprites/chrNNN.cg` y
+   `palette.pal` opcional) y se copian a `<output>/UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/`.
+   Las variaciones existentes se omiten a menos que se use `--overwrite`, así que puede añadir nuevos
+   personajes repetidamente sin sobrescribir la preparación anterior.
 
 Para quitar un personaje, borre su carpeta de `inbox/` y recompile en un directorio de salida limpio (o borre la
 carpeta preparada en `<output>/UNI2-IM/Palettes/`).
@@ -324,7 +326,7 @@ El comportamiento de la integración y el estado honesto de validación están e
 | aviso `no variation packages found` | `inbox/` está vacío o solo tiene el README. Es válido para un Mod base; añada paquetes o pase `--variants`. |
 | `add-on directory not found` / DLL ausente | Compile el add-on Win32 (objetivo `uni2_modsprites_addon` o `tools/build_mod.ps1`) y pase `--addon-dir` / `-DUNI2_MOD_ADDON_DIR`. |
 | `asset SHA-256 mismatch` | El paquete se copió de forma incompleta o se modificó tras la compilación. Recompile el paquete con `uni2-sprite build`. |
-| `unexpected file in package` | Un paquete solo puede contener `manifest.json`, `palette.pal`, `sprites/*.cg` y `sprites/*.png`. Quite archivos sobrantes. |
+| `unexpected file in package` | Un paquete formato 2 contiene solo `manifest.json`, `sprites/chrNNN.cg` y `palette.pal` opcional; se rechaza cualquier `.png` o archivo extra. Los paquetes heredados formato 1 también pueden contener los `sprites/*.png` editados listados por el manifiesto. Quite archivos sobrantes. |
 | `asset target must be ...cg` | El add-on nativo solo admite overrides de sprites `.cg`; recompile el paquete Type B sin destinos `.pat`. |
 | Errores de `palette` en el manifiesto / paquete inválido | `manifest.palette.path` debe ser exactamente `palette.pal`, coincidir con el tamaño/SHA-256 declarados y analizarse como `.pal`. Recompile el paquete. |
 | `variations already staged and skipped` | La carpeta de salida ya contiene la variación. Use `--overwrite` / `-Overwrite` / `-DUNI2_MOD_OVERWRITE=ON`. |

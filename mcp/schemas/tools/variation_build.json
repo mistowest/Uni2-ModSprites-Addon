@@ -1,5 +1,5 @@
 {
-  "description": "Build and validate a Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, edited indexed PNGs, optional palette and manifest with hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.",
+  "description": "Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.",
   "destructive": false,
   "domain": "variations",
   "idempotent": false,
@@ -81,6 +81,9 @@
         },
         "type": "array"
       },
+      "manifest_format": {
+        "type": "integer"
+      },
       "manifest_path": {
         "type": "string"
       },
@@ -96,7 +99,7 @@
       "palette_sha256": {
         "type": "string"
       },
-      "png_count": {
+      "sprite_count": {
         "type": "integer"
       },
       "sprite_ids": {
@@ -136,8 +139,9 @@
       "version",
       "cg_bytes",
       "cg_sha256",
+      "manifest_format",
       "sprite_ids",
-      "png_count",
+      "sprite_count",
       "palette_included",
       "target_paths",
       "files",
@@ -147,5 +151,5 @@
   },
   "read_only": false,
   "title": "Build Type B variation package",
-  "writes": "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/NNNN.png,palette.pal?} outside the game"
+  "writes": "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,palette.pal?} outside the game (manifest format 2)"
 }

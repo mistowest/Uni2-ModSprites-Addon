@@ -5,6 +5,22 @@ All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vo
 
 ## Unreleased
 
+### Format 2 Type B variation packages (implemented)
+
+- `uni2-sprite build` / MCP `variation_build` / the editor now emit **manifest format 2**: `manifest.json` +
+  `sprites/chrNNN.cg` + optional `palette.pal`, with `sprites[]` as metadata only (`{id, width, height}`). This
+  removes the hundreds of PNG previews (`sprites/NNNN.png`, ~600–620 files / ~3.7 MB per variation in
+  the installed legacy samples) from `UNI2-IM/Palettes` while keeping sprite edits validated in memory through the
+  reconstruction round-trip. Format 2 rejects `.png` files, unknown sprite fields and unexpected package files.
+- The C++ validator, the native add-on and the CLI/MCP outputs accept format 2 and remain compatible with legacy
+  format 1 packages (validated with the PNG hash/decode/pixel round-trip). Outputs expose
+  `manifestFormat`/`manifest_format` and rename package PNG counts to `spriteCount`/`sprite_count` (bundle PNG fields
+  are unchanged).
+- `tools/assemble_mod.py` validates format 1 or 2 inputs, compiles both to manifest format 2, refuses any `.png`
+  under `UNI2-IM/Palettes/` and re-validates the compiled package with the CLI when available. Documentation, MCP
+  references, Skills and character validation reports in English, pt-BR and es were updated; stale claims that
+  `.pat` asset targets are accepted were corrected (only `data/chrNNN/chrNNN.cg` is allowed).
+
 ### Standalone Linux and Windows script packs (implemented)
 
 - `tools/assemble_scripts.py` packages `scripts/linux/*.sh` or `scripts/windows/*.ps1` plus the shared read-only Lua
@@ -160,8 +176,8 @@ All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vo
   menu requests; `addon_menu_lua_contract`: Lua host-stub window/buttons/actions), a disposable-layout smoke test,
   Lua 5.4 syntax check and a MinGW i686 cross-build verified by `tools/verify_addon.py`. Loading inside the real
   UNI2-IM host/game remains pending.
-- Recorded Linux test run: 2034 unit checks (including the three add-on suites and `bundle_validation`), 195
-  integration checks and 1255 MCP checks (3484 checks, 0 failures).
+- Recorded Linux test run: 3173 unit checks (including the three add-on suites and `bundle_validation`), 235
+  integration checks and 1390 MCP checks (4798 checks, 0 failures).
 
 ## 0.1.0 — 2026-12-29 (initial public repository state)
 

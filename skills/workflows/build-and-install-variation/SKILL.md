@@ -17,10 +17,14 @@ Package saved sprite edits as a Type B variation and make it available to the hy
 
 ## Knowledge
 
-- A Type B package is `manifest.json` (`kind: "uni2-sprite-variant"`, format 1) + `sprites/chrNNN.cg` (full
-  rebuilt archive) + edited indexed PNGs + optional `palette.pal`. Fact `format-variant-package`.
+- A Type B package is `manifest.json` (`kind: "uni2-sprite-variant"`, format 2) + `sprites/chrNNN.cg`
+  (full rebuilt archive) + optional `palette.pal`; `sprites[]` lists edited sprites as metadata
+  `{id, width, height}`. Legacy format 1 packages with edited indexed PNGs remain readable; `tools/assemble_mod.py`
+  compiles format 1 or 2 input to format 2. Fact `format-variant-package`.
 - `variation_validate` checks schema, allowed targets (`data/chrNNN/chrNNN.cg` only for the add-on workflow), safe
-  relative paths, sizes/hashes, archive parse and PNG/index round-trip.
+  relative paths, sizes/hashes, archive parse and sprite metadata (`id`/`width`/`height` against `.cg` bounds).
+  Format 2 rejects `.png` files, unknown sprite fields and unexpected package files; legacy format 1 also verifies
+  the PNG hash/decode/pixel round-trip.
 - `variation_install` copies to `<UNI2-IM>/Palettes/<Character>/<Variation>/`, requires `confirm=true`,
   backs up an existing variation before replacing, and never touches game `data/`.
 - The hybrid add-on (`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`,
@@ -116,7 +120,8 @@ Package saved sprite edits as a Type B variation and make it available to the hy
 
 ## Validation
 
-- `variation_validate` valid on the package directory.
+- `variation_validate` valid on the package directory; for current packages `manifest_format=2`,
+  `sprite_count` matches the edited sprites, and the package contains no `.png` files.
 - `variation_list` shows the new variation with valid status after install.
 - Add-on log/state check (pending in-game): `UNI2-IM/Addons/Uni2-ModSprites-Addon/catalog.json` lists the
   package (including `palette`/`paletteTarget`); `state.json` records the target hashes;

@@ -13,11 +13,16 @@ MCP y el ensamblaje del Mod, no solo por la disciplina del usuario.
 2. **La carpeta del juego nunca es un destino de escritura del núcleo.** El núcleo se niega a escribir salidas `.cg` reconstruidas en
    rutas `data/chrNNN`, carpetas `original/`, archivos `.ha6` o `.pat`. Solo se escriben rutas de paquete explícitas y validadas,
    rutas de proyecto o destinos de instalación.
-3. **Los paquetes de variación están en lista blanca.** Un paquete puede contener solo `manifest.json`, un `palette.pal` opcional
-   y `sprites/*.{cg,png}`. El único destino permitido es `data/chrNNN/chrNNN.cg`; los destinos `.pat` se rechazan.
+3. **Los paquetes de variación están en lista blanca y los actuales no tienen PNG.** Los paquetes formato 2 pueden contener
+   solo `manifest.json`, `palette.pal` opcional y `sprites/chrNNN.cg`; se rechaza cualquier `.png` o archivo extra. Los
+   paquetes heredados formato 1 pueden contener además solo los `sprites/*.png` editados declarados por el manifiesto. El
+   único destino permitido es `data/chrNNN/chrNNN.cg`; los destinos `.pat` se rechazan.
    Los flags de seguridad deben declarar `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`,
    `allowedTargetsOnly=true`. Las rutas relativas se comprueban en busca de path traversal/rutas absolutas/nombres reservados de Windows;
-   los tamaños y hashes SHA-256 se verifican; el `.cg` reconstruido se vuelve a analizar y cada PNG debe hacer round-trip. Una paleta opcional del manifiesto debe ser exactamente `palette.pal`, coincidir con su tamaño/SHA-256 declarados y analizarse como `.pal`.
+   los tamaños y hashes SHA-256 se verifican; el `.cg` reconstruido se vuelve a analizar y los IDs/dimensiones de sprites del
+   formato 2 deben coincidir con sus slots de imagen. El formato heredado 1 también verifica hash/decode y round-trip de píxeles
+   de cada PNG declarado. Una paleta opcional del manifiesto debe ser exactamente `palette.pal`, coincidir con su
+   tamaño/SHA-256 declarados y analizarse como `.pal`.
 4. **Guardas de escritura en MCP.** `reconstruct_build` se niega ante rutas de salida `original/`, `data/chrNNN` y `.ha6`/`.pat`,
    exige sobrescritura explícita y confirmación. `variation_install` y `variation_restore_backup` exigen
    `confirm=true` y solo operan bajo `<UNI2-IM>/Palettes/`; la sobrescritura crea primero una copia de seguridad en

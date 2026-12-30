@@ -34,9 +34,12 @@ Un paquete Type B (consulte [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md)) es una carpe
 UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/
   manifest.json
   sprites/chrNNN.cg
-  sprites/NNNN.png ... (vistas previas editadas)
   palette.pal (opcional)
 ```
+
+Los paquetes actuales usan manifiesto formato 2. Los paquetes heredados formato 1 con vistas previas
+`sprites/NNNN.png` editadas siguen siendo legibles por la validación y pueden migrarse con `tools/assemble_mod.py`,
+que solo escribe `manifest.json`, el `.cg` y el `palette.pal` opcional en `Palettes`.
 
 ### Add-on de UNI2-IM (`Uni2-ModSprites-Addon`)
 
@@ -60,12 +63,13 @@ Al iniciar el juego (`UNI2_AddonInit`) el add-on nativo:
 
 1. Lee su configuración del host de UNI2-IM (`Addon.uni2-modsprites-addon` / `Enabled`, `Variation`).
 2. Escanea `UNI2-IM/Palettes/<CharacterFolder>/<VariationFolder>/` con la misma validación Type B usada por la CLI
-   (manifiesto `uni2-sprite-variant` formato 1, personaje correspondiente, flags de seguridad
-   `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`,
-   destino de asset `data/chrNNN/chrNNN.cg`, rutas relativas seguras, verificación de tamaño, SHA-256 verificado de
-   nuevo antes de instalar; un `manifest.palette` opcional debe tener `path` exactamente `palette.pal`, tamaño y
-   SHA-256 válidos y analizarse con el analizador `.pal`). Los paquetes inválidos se registran en el log y se
-   conservan en `catalog.json` con `valid=false` y su problema.
+   (manifiesto `uni2-sprite-variant` formato 2, o formato heredado 1, personaje correspondiente, flags de
+   seguridad `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`,
+   `allowedTargetsOnly=true`, destino de asset `data/chrNNN/chrNNN.cg`, metadatos de sprites compatibles con los
+   límites del `.cg`, rutas relativas seguras, verificación de tamaño, SHA-256 verificado de nuevo antes de
+   instalar; un `manifest.palette` opcional debe tener `path` exactamente `palette.pal`, tamaño y SHA-256 válidos y
+   analizarse con el analizador `.pal`). Los paquetes inválidos se registran en el log y se conservan en
+   `catalog.json` con `valid=false` y su problema.
 3. Elige paquetes por personaje:
    - Si `Variation` está vacío, el paquete de un personaje se aplica automáticamente solo cuando existe
      **exactamente un** paquete válido para ese personaje; varios paquetes sin selector producen un aviso y no se

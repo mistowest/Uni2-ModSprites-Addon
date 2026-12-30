@@ -9,7 +9,7 @@
 
 ## Description
 
-Strictly validate a Type B variation package directory: manifest schema, allowed target paths, safe relative paths, sizes/hashes, archive parse, PNG/index round-trip, palette and absence of unexpected/gameplay files. Read-only.
+Strictly validate a Type B variation package directory: manifest schema (format 2, plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.
 
 ## Writes
 

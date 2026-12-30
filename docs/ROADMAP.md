@@ -13,7 +13,7 @@ executed in this environment).
 | `.pat` / `.ha6` read-only parsers | Implemented, Validated | structural statistics, sequence/frame/layer mapping |
 | Project create/extract/import/revert/validate | Implemented, Validated | synthetic tests + 28-character audit |
 | Reconstruction round-trip | Implemented, Validated (automated) | no-edit byte-identical, 2-pixel edit → 2 bytes, dimensions/spans enforced |
-| Type B variation package build/validate/install | Implemented, Validated (automated) | manifest hashes/safety flags, validator tests, validated variation packages |
+| Type B variation package build/validate/install | Implemented, Validated (automated) | manifest format 2 (legacy format 1 readable), manifest hashes/safety flags, validator tests, validated variation packages |
 | GTK 3 desktop editor (Linux) | Implemented, Experimental | compiles and links against GTK 3; interactive GUI not exercised in this environment; shared `EditorModel` covered by unit tests |
 | Win32/GDI desktop editor | Implemented, Experimental | MSVC/MinGW builds compile; not executed on Windows in this environment (CI builds it) |
 | CLI (`uni2-sprite`, `uni2-sprite-audit`) | Implemented, Validated | integration tests + audit run |

@@ -95,26 +95,29 @@ Construído por `uni2-sprite build` / MCP `variation_build` / pelo editor, valid
 <outputRoot>/<CharacterFolder>/<VariantName>/
   manifest.json
   sprites/chrNNN.cg
-  sprites/NNNN.png
   palette.pal            (optional)
 ```
 
-Formato de manifesto 1 (`kind: "uni2-sprite-variant"`):
+Os pacotes atuais usam **manifesto formato 2** (`kind: "uni2-sprite-variant"`): apenas `manifest.json`,
+`sprites/chrNNN.cg` e o `palette.pal` opcional são gravados. Pacotes legados formato 1 (que também carregam
+arquivos `sprites/NNNN.png` editados) continuam legíveis pela validação; `tools/assemble_mod.py` compila entradas
+formato 1 ou 2 para o formato 2.
 
 | Campo | Conteúdo |
 |---|---|
-| `format`, `kind`, `generator` | `1`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.1.0` |
+| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.1.0` |
 | `id`, `name`, `version`, `author`, `description` | identidade da variação; `id` é um slug `[a-z0-9][a-z0-9._-]{0,63}`; `name` também é o nome da pasta e deve ser um nome de pasta seguro para Windows |
 | `character` | `{id, name, folder}` |
-| `assets[]` | `{target, path, size, sha256}`; o destino é `data/chrNNN/chrNNN.cg` (apenas `.cg` é produzido pelo construtor; o validador também aceita destinos `.pat` sem listas de PNGs de sprites) |
-| `sprites[]` | sprites editados `{id, path, size, sha256, width, height}` |
+| `assets[]` | `{target, path, size, sha256}`; o destino deve ser `data/chrNNN/chrNNN.cg` (destinos `.pat` são rejeitados) e o caminho é `sprites/chrNNN.cg` |
+| `sprites[]` | entradas somente de metadados `{id, width, height}` para cada sprite editado; `path`, `size` e `sha256` (ou qualquer outro campo) são rejeitados no formato 2. O formato legado 1 usa `{id, path, size, sha256, width, height}` e seus PNGs devem corresponder ao hash e fazer round-trip com os píxeis do `.cg` |
 | `palette` | `null` ou `{path: "palette.pal", size, sha256, name}` |
 | `safety` | `{gameplayDataModified:false, ha6Modified:false, scriptFilesModified:false, allowedTargetsOnly:true}` |
 | `source` | `{tool, originalCgSha256, rebuiltCgSha256, editedSprites}` |
 
-A validação rejeita travessia de caminho, caminhos absolutos, arquivos desconhecidos/inesperados, tamanhos/hashes incompatíveis,
-destinos inseguros (qualquer coisa fora de `data/<chr>/<chr>.{cg,pat}`), `.ha6`/scripts/dados de jogabilidade, arquivos compactados
-corrompidos e PNGs cujos índices não fazem round-trip. Veja [SPRITE_RECONSTRUCTION.md](SPRITE_RECONSTRUCTION.md) e
+A validação rejeita travessia de caminho, caminhos absolutos, arquivos desconhecidos/inesperados (incluindo qualquer `.png` no
+formato 2), tamanhos/hashes incompatíveis, destinos inseguros (qualquer coisa fora de `data/<chr>/<chr>.cg`),
+`.ha6`/scripts/dados de jogabilidade e arquivos compactados corrompidos; o formato 2 também verifica `id`/`width`/`height`
+de cada sprite contra os slots de imagem do `.cg` analisado. Veja [SPRITE_RECONSTRUCTION.md](SPRITE_RECONSTRUCTION.md) e
 [MOD_BUILDING.md](MOD_BUILDING.md).
 
 ## Bundles de sprites editáveis (exportação/importação)

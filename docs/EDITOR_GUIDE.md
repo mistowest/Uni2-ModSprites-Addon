@@ -58,8 +58,8 @@ The *Background* combo in the toolbar is separate: it only changes the sprite ca
    are rejected and never recorded.
 6. **Validate** checks project integrity, reconstructs the `.cg` in memory, re-parses it and verifies unedited
    data and round-trip.
-7. **Build package** writes a Type B variation package (`manifest.json`, rebuilt `.cg`, edited PNGs, optional
-   `palette.pal`) for UNI2-IM.
+7. **Build package** writes a Type B variation package (manifest format 2: `manifest.json`, rebuilt `.cg`,
+   optional `palette.pal`) for UNI2-IM.
 8. **Install package** (confirm dialog) copies a validated package to
    `<UNI2-IM>/Palettes/<CharacterFolder>/<VariationName>/`; it never writes to the game's `data/` folder.
 

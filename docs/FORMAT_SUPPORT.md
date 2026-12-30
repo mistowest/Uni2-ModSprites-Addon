@@ -12,7 +12,7 @@ Support levels: **Full** = parsed and written under defined safety rules; **Read
 | `.ha6` | Sequences/frames/layer references | Never | names keep an ASCII preview only (Shift-JIS not decoded) |
 | `.png` | 8-bit indexed + RGBA 8-bit | Indexed 8-bit + strict RGBA preview | indexed keeps palette indices |
 | `project.json` | Full | Full | format 1 |
-| `manifest.json` (variation package) | Full | Full | format 1, kind `uni2-sprite-variant` |
+| `manifest.json` (variation package) | Full | Full | format 2, legacy format 1 readable, kind `uni2-sprite-variant` |
 
 ## `.cg` details
 
@@ -47,9 +47,12 @@ not decoded. Raw non-ASCII names are not emitted directly into JSON (to keep UTF
 <outputRoot>/<CharacterFolder>/<VariantName>/
   manifest.json
   sprites/<chrNNN>.cg
-  sprites/<NNNN>.png      (edited sprites only; indexed)
   palette.pal             (optional, 1024-byte UNI2-IM palette)
 ```
+
+Current packages use manifest format 2 (`manifest.json`, `sprites/<chrNNN>.cg` and optional `palette.pal`).
+Legacy format 1 packages (with edited `sprites/<NNNN>.png` previews) remain readable by validation and
+`tools/assemble_mod.py` compiles them to manifest format 2 before staging under `UNI2-IM/Palettes/`.
 
 Installed UNI2-IM layout (when the user confirms installation):
 

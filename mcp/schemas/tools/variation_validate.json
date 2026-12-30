@@ -1,5 +1,5 @@
 {
-  "description": "Strictly validate a Type B variation package directory: manifest schema, allowed target paths, safe relative paths, sizes/hashes, archive parse, PNG/index round-trip, palette and absence of unexpected/gameplay files. Read-only.",
+  "description": "Strictly validate a Type B variation package directory: manifest schema (format 2, plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.",
   "destructive": false,
   "domain": "variations",
   "idempotent": true,
@@ -38,6 +38,9 @@
       "character_name": {
         "type": "string"
       },
+      "manifest_format": {
+        "type": "integer"
+      },
       "ok": {
         "type": "boolean"
       },
@@ -49,6 +52,9 @@
       },
       "palette_sha256": {
         "type": "string"
+      },
+      "sprite_count": {
+        "type": "integer"
       },
       "sprite_ids": {
         "items": {
@@ -88,7 +94,9 @@
       "variant_name",
       "version",
       "target_paths",
+      "manifest_format",
       "sprite_ids",
+      "sprite_count",
       "cg_sha256",
       "palette_included",
       "writes_performed"

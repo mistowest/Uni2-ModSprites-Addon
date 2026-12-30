@@ -112,7 +112,8 @@ struct CharAudit
 	bool packageBuilt = false;
 	bool packageValid = false;
 	std::string packageSha;
-	size_t packagePngCount = 0;
+	size_t packageSpriteCount = 0;
+	int packageManifestFormat = 0;
 	std::string errorStage;
 	std::vector<std::string> warnings;
 
@@ -525,7 +526,8 @@ void auditCharacter(const AuditOptions& options, const std::string& id, CharAudi
 				if (buildVariantPackage(project, packageOptions, build, &error))
 				{
 					out.packageBuilt = true;
-					out.packagePngCount = build.pngCount;
+					out.packageSpriteCount = build.spriteCount;
+					out.packageManifestFormat = build.manifestFormat;
 					out.packageSha = build.cgSha256;
 					VariantValidation validation;
 					error.clear();
@@ -693,7 +695,8 @@ void writeAuditJson(const std::vector<CharAudit>& audits, const AuditOptions& op
 		w.field("revert_clean", a.revertClean);
 		w.field("package_built", a.packageBuilt);
 		w.field("package_valid", a.packageValid);
-		w.field("package_png_count", static_cast<uint64_t>(a.packagePngCount));
+		w.field("package_manifest_format", a.packageManifestFormat);
+		w.field("package_sprite_count", static_cast<uint64_t>(a.packageSpriteCount));
 		w.field("package_cg_sha256", a.packageSha);
 		w.endObject();
 

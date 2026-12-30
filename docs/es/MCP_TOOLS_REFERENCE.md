@@ -94,9 +94,9 @@ Export editable sprites of a project as a portable bundle (directory, zip, tar, 
 ### `bundle_import` — Import sprite bundle into project
 
 - Tipo: **escritura**, no idempotente, destructiva
-- Escribe: Writes <project_dir>/edits/sprites/NNNN.png and edits/index.json after validating every bundle entry; never writes original/ or game files
+- Escribe: Writes <project_dir>/edits/sprites/NNNN.png, edits/index.json and palette/palette.pal after validating every bundle entry; never writes original/ or game files
 
-Validate and import a sprite bundle (directory, zip, tar, tar.gz/tgz) into a project's edits. Every entry is checked before any write (manifest, safe paths, PNG/index dimensions and editability); modified or RGBA PNGs (accept_rgba=true) are re-encoded as indexed PNGs. Existing edits that would change require allow_overwrite=true and confirm_overwrite=true. dry_run=true validates and reports the plan without writing. Bundle must match the project's character id.
+Validate and import a sprite bundle (directory, zip, tar, tar.gz/tgz) into a project's edits. Every entry is checked before any write (manifest, safe paths, PNG/index dimensions and editability); indexed PNG palettes must be consistent across sprites or match a declared palette/palette.pal; a declared or captured indexed palette switches the project to that custom palette before edits are normalized. Modified or RGBA PNGs (accept_rgba=true) are re-encoded as indexed PNGs. Existing edits that would change require allow_overwrite=true and confirm_overwrite=true. dry_run=true validates and reports the plan without writing. Bundle must match the project's character id.
 
 | Entrada | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
@@ -637,9 +637,9 @@ Revert one sprite (sprite_id) or every edited sprite (all=true) to the original 
 ### `variation_build` — Build Type B variation package
 
 - Tipo: **escritura**, no idempotente
-- Escribe: Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/NNNN.png,palette.pal?} outside the game
+- Escribe: Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,palette.pal?} outside the game (manifest format 2)
 
-Build and validate a Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, edited indexed PNGs, optional palette and manifest with hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.
+Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.
 
 | Entrada | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
@@ -697,7 +697,7 @@ Restore a previously backed-up variation package (for example backup_path return
 
 - Tipo: **solo lectura**
 
-Strictly validate a Type B variation package directory: manifest schema, allowed target paths, safe relative paths, sizes/hashes, archive parse, PNG/index round-trip, palette and absence of unexpected/gameplay files. Read-only.
+Strictly validate a Type B variation package directory: manifest schema (format 2, plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.
 
 | Entrada | Tipo | Obligatorio | Descripción |
 |---|---|---|---|

@@ -13,7 +13,7 @@ Ejecución: `uni2-sprite-audit` (headless, proyecto desechable por personaje, nu
 | Reconstrucción | `reconstruct_ok=true`, `validate_rebuilt_ok=true`, round-trip `true`, bytes modificados 2 |
 | Rechazo de cambio de dimensión | `dimension_change_rejected=true` |
 | Reversión | `revert_ok=true`, limpio `true` |
-| Paquete Tipo B | `package_built=true`, `package_valid=true`, PNG 1 |
+| Paquete Tipo B | `package_built=true`, `package_valid=true`, manifiesto formato 2, sprites 1 |
 | SHA-256 del `.cg` reconstruido | `f619b29233825b0ecf71bdc86a369bdc76c5d969e877d5c535f4e7207f3658cc` |
 
 ## Matriz de compatibilidad (este personaje)

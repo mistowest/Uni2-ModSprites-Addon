@@ -20,9 +20,8 @@ Uni2-ModSprites-Addon/
         Uni2ModSpritesAddon.dll   native add-on: catalog, validation and .cg/.pal overrides
     Palettes/
       <CharacterFolder>/<VariationName>/
-        manifest.json         Type B variation package
+        manifest.json         Type B variation package (manifest format 2)
         sprites/<chrNNN>.cg   full rebuilt sprite archive
-        sprites/<NNNN>.png    edited sprites (previews/round-trip data)
         palette.pal           optional palette shipped with the variation
   BUILD_INFO.json             what was built, add-on/package hashes, warnings
   LICENSE, THIRD_PARTY_NOTICES.md
@@ -70,15 +69,18 @@ Uni2-ModSprites-Addon/
 2. Drop the package folder, a folder containing packages, or a `.zip` of one into `inbox/` at the repository
    root. `inbox/` is git-ignored except for its README, so packages never enter version control.
 3. Build the Mod (see below). Every package is validated:
-   - **Python structural validation** (`tools/assemble_mod.py`): manifest format 1 / kind
+   - **Python structural validation** (`tools/assemble_mod.py`): manifest format 1 or 2 / kind
      `uni2-sprite-variant`, safe slug and folder names, `character.id` = `chrNNN`, safety flags, allowed asset
      target (`data/chrNNN/chrNNN.cg` only), safe relative paths, sizes, SHA-256 of assets, sprites and palette,
-     rejection of unexpected files (for example `.pat`, `.ha6`, scripts or executables).
+     sprite metadata (`id`/`width`/`height`) against the `.cg` image bounds, and rejection of unexpected files
+     (for example `.pat`, `.ha6`, scripts or executables). Format 2 rejects PNG files and unknown sprite fields.
    - **Authoritative C++ validation** (`uni2-sprite package validate`) when the CLI is available: re-parses the
-     `.cg`, re-checks the PNG/index round-trip, palette shape and target restrictions.
-4. Assembled packages are copied to `<output>/UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/`. Existing
-   variations are skipped unless `--overwrite` is used, so you can add new characters repeatedly without
-   clobbering previous staging.
+     `.cg`, re-checks sprite metadata, palette shape and target restrictions; legacy format 1 also verifies the
+     PNG hash/decode/pixel round-trip.
+4. Valid inputs are compiled to manifest format 2 (`manifest.json`, `sprites/chrNNN.cg` and optional
+   `palette.pal`) and copied to `<output>/UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/`.
+   Existing variations are skipped unless `--overwrite` is used, so you can add new characters
+   repeatedly without clobbering previous staging.
 
 To remove a character, delete its folder from `inbox/` and rebuild into a clean output directory (or delete the
 staged folder under `<output>/UNI2-IM/Palettes/`).
@@ -307,7 +309,7 @@ The integration behaviour and honest validation status are in [PALETTE_INTEGRATI
 | `no variation packages found` warning | `inbox/` is empty or only has README. That is valid for a base Mod; add packages or pass `--variants`. |
 | `add-on directory not found` / missing DLL | Build the Win32 add-on (`uni2_modsprites_addon` target or `tools/build_mod.ps1`) and pass `--addon-dir` / `-DUNI2_MOD_ADDON_DIR`. |
 | `asset SHA-256 mismatch` | Package was copied incompletely or modified after build. Rebuild the package with `uni2-sprite build`. |
-| `unexpected file in package` | A package may contain only `manifest.json`, `palette.pal`, `sprites/*.cg` and `sprites/*.png`. Remove stray files. |
+| `unexpected file in package` | A format 2 package contains only `manifest.json`, `sprites/chrNNN.cg` and optional `palette.pal`; any `.png` or extra file is rejected. Legacy format 1 packages may also contain the edited `sprites/*.png` files listed by the manifest. Remove stray files. |
 | `asset target must be ...cg` | Only `.cg` sprite overrides are supported by the native add-on; rebuild the Type B package without `.pat` targets. |
 | `palette` manifest errors / package invalid | `manifest.palette.path` must be exactly `palette.pal`, match the declared size/SHA-256 and parse as `.pal`. Rebuild the package. |
 | `variations already staged and skipped` | Output folder already contains the variation. Use `--overwrite` / `-Overwrite` / `-DUNI2_MOD_OVERWRITE=ON`. |

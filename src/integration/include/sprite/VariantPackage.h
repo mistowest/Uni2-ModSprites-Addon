@@ -32,7 +32,8 @@ struct VariantBuildResult
 	std::string cgSha256;
 	uint64_t cgSize = 0;
 	std::vector<int> spriteIds;
-	size_t pngCount = 0;
+	size_t spriteCount = 0;
+	int manifestFormat = 0;
 	bool paletteIncluded = false;
 	std::string palettePath;
 	std::string paletteSha256;
@@ -42,6 +43,7 @@ struct VariantBuildResult
 struct VariantValidation
 {
 	std::string packageDir;
+	int manifestFormat = 0;
 	std::string variantId;
 	std::string variantName;
 	std::string version;
@@ -57,17 +59,21 @@ struct VariantValidation
 	uint64_t cgImages = 0;
 };
 
-// Builds a Type B variation package: full rebuilt visual archive(s) plus
-// optional palette.pal and manifest.json. Fails when the project has no
-// sprite edits, when reconstruction validation fails, or when the target
-// directory already exists (unless overwrite is requested).
+// Builds a compiled Type B variation package with manifest format 2: full
+// rebuilt visual archive plus optional palette.pal and manifest.json. Fails
+// when the project has no sprite edits, when reconstruction validation fails,
+// or when the target directory already exists (unless overwrite is requested).
+// Edited source PNGs are validated during reconstruction but are not copied
+// into the package.
 bool buildVariantPackage(const Project& project, const VariantPackageOptions& options,
 	VariantBuildResult& result, std::string* error = nullptr);
 
-// Strict validation of a package directory: manifest schema, allowed target
+// Strict validation of a package directory: manifest schema (current format 2
+// sprite metadata, plus legacy format 1 PNG round-trip checks), allowed target
 // path (`data/<character>/<character>.cg` only), path traversal, sizes and
-// hashes, archive parse, sprite PNG/index round-trip, optional palette and
-// absence of unexpected or gameplay files.
+// hashes, archive parse, optional palette and absence of unexpected or
+// gameplay files. Format 2 packages contain only manifest.json, the .cg asset
+// and optional palette.pal; legacy format 1 also allows its declared PNGs.
 bool validateVariantPackage(const std::string& packageDir, VariantValidation& out,
 	std::string* error = nullptr);
 

@@ -244,15 +244,16 @@ int main()
 	IT_CHECK(build.characterFolder == "Hyde");
 	IT_CHECK(build.variantId == "workflow-variant");
 	IT_CHECK(build.variantName == "Workflow Variant");
-	IT_CHECK(build.pngCount == 2);
+	IT_CHECK(build.manifestFormat == 2);
+	IT_CHECK(build.spriteCount == 2);
 	IT_CHECK(build.cgSha256 == report.rebuiltSha256);
 	IT_CHECK(build.cgSize == rebuilt.size());
 	IT_CHECK(build.paletteIncluded);
 	IT_CHECK(fs::exists(build.manifestPath));
 	IT_CHECK(fs::exists(build.cgPath));
 	IT_CHECK(fs::exists(fs::join(build.packageDir, "palette.pal")));
-	IT_CHECK(fs::exists(fs::join(build.packageDir, "sprites/0000.png")));
-	IT_CHECK(fs::exists(fs::join(build.packageDir, "sprites/0002.png")));
+	IT_CHECK(!fs::exists(fs::join(build.packageDir, "sprites/0000.png")));
+	IT_CHECK(!fs::exists(fs::join(build.packageDir, "sprites/0002.png")));
 	IT_CHECK(!fs::exists(fs::join(build.packageDir, "sprites/0001.png")));
 	IT_CHECK(fs::exists(fs::join(build.packageDir, "sprites/chr000.cg")));
 	std::vector<uint8_t> packagedCg;
@@ -261,6 +262,7 @@ int main()
 
 	VariantValidation validation;
 	IT_REQUIRE(validateVariantPackage(build.packageDir, validation, &error));
+	IT_CHECK(validation.manifestFormat == 2);
 	IT_CHECK(validation.hasPalette);
 	IT_CHECK(validation.spriteIds == editedIds);
 	IT_CHECK(validation.cgImages == 3);
@@ -380,11 +382,13 @@ int main()
 	reimportPackageOptions.author = "Integration Tests";
 	VariantBuildResult reimportBuild;
 	IT_REQUIRE(buildVariantPackage(reimported, reimportPackageOptions, reimportBuild, &error));
-	IT_CHECK(reimportBuild.pngCount == 2);
+	IT_CHECK(reimportBuild.manifestFormat == 2);
+	IT_CHECK(reimportBuild.spriteCount == 2);
 	IT_CHECK(reimportBuild.cgSha256 == reimportedReport.rebuiltSha256);
 	IT_CHECK(reimportBuild.paletteIncluded);
 	VariantValidation reimportValidation;
 	IT_REQUIRE(validateVariantPackage(reimportBuild.packageDir, reimportValidation, &error));
+	IT_CHECK(reimportValidation.manifestFormat == 2);
 	IT_CHECK(reimportValidation.cgSha256 == reimportedReport.rebuiltSha256);
 	IT_CHECK(reimportValidation.hasPalette);
 

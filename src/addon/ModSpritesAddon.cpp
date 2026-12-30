@@ -8,6 +8,7 @@
 #include "sprite/PalFile.h"
 #include "sprite/Sha256.h"
 #include "sprite/VariantPackage.h"
+#include "sprite/Version.h"
 
 #include <algorithm>
 #include <cctype>
@@ -369,6 +370,12 @@ bool parseCandidate(const InstalledVariantInfo& info, Candidate& out, std::strin
 	if (!manifest.isObject())
 	{
 		setError(error, manifestPath + " must contain a JSON object");
+		return false;
+	}
+	const int64_t version = manifest.intOr("format", 0);
+	if (version != kVariantManifestFormat && version != kLegacyVariantManifestFormat)
+	{
+		setError(error, manifestPath + " has an unsupported variant manifest format");
 		return false;
 	}
 	const JsonValue* const assets = manifest.find("assets");

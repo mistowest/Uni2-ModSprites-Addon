@@ -690,7 +690,7 @@ struct GtkEditor
 
 		GtkWidget* overwrite = gtk_check_button_new_with_label(ui("Overwrite package already present in the same folder"));
 		gtk_grid_attach(GTK_GRID(grid), overwrite, 0, 7, 3, 1);
-		GtkWidget* note = gtk_label_new(ui("The package includes the full rebuilt .cg and only the PNGs of edited sprites. No .ha6, gameplay or scripts are included."));
+		GtkWidget* note = gtk_label_new(ui("The compiled package includes the full rebuilt .cg, sprite metadata in manifest format 2 and the optional palette. No .ha6, gameplay or scripts are included."));
 		gtk_label_set_xalign(GTK_LABEL(note), 0.0f);
 		gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
 		gtk_grid_attach(GTK_GRID(grid), note, 0, 8, 3, 1);
@@ -732,7 +732,7 @@ struct GtkEditor
 		if (!built)
 			return;
 		const std::string message = ui("Package: ") + result.packageDir + ui("\nSprites included: ") +
-			std::to_string(result.pngCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : ui("none").str()) +
+			std::to_string(result.spriteCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : ui("none").str()) +
 			ui("\nCG: ") + std::to_string(result.cgSize) + ui(" bytes\nSHA-256: ") + result.cgSha256;
 		showInfo(ui("Variation built and validated"), message);
 		setStatus(ui("Package built and validated at ") + result.packageDir);

@@ -20,10 +20,12 @@ producing a staged `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Palettes/.
 
 ## Knowledge
 
-- `tools/assemble_mod.py` validates each package (manifest, safety flags, allowed target `data/chrNNN/chrNNN.cg`
-  only, relative paths, sizes, SHA-256; plus `uni2-sprite package validate` when `--cli` is given), refuses
-  invalid input without creating output, stages `<out>/UNI2-IM/Palettes/<Character>/<Variation>/`, and copies the
-  staged add-on files into `<out>/UNI2-IM/Addons/Uni2-ModSprites-Addon/`.
+- `tools/assemble_mod.py` validates each package (manifest format 1 or 2, safety flags, allowed target
+  `data/chrNNN/chrNNN.cg` only, relative paths, sizes, SHA-256, sprite metadata against `.cg` bounds; format 2
+  rejects PNG files and unknown sprite fields; plus `uni2-sprite package validate` when `--cli` is given), refuses
+  invalid input without creating output, compiles valid input to format 2, stages
+  `<out>/UNI2-IM/Palettes/<Character>/<Variation>/` (`manifest.json`, `sprites/chrNNN.cg`, optional `palette.pal`),
+  and copies the staged add-on files into `<out>/UNI2-IM/Addons/Uni2-ModSprites-Addon/`.
 - It writes `BUILD_INFO.json` with add-on file hashes and package metadata. It ships no UNI2-IM runtime binaries
   and never replaces or patches UNI2-IM files.
 - Existing staged folders are skipped unless `--overwrite` is passed. `--allow-empty` creates a base Mod with
@@ -82,6 +84,8 @@ powershell -ExecutionPolicy Bypass -File tools\build_mod.ps1 -Uni2SpriteCli buil
   by the `uni2_modsprites_addon` target (MSVC on Windows via `tools/build_mod.ps1` / the GitHub Actions `Mod`
   job, or MinGW i686 for a verified cross-build).
 - A `.pat` asset in a package is rejected by `tools/assemble_mod.py`; only `.cg` sprite targets are accepted.
+- Legacy format 1 packages (with edited PNGs) are accepted as input and compiled to format 2; the assembler
+  refuses `.png` files under `UNI2-IM/Palettes/`.
 - The Mod does not include variation packages from the repository (no game assets); it ships only the hybrid
   add-on and whatever valid packages are in `inbox/` at build time.
 
@@ -96,7 +100,8 @@ powershell -ExecutionPolicy Bypass -File tools\build_mod.ps1 -Uni2SpriteCli buil
 
 - Assembler exits 0 and prints the staged count; `BUILD_INFO.json` lists every package with source and hash and
   the add-on manifest/PE info.
-- `uni2-sprite package list --root <out>/UNI2-IM` reports all staged variations valid.
+- `uni2-sprite package list --root <out>/UNI2-IM` reports all staged variations valid with manifest format 2.
+- No `.png` exists under `<out>/UNI2-IM/Palettes/`; every staged `manifest.json` has `"format": 2`.
 - Unzip to a scratch folder and confirm
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}` and
   `UNI2-IM/Palettes/...` layout.

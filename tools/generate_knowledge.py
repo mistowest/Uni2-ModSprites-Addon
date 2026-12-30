@@ -112,17 +112,20 @@ FORMAT_FACTS = [
         'id': 'format-variant-package',
         'category': 'format',
         'title': 'Type B variation package',
-        'summary': 'A package is <outputRoot>/<CharacterFolder>/<VariantName>/ with manifest.json, sprites/chrNNN.cg, edited sprites/NNNN.png and optional palette.pal.',
+        'summary': 'A package is <outputRoot>/<CharacterFolder>/<VariantName>/ with manifest.json (format 2), sprites/chrNNN.cg and optional palette.pal; legacy format 1 packages with edited sprites/NNNN.png remain readable for validation and migration.',
         'body': (
-            'manifest.json (format 1, kind "uni2-sprite-variant") records the character, assets (target data/chrNNN/chrNNN.cg), '
-            'SHA-256 and size of the rebuilt .cg, the list of edited sprites with hashes, the optional palette object '
-            '(path "palette.pal", size, sha256 and optional name) and explicit safety flags (gameplayDataModified=false, '
-            'ha6Modified=false, scriptFilesModified=false, allowedTargetsOnly=true). The package asset is sprites/chrNNN.cg '
-            'and the optional palette.pal; the native UNI2-IM add-on materialises the .cg at Mods/data/chrNNN/chrNNN.cg and, '
-            'when palette.pal is declared, parses it with pal::parseFile and installs the synthesized 130-row game .pal at '
+            'manifest.json (format 2, kind "uni2-sprite-variant") records the character, assets (target data/chrNNN/chrNNN.cg), '
+            'SHA-256 and size of the rebuilt .cg, the edited sprites as metadata only ({id,width,height}) with spriteCount, '
+            'the optional palette object (path "palette.pal", size, sha256 and optional name) and explicit safety flags '
+            '(gameplayDataModified=false, ha6Modified=false, scriptFilesModified=false, allowedTargetsOnly=true). The package '
+            'contains only manifest.json, sprites/chrNNN.cg and the optional palette.pal. The native UNI2-IM add-on '
+            'materialises the .cg at Mods/data/chrNNN/chrNNN.cg and, when '
+            'palette.pal is declared, parses it with pal::parseFile and installs the synthesized 130-row game .pal at '
             'Mods/data/chrNNN/chrNNN.pal as an atomic pair with the .cg. Package validation re-checks hashes, sizes, safe '
-            'paths, the .cg target restriction, the optional palette size/hash/format and the PNG round-trip of every edited '
-            'sprite.'
+            'paths, the .cg target restriction, the optional palette size/hash/format, sprite metadata (ids and dimensions) '
+            'against the .cg image slots and rejects unexpected files; legacy format 1 packages are still '
+            'validated with the PNG hash/decode/pixel round-trip of every edited sprite, and tools/assemble_mod.py compiles '
+            'format 1 or 2 input into format 2 output.'
         ),
         'source': 'src/integration/src/VariantPackage.cpp; tests/integration/integration_tests.cpp; tests/integration/mcp_tests.cpp',
         'classification': CLASS_TEST,
@@ -350,7 +353,7 @@ FORMAT_FACTS = [
             'Entry = menu.lua, Native = Uni2ModSpritesAddon.dll; settings Enabled and Variation under '
             'Addon.uni2-modsprites-addon), menu.lua and Uni2ModSpritesAddon.dll exporting UNI2_AddonInit and '
             'UNI2_AddonShutdown. At init the native DLL scans UNI2-IM/Palettes/<CharacterFolder>/<VariationFolder>/, '
-            'validates Type B manifests and hashes, writes catalog.json (including invalid candidates and their problem, '
+            'validates Type B manifests (format 1 or 2) and hashes, writes catalog.json (including invalid candidates and their problem, '
             'palette flag and paletteTarget), and installs each selected sprites/chrNNN.cg to '
             'UNI2-IM/Mods/data/chrNNN/chrNNN.cg, where UNI2-IM\'s existing file-override layer loads it. When the package '
             'manifest declares a palette (path palette.pal, size, sha256), the add-on validates it with pal::parseFile, '
@@ -392,9 +395,10 @@ FORMAT_FACTS = [
             '(or cmake --build build --target uni2-mod). The hybrid add-on is built from src/addon/ with the '
             'uni2_modsprites_addon CMake target (Win32, UNI2-IM add-on API v7 + Lua UI) and verified by tools/verify_addon.py '
             '(PE32 i386 DLL, exports UNI2_AddonInit and UNI2_AddonShutdown) with menu.lua staged alongside addon.ini. Each '
-            'package is structurally validated and, when the uni2-sprite CLI is available, validated again with '
-            '"uni2-sprite package validate". Only .cg asset targets are accepted; optional palette.pal travels with '
-            'the package. Existing variations are skipped unless '
+            'package is structurally validated (format 1 or 2), compiled to format 2 under '
+            'UNI2-IM/Palettes/<Character>/<Name>/ (manifest.json + sprites/chrNNN.cg + optional palette.pal) and, when '
+            'the uni2-sprite CLI is available, validated again with "uni2-sprite package validate". '
+            'Only .cg asset targets are accepted; optional palette.pal travels with the package. Existing variations are skipped unless '
             '--overwrite is passed. The Mod contains '
             'UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}, UNI2-IM/Palettes/ and '
             'BUILD_INFO.json; it ships no UNI2-IM runtime binaries and no variation packages by default. Executable names '
@@ -528,7 +532,8 @@ def character_facts(c):
         f"reconstruct_round_trip_ok={str(pipe['reconstruct_round_trip_ok']).lower()}, "
         f"changed_bytes={pipe['changed_bytes']}, "
         f"dimension_change_rejected={str(pipe['dimension_change_rejected']).lower()}, "
-        f"package_valid={str(pipe['package_valid']).lower()}, rebuilt_cg_sha256={pipe['rebuilt_sha256']}. "
+        f"package_valid={str(pipe['package_valid']).lower()}, package_manifest_format={pipe.get('package_manifest_format', 2)}, "
+        f"package_sprite_count={pipe.get('package_sprite_count', 1)}, rebuilt_cg_sha256={pipe['rebuilt_sha256']}. "
         f"Compatibility matrix: extraction/import/reconstruction = Reconstruction validated; validation inside the game = "
         f"Under investigation (not exercised in the running game). Overall automated status: {status}."
     )
@@ -611,7 +616,7 @@ Sources: `knowledge/index.json` (fact `character-{cid}`), audit report produced 
 | `.pat` | `{cid}.pat` | structural/statistics | never | DXT5 true-colour atlas; {cat['pat_layer_uses']} layer uses |
 | `.ha6` | `{cid}.ha6` | sequences, frames, durations, references | never | {cat['sequences']} sequences; Shift-JIS names are not decoded |
 
-Output formats: 8-bit indexed PNG (working sprites) and the Type B variation package (`manifest.json` + `sprites/{cid}.cg` + PNGs + optional `palette.pal`).
+Output formats: 8-bit indexed PNG (working sprites) and the manifest format 2 Type B variation package (`manifest.json` + `sprites/{cid}.cg` + optional `palette.pal`).
 """)
 
     write('SPRITE_STRUCTURE.md', f"""
@@ -685,7 +690,7 @@ Run: `uni2-sprite-audit` (headless, disposable project per character, never writ
 | Reconstruction | `reconstruct_ok={str(pipe['reconstruct_ok']).lower()}`, `validate_rebuilt_ok={str(pipe['validate_rebuilt_ok']).lower()}`, round-trip `{str(pipe['reconstruct_round_trip_ok']).lower()}`, changed bytes {pipe['changed_bytes']} |
 | Dimension change rejection | `dimension_change_rejected={str(pipe['dimension_change_rejected']).lower()}` |
 | Revert | `revert_ok={str(pipe['revert_ok']).lower()}`, clean `{str(pipe['revert_clean']).lower()}` |
-| Type B package | `package_built={str(pipe['package_built']).lower()}`, `package_valid={str(pipe['package_valid']).lower()}`, PNGs {pipe['package_png_count']} |
+| Type B package | `package_built={str(pipe['package_built']).lower()}`, `package_valid={str(pipe['package_valid']).lower()}`, manifest format {pipe.get('package_manifest_format', 2)}, sprites {pipe.get('package_sprite_count', 1)} |
 | Rebuilt `.cg` SHA-256 | `{pipe['rebuilt_sha256']}` |
 
 ## Compatibility matrix (this character)
@@ -745,7 +750,7 @@ Fontes: `knowledge/index.json` (fato `character-{cid}`), relatório da auditoria
 | `.pat` | `{cid}.pat` | estrutural/estatística | nunca | atlas true-colour DXT5; {pat_layer_uses} usos de camada |
 | `.ha6` | `{cid}.ha6` | sequências, quadros, durações, referências | nunca | {sequences} sequências; nomes Shift-JIS não decodificados |
 
-Formatos de saída: PNG indexado de 8 bits (sprites de trabalho) e pacote de variação Tipo B (`manifest.json` + `sprites/{cid}.cg` + PNGs + `palette.pal` opcional).
+Formatos de saída: PNG indexado de 8 bits (sprites de trabalho) e pacote de variação Tipo B com manifesto formato 2 (`manifest.json` + `sprites/{cid}.cg` + `palette.pal` opcional).
 """,
         'structure': """# {name} — estrutura dos sprites
 
@@ -809,7 +814,7 @@ Execução: `uni2-sprite-audit` (headless, projeto descartável por personagem, 
 | Reconstrução | `reconstruct_ok={reconstruct_ok}`, `validate_rebuilt_ok={validate_rebuilt_ok}`, round-trip `{reconstruct_round_trip_ok}`, bytes alterados {changed_bytes} |
 | Rejeição de mudança de dimensão | `dimension_change_rejected={dimension_change_rejected}` |
 | Reversão | `revert_ok={revert_ok}`, limpo `{revert_clean}` |
-| Pacote Tipo B | `package_built={package_built}`, `package_valid={package_valid}`, PNGs {package_png_count} |
+| Pacote Tipo B | `package_built={package_built}`, `package_valid={package_valid}`, manifesto formato {package_manifest_format}, sprites {package_sprite_count} |
 | SHA-256 do `.cg` reconstruído | `{rebuilt_sha256}` |
 
 ## Matriz de compatibilidade (este personagem)
@@ -864,7 +869,7 @@ Fuentes: `knowledge/index.json` (hecho `character-{cid}`), informe de auditoría
 | `.pat` | `{cid}.pat` | estructural/estadística | nunca | atlas true-colour DXT5; {pat_layer_uses} usos de capa |
 | `.ha6` | `{cid}.ha6` | secuencias, cuadros, duraciones, referencias | nunca | {sequences} secuencias; nombres Shift-JIS no decodificados |
 
-Formatos de salida: PNG indexado de 8 bits (sprites de trabajo) y paquete de variación Tipo B (`manifest.json` + `sprites/{cid}.cg` + PNG + `palette.pal` opcional).
+Formatos de salida: PNG indexado de 8 bits (sprites de trabajo) y paquete de variación Tipo B con manifiesto formato 2 (`manifest.json` + `sprites/{cid}.cg` + `palette.pal` opcional).
 """,
         'structure': """# {name} — estructura de los sprites
 
@@ -928,7 +933,7 @@ Ejecución: `uni2-sprite-audit` (headless, proyecto desechable por personaje, nu
 | Reconstrucción | `reconstruct_ok={reconstruct_ok}`, `validate_rebuilt_ok={validate_rebuilt_ok}`, round-trip `{reconstruct_round_trip_ok}`, bytes modificados {changed_bytes} |
 | Rechazo de cambio de dimensión | `dimension_change_rejected={dimension_change_rejected}` |
 | Reversión | `revert_ok={revert_ok}`, limpio `{revert_clean}` |
-| Paquete Tipo B | `package_built={package_built}`, `package_valid={package_valid}`, PNG {package_png_count} |
+| Paquete Tipo B | `package_built={package_built}`, `package_valid={package_valid}`, manifiesto formato {package_manifest_format}, sprites {package_sprite_count} |
 | SHA-256 del `.cg` reconstruido | `{rebuilt_sha256}` |
 
 ## Matriz de compatibilidad (este personaje)
@@ -985,7 +990,9 @@ def write_localized_character_docs(root, c):
             dimension_change_rejected=str(pipe['dimension_change_rejected']).lower(),
             revert_ok=str(pipe['revert_ok']).lower(), revert_clean=str(pipe['revert_clean']).lower(),
             package_built=str(pipe['package_built']).lower(), package_valid=str(pipe['package_valid']).lower(),
-            package_png_count=pipe['package_png_count'], rebuilt_sha256=pipe['rebuilt_sha256'],
+            package_manifest_format=pipe.get('package_manifest_format', 2),
+            package_sprite_count=pipe.get('package_sprite_count', 1),
+            rebuilt_sha256=pipe['rebuilt_sha256'],
         )
         for filename, template in (('CHARACTER.md', 'character'), ('FILE_FORMATS.md', 'formats'),
                                    ('SPRITE_STRUCTURE.md', 'structure'),

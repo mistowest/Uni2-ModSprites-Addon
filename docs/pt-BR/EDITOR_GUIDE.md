@@ -46,7 +46,7 @@ A lista *Background* na barra de ferramentas é separada: ela só muda o fundo d
 4. Pinte com o botão esquerdo do mouse (pressione e arraste para desenhar uma linha), escolha um índice com o botão direito do mouse ou clique em uma amostra no painel de paleta ativa.
 5. **Salvar sprite** (`Ctrl+S` no Win32) grava o PNG indexado editado em `edits/sprites/NNNN.png` e atualiza `edits/edits.json`. O salvamento valida o bitmap contra os intervalos do `.cg` original primeiro; edições não representáveis são rejeitadas e nunca registradas.
 6. **Validar** verifica a integridade do projeto, reconstrói o `.cg` em memória, reinterpreta-o e verifica dados não editados e round-trip.
-7. **Construir pacote** grava um pacote de variação Tipo B (`manifest.json`, `.cg` reconstruído, PNGs editados, `palette.pal` opcional) para o UNI2-IM.
+7. **Construir pacote** grava um pacote de variação Tipo B (manifesto formato 2: `manifest.json`, `.cg` reconstruído, `palette.pal` opcional) para o UNI2-IM.
 8. **Instalar pacote** (diálogo de confirmação) copia um pacote validado para `<UNI2-IM>/Palettes/<CharacterFolder>/<VariationName>/`; nunca grava na pasta `data/` do jogo.
 
 ## Controles da tela

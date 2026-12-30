@@ -53,6 +53,9 @@
       "game_data_modified": {
         "type": "boolean"
       },
+      "manifest_format": {
+        "type": "integer"
+      },
       "ok": {
         "type": "boolean"
       },
@@ -64,6 +67,9 @@
       },
       "restored_path": {
         "type": "string"
+      },
+      "sprite_count": {
+        "type": "integer"
       },
       "uni2_im_root": {
         "type": "string"

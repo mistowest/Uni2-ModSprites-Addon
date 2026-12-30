@@ -29,9 +29,12 @@ A Type B package (see [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md)) is a folder inside
 UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/
   manifest.json
   sprites/chrNNN.cg
-  sprites/NNNN.png ... (edited previews)
   palette.pal (optional)
 ```
+
+Current packages use manifest format 2. Legacy format 1 packages with edited `sprites/NNNN.png`
+previews remain readable by validation and can be migrated with `tools/assemble_mod.py`, which writes only
+`manifest.json`, the `.cg` and optional `palette.pal` under `Palettes`.
 
 ### UNI2-IM add-on (`Uni2-ModSprites-Addon`)
 
@@ -55,11 +58,12 @@ At game start (`UNI2_AddonInit`) the native add-on:
 
 1. Reads its settings from the UNI2-IM host (`Addon.uni2-modsprites-addon` / `Enabled`, `Variation`).
 2. Scans `UNI2-IM/Palettes/<CharacterFolder>/<VariationFolder>/` with the same Type B validation used by the CLI
-   (`uni2-sprite-variant` manifest format 1, matching character, safety flags `gameplayDataModified=false`,
-   `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`, asset target
-   `data/chrNNN/chrNNN.cg`, safe relative paths, size check, SHA-256 verified again before installing; an optional
-   `manifest.palette` must have `path` exactly `palette.pal`, a valid size/SHA-256 and parse with the `.pal`
-   parser). Invalid packages are logged and kept in `catalog.json` with `valid=false` and their problem.
+   (`uni2-sprite-variant` manifest format 2, or legacy format 1, matching character, safety flags
+   `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`,
+   asset target `data/chrNNN/chrNNN.cg`, sprite metadata matching `.cg` bounds, safe relative paths, size check,
+   SHA-256 verified again before installing; an optional `manifest.palette` must have `path` exactly
+   `palette.pal`, a valid size/SHA-256 and parse with the `.pal` parser). Invalid packages are logged and kept in
+   `catalog.json` with `valid=false` and their problem.
 3. Chooses packages per character:
    - If `Variation` is empty, a character's package is applied automatically only when **exactly one** valid
      package exists for that character; multiple packages without a selector produce a warning and none is

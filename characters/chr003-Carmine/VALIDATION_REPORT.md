@@ -13,7 +13,7 @@ Run: `uni2-sprite-audit` (headless, disposable project per character, never writ
 | Reconstruction | `reconstruct_ok=true`, `validate_rebuilt_ok=true`, round-trip `true`, changed bytes 2 |
 | Dimension change rejection | `dimension_change_rejected=true` |
 | Revert | `revert_ok=true`, clean `true` |
-| Type B package | `package_built=true`, `package_valid=true`, PNGs 1 |
+| Type B package | `package_built=true`, `package_valid=true`, manifest format 2, sprites 1 |
 | Rebuilt `.cg` SHA-256 | `f8d3dd5f7e37f34a54579ea7c6040c8a9fed0ed28a0958e0d316b5de05df4fc0` |
 
 ## Compatibility matrix (this character)

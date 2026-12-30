@@ -7,16 +7,19 @@ for this README.
 ## What to drop here
 
 A package is the folder produced by `uni2-sprite build` (or the editor's **Build package**
-button), or a `.zip` of one. It looks like:
+button), or a `.zip` of one. Current packages use **manifest format 2**:
 
 ```
 <CharacterFolder>/
   <VariationName>/     <- any folder name; the manifest names the variation
     manifest.json
     sprites/chrNNN.cg
-    sprites/NNNN.png
     palette.pal               <- optional
 ```
+
+Legacy manifest format 1 packages that still carry edited `sprites/NNNN.png` files are also
+accepted as input; the Mod build validates them and compiles them to manifest format 2 before
+staging.
 
 You can drop either the package folder itself (`<VariationName>/`), the character folder
 (`<CharacterFolder>/`), a parent folder containing both, or a `.zip` archive containing them.
@@ -25,14 +28,18 @@ added at any time.
 
 ## How it is validated
 
-1. `tools/assemble_mod.py` checks the manifest layout, safety flags, allowed targets
-   (`data/chrNNN/chrNNN.cg` only), relative paths, file sizes and SHA-256 hashes.
+1. `tools/assemble_mod.py` checks manifest format 1 or 2, safety flags, allowed targets
+   (`data/chrNNN/chrNNN.cg` only), relative paths, file sizes, SHA-256 hashes and sprite
+   metadata against the `.cg` image bounds; format 2 rejects PNG files and unknown fields.
 2. If `uni2-sprite` is available, the package is validated again with
-   `uni2-sprite package validate` (the authoritative C++ validator: archive parse, PNG/index
-   round-trip, optional palette, rejection of unexpected or gameplay files).
-3. Anything invalid is reported and the Mod build stops before writing the output folder.
+   `uni2-sprite package validate` (the authoritative C++ validator: archive parse, sprite
+   metadata, optional palette, rejection of unexpected or gameplay files; legacy format 1 also
+   verifies the PNG hash/decode/pixel round-trip).
+3. Valid inputs are compiled to manifest format 2 (`manifest.json`, `sprites/chrNNN.cg` and
+   optional `palette.pal`), and the compiled package is re-validated.
+4. Anything invalid is reported and the Mod build stops before writing the output folder.
 
-The Mod build copies packages to `UNI2-IM/Palettes/<Character>/<Variation>/` and stages the
+The Mod build copies compiled packages to `UNI2-IM/Palettes/<Character>/<Variation>/` and stages the
 hybrid add-on at `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`.
 The native side scans those packages, writes `catalog.json` and materialises the selected
 `sprites/chrNNN.cg` into `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's own

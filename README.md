@@ -37,8 +37,10 @@ No game files, extracted sprites or proprietary binaries are included in this re
   and overwrite guards. Import captures a declared `palette/palette.pal` or a consistent indexed-PNG palette and
   switches the project palette to it (`palette_applied`); mismatches are rejected as `palette_mismatch` /
   `palette_inconsistent`.
-- **Variation packages (Type B)**: `manifest.json` (`uni2-sprite-variant`) + rebuilt `chrNNN.cg` + edited PNGs
-  + optional `palette.pal`, with safety flags, target allow-list and hashes; validated before install/staging.
+- **Variation packages (Type B)**: manifest format 2 — `manifest.json` (`uni2-sprite-variant`) + rebuilt
+  `chrNNN.cg` + optional `palette.pal`, with sprite metadata, safety flags, target allow-list and hashes;
+  validated before install/staging under `UNI2-IM/Palettes`. Legacy format 1 packages (with edited PNGs) remain
+  readable and `tools/assemble_mod.py` compiles them to format 2.
 - **Diagnostics export**: `uni2-sprite diagnostics export` / MCP `diagnostics_export` (and the add-on's
   **Diagnostics** button) write a generic AI-oriented diagnostic bundle for any character: counted diagnostic
   `.pal`, used-index chart, sprite overview, per-index 1-bit masks, index-count CSV, `layout.json`,
@@ -201,9 +203,9 @@ inbox/               drop valid Type B packages here for the Mod build
 
 ## Verification summary
 
-- CTest suites pass locally: 2034 unit checks (including the add-on `addon_apply_variation`,
-  `addon_catalog_and_none_selector` and `addon_menu_lua_contract` suites and `bundle_validation`), 195 integration
-  checks and 1255 MCP checks — 3484 checks, 0 failures (see [CHANGELOG.md](docs/CHANGELOG.md) for the recorded run).
+- CTest suites pass locally: 3173 unit checks (including the add-on `addon_apply_variation`,
+  `addon_catalog_and_none_selector` and `addon_menu_lua_contract` suites and `bundle_validation`), 235 integration
+  checks and 1390 MCP checks — 4798 checks, 0 failures (see [CHANGELOG.md](docs/CHANGELOG.md) for the recorded run).
 - `uni2-sprite-audit`: 28/28 stock characters pass project creation, extraction, unchanged import, 2-pixel edit,
   validated reconstruction, dimension-change rejection, revert and Type B package validation.
 - `tools/check_repo.py` and `tools/validate_skills.py` run in CI and locally.

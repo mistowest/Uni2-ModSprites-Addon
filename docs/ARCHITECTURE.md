@@ -64,11 +64,14 @@ Directories:
 4. **Validate/reconstruct**: `Reconstructor` copies `original/chrNNN.cg`, rewrites only pixel bytes of edited images
    inside their spans, re-parses the result and compares every image and metadata field against the expected bitmap.
    With no edits the result is byte-identical.
-5. **Package** (`VariantPackage::build`): write `<outputRoot>/<CharacterFolder>/<VariantName>/` with `manifest.json`,
-   `sprites/chrNNN.cg`, edited `sprites/NNNN.png` and optional `palette.pal`; `validate` re-checks all hashes, safe
-   paths, targets and PNG round-trips.
-6. **Integrate** (optional): install into a UNI2-IM root (`install`) copies `manifest.json`, package `.cg`,
-   optional `palette.pal` and PNG previews into `Palettes/<Character>/<Variant>/`. The hybrid add-on (`src/addon/`,
+5. **Package** (`VariantPackage::build`): write the manifest format 2 package
+   `<outputRoot>/<CharacterFolder>/<VariantName>/` with `manifest.json` (`.cg` hash/size, edited sprite metadata
+   `{id,width,height}`, optional palette info and safety flags), `sprites/chrNNN.cg` and optional `palette.pal`;
+   `validate` re-checks all hashes, safe paths, targets, `.cg` parse and sprite metadata (legacy format 1 also
+   checks PNG hash/decode/pixel round-trip).
+6. **Integrate** (optional): install into a UNI2-IM root (`install`) copies `manifest.json`, package `.cg` and
+   optional `palette.pal` into `Palettes/<Character>/<Variant>/` (`tools/assemble_mod.py` compiles legacy format 1
+   inputs to format 2 and refuses PNG files under `Palettes`). The hybrid add-on (`src/addon/`,
    `menu.lua` + `Uni2ModSpritesAddon.dll`, add-on API v7 + Lua UI API) scans valid packages, writes `catalog.json`
    for the F1 -> Mod **Sprite Variations** window and copies each selected `sprites/chrNNN.cg` to
    `Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's existing file-override layer loads it; when the package declares

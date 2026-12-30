@@ -803,12 +803,13 @@ int main()
 		MT_CHECK(out.stringOr("character_folder") == "Hyde");
 		MT_CHECK(out.stringOr("variant_name") == "Test Variant");
 		MT_CHECK(out.boolOr("palette_included", false));
-		MT_CHECK(out.intOr("png_count") == 1);
+		MT_CHECK(out.intOr("manifest_format") == 2);
+		MT_CHECK(out.intOr("sprite_count") == 1);
 		const std::string packageDir = out.stringOr("package_dir");
 		diagnosticPackageDir = packageDir;
 		MT_CHECK(fs::exists(fs::join(packageDir, "manifest.json")));
 		MT_CHECK(fs::exists(fs::join(packageDir, "sprites/chr000.cg")));
-		MT_CHECK(fs::exists(fs::join(packageDir, "sprites/0000.png")));
+		MT_CHECK(!fs::exists(fs::join(packageDir, "sprites/0000.png")));
 		MT_CHECK(fs::exists(fs::join(packageDir, "palette.pal")));
 
 		MT_REQUIRE(client.callOk("variation_validate", object({
@@ -816,6 +817,8 @@ int main()
 		}), out));
 		MT_CHECK(out.boolOr("valid", false));
 		MT_CHECK(out.stringOr("version") == "1.2.3");
+		MT_CHECK(out.intOr("manifest_format") == 2);
+		MT_CHECK(out.intOr("sprite_count") == 1);
 		MT_CHECK(client.callError("variation_build", object({
 			{ "project_dir", jStr(projectDir) },
 			{ "output_root", jStr(fs::join(root, "data/chr000")) },

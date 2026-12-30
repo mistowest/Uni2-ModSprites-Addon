@@ -280,25 +280,6 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 		return false;
 	}
 
-	// Edited sprite PNGs are copied byte-for-byte after decoding checks.
-	std::vector<std::pair<int, std::vector<uint8_t>>> spritePngs;
-	for (int id : editedIds)
-	{
-		std::vector<uint8_t> bytes;
-		if (!fs::readFile(editedSpritePath(project, id), bytes, &detail))
-		{
-			setError(error, "edited sprite " + std::to_string(id) + ": " + detail);
-			return false;
-		}
-		IndexedImage decoded;
-		if (!decodePngIndexed(bytes, decoded, &detail))
-		{
-			setError(error, "edited sprite " + std::to_string(id) + ": " + detail);
-			return false;
-		}
-		spritePngs.emplace_back(id, std::move(bytes));
-	}
-
 	bool paletteIncluded = false;
 	std::vector<uint8_t> paletteBytes;
 	std::string paletteName;
@@ -330,24 +311,15 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 	struct ManifestSprite
 	{
 		int id = 0;
-		std::string rel;
-		std::string sha;
-		uint64_t size = 0;
 		int width = 0;
 		int height = 0;
 	};
 	std::vector<ManifestSprite> manifestSprites;
-	for (const auto& item : spritePngs)
+	for (int id : editedIds)
 	{
-		const int id = item.first;
 		const SpriteEntry& entry = project.catalog.sprites[static_cast<size_t>(id)];
-		char name[32] = {};
-		std::snprintf(name, sizeof(name), "sprites/%04d.png", id);
 		ManifestSprite ms;
 		ms.id = id;
-		ms.rel = name;
-		ms.sha = sha256Hex(item.second);
-		ms.size = item.second.size();
 		ms.width = entry.width;
 		ms.height = entry.height;
 		manifestSprites.push_back(ms);
@@ -390,9 +362,6 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 	{
 		w.beginObject();
 		w.field("id", ms.id);
-		w.field("path", ms.rel);
-		w.field("size", ms.size);
-		w.field("sha256", ms.sha);
 		w.field("width", ms.width);
 		w.field("height", ms.height);
 		w.endObject();
@@ -456,13 +425,6 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 
 	if (!fs::writeFile(fs::join(packageDir, cgRel), cgBytes, &detail))
 		return failAndClean(detail);
-	for (const auto& item : spritePngs)
-	{
-		char name[32] = {};
-		std::snprintf(name, sizeof(name), "sprites/%04d.png", item.first);
-		if (!fs::writeFile(fs::join(packageDir, name), item.second, &detail))
-			return failAndClean(detail);
-	}
 	if (paletteIncluded && !fs::writeFile(fs::join(packageDir, "palette.pal"), paletteBytes, &detail))
 		return failAndClean(detail);
 	if (!fs::writeFile(fs::join(packageDir, "manifest.json"), manifestText, &detail))
@@ -484,7 +446,8 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 	r.cgSize = cgBytes.size();
 	for (const ManifestSprite& ms : manifestSprites)
 		r.spriteIds.push_back(ms.id);
-	r.pngCount = manifestSprites.size();
+	r.spriteCount = manifestSprites.size();
+	r.manifestFormat = kVariantManifestFormat;
 	r.paletteIncluded = paletteIncluded;
 	if (paletteIncluded)
 	{
@@ -493,8 +456,6 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 	}
 	r.files.push_back("manifest.json");
 	r.files.push_back(cgRel);
-	for (const ManifestSprite& ms : manifestSprites)
-		r.files.push_back(ms.rel);
 	if (paletteIncluded)
 		r.files.push_back("palette.pal");
 	result = std::move(r);
@@ -519,11 +480,13 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 		return false;
 	}
 	const int64_t format = manifest.intOr("format", 0);
-	if (format != kVariantManifestFormat)
+	if (format != kVariantManifestFormat && format != kLegacyVariantManifestFormat)
 	{
 		setError(error, "unsupported variant manifest format " + std::to_string(format));
 		return false;
 	}
+	const bool legacyFormat = format == kLegacyVariantManifestFormat;
+	out.manifestFormat = static_cast<int>(format);
 	std::string kind;
 	if (!getString(manifest, "kind", kind, true, "manifest", error) || kind != "uni2-sprite-variant")
 	{
@@ -712,11 +675,19 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 			return false;
 		}
 		int id = -1;
-		std::string rel;
-		std::string sha;
-		uint64_t size = 0;
 		int width = 0;
 		int height = 0;
+		if (!legacyFormat)
+		{
+			for (const auto& entry : s.object)
+			{
+				if (entry.first != "id" && entry.first != "width" && entry.first != "height")
+				{
+					setError(error, ctx + " has unsupported field '" + entry.first + "' in manifest format 2");
+					return false;
+				}
+			}
+		}
 		if (!getInt(s, "id", id, ctx, error) || id < 0 || static_cast<size_t>(id) >= cgFile.imageCount())
 		{
 			setError(error, ctx + ".id is out of range for " + assetRel);
@@ -727,14 +698,7 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 			setError(error, "duplicate sprite id " + std::to_string(id) + " in manifest.sprites");
 			return false;
 		}
-		if (!getString(s, "path", rel, true, ctx, error) || !isSafeRelPath(rel) ||
-			!startsWith(rel, "sprites/") || !endsWith(rel, ".png"))
-		{
-			setError(error, ctx + ".path must be a safe relative sprites/*.png path");
-			return false;
-		}
-		if (!getUInt(s, "size", size, ctx, error) || !getSha(s, "sha256", sha, ctx, error) ||
-			!getInt(s, "width", width, ctx, error) || !getInt(s, "height", height, ctx, error))
+		if (!getInt(s, "width", width, ctx, error) || !getInt(s, "height", height, ctx, error))
 			return false;
 
 		const CgImageInfo& info = cgFile.image(static_cast<size_t>(id));
@@ -749,36 +713,51 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 			return false;
 		}
 
-		std::vector<uint8_t> pngBytes;
-		if (!fs::readFile(fs::join(packageDir, rel), pngBytes, &detail))
+		if (legacyFormat)
 		{
-			setError(error, ctx + ": " + detail);
-			return false;
+			std::string rel;
+			std::string sha;
+			uint64_t size = 0;
+			if (!getString(s, "path", rel, true, ctx, error) || !isSafeRelPath(rel) ||
+				!startsWith(rel, "sprites/") || !endsWith(rel, ".png"))
+			{
+				setError(error, ctx + ".path must be a safe relative sprites/*.png path");
+				return false;
+			}
+			if (!getUInt(s, "size", size, ctx, error) || !getSha(s, "sha256", sha, ctx, error))
+				return false;
+
+			std::vector<uint8_t> pngBytes;
+			if (!fs::readFile(fs::join(packageDir, rel), pngBytes, &detail))
+			{
+				setError(error, ctx + ": " + detail);
+				return false;
+			}
+			if (pngBytes.size() != size || sha256Hex(pngBytes) != sha)
+			{
+				setError(error, ctx + " PNG size/hash mismatch");
+				return false;
+			}
+			IndexedImage indexed;
+			if (!decodePngIndexed(pngBytes, indexed, &detail))
+			{
+				setError(error, ctx + " sprite PNG: " + detail);
+				return false;
+			}
+			CgBitmap bitmap;
+			if (!cgFile.readImage(static_cast<size_t>(id), bitmap, &detail))
+			{
+				setError(error, ctx + " cannot decode cg image: " + detail);
+				return false;
+			}
+			if (indexed.width != bitmap.width || indexed.height != bitmap.height ||
+				indexed.indices != bitmap.pixels)
+			{
+				setError(error, ctx + " PNG pixels do not match the pixels stored in the .cg asset");
+				return false;
+			}
+			expectedFiles.insert(rel);
 		}
-		if (pngBytes.size() != size || sha256Hex(pngBytes) != sha)
-		{
-			setError(error, ctx + " PNG size/hash mismatch");
-			return false;
-		}
-		IndexedImage indexed;
-		if (!decodePngIndexed(pngBytes, indexed, &detail))
-		{
-			setError(error, ctx + " sprite PNG: " + detail);
-			return false;
-		}
-		CgBitmap bitmap;
-		if (!cgFile.readImage(static_cast<size_t>(id), bitmap, &detail))
-		{
-			setError(error, ctx + " cannot decode cg image: " + detail);
-			return false;
-		}
-		if (indexed.width != bitmap.width || indexed.height != bitmap.height ||
-			indexed.indices != bitmap.pixels)
-		{
-			setError(error, ctx + " PNG pixels do not match the pixels stored in the .cg asset");
-			return false;
-		}
-		expectedFiles.insert(rel);
 		out.spriteIds.push_back(id);
 	}
 	std::sort(out.spriteIds.begin(), out.spriteIds.end());

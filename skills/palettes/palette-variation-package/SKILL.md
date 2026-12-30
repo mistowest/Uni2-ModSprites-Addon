@@ -24,10 +24,11 @@ UNI2-IM add-on materialises the palette override.
   those indices through `data/chrNNN/chrNNN.pal`, not through the `.cg` embedded palette and not
   through the PNG PLTE table. A PNG can show red clothes while the game shows green if the
   package only replaces the `.cg` and the stock `.pal` maps those indices to green.
-- Type B packages may contain `palette.pal` optionally. `variation_build` writes it when
-  `palette_override` is supplied or the project has a custom palette; the manifest records
-  `palette: {path: "palette.pal", size, sha256, name}` (or `null`). `variation_validate` checks
-  the file exists, matches the manifest size/hash and parses with the `.pal` parser.
+- Type B packages use manifest format 2 (legacy format 1 remains readable) and may contain
+  `palette.pal` optionally. `variation_build` writes it when `palette_override` is supplied or the
+  project has a custom palette; the manifest records `palette: {path: "palette.pal", size, sha256, name}`
+  (or `null`). `variation_validate` checks the file exists, matches the manifest size/hash and parses
+  with the `.pal` parser.
 - The native add-on (`Uni2ModSpritesAddon.dll` + `menu.lua`) materialises the selected package as
   an atomic pair:
   - `sprites/chrNNN.cg` → `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`;
@@ -68,8 +69,8 @@ UNI2-IM add-on materialises the palette override.
 3. `variation_build` with `palette_override` pointing to the custom `.pal` plus the saved sprite
    edits (or rely on the project custom palette). `palette_override` is also accepted by the CLI
    build command.
-4. `variation_validate` on the package; confirm the manifest lists `palette` with
-   `path: "palette.pal"`, size and SHA-256, and that the file parses.
+4. `variation_validate` on the package; confirm manifest format 2, that the manifest lists
+   `palette` with `path: "palette.pal"`, size and SHA-256, and that the file parses.
 5. Install only with explicit user confirmation (`variation_install`, `confirm=true`) or stage via
    `inbox/`. Then open `F1 -> Mod -> Sprite Variations`, pick the variation and reload the
    character if it was already loaded.

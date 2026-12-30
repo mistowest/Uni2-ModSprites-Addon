@@ -11,12 +11,15 @@ servers and the Mod assembly rather than by user discipline alone.
 2. **Game folder is never a core write target.** The core refuses to write reconstructed `.cg` outputs to
    `data/chrNNN` paths, `original/` folders, `.ha6` or `.pat` files. Only explicit, validated package paths,
    project paths or install targets are written.
-3. **Variation packages are allow-listed.** A package may contain only `manifest.json`, optional `palette.pal`
-   and `sprites/*.{cg,png}`. The only allowed target is `data/chrNNN/chrNNN.cg`; `.pat` targets are rejected.
-   Safety flags must declare `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`,
-   `allowedTargetsOnly=true`. Relative paths are checked for traversal/absolute paths/Windows reserved names;
-   sizes and SHA-256 hashes are verified; the rebuilt `.cg` is re-parsed and each PNG must round-trip. An optional
-   manifest palette must be exactly `palette.pal`, match its declared size/SHA-256 and parse as `.pal`.
+3. **Variation packages are allow-listed.** Format 2 packages may contain only
+   `manifest.json`, optional `palette.pal` and `sprites/chrNNN.cg`; any `.png` or extra file is rejected. Legacy
+   format 1 packages may additionally contain only the edited `sprites/*.png` files declared by the manifest. The
+   only allowed target is `data/chrNNN/chrNNN.cg`; `.pat` targets are rejected. Safety flags must declare
+   `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`.
+   Relative paths are checked for traversal/absolute paths/Windows reserved names; sizes and SHA-256 hashes are
+   verified; the rebuilt `.cg` is re-parsed and format 2 sprite IDs/dimensions must match its image slots. Legacy
+   format 1 additionally verifies every declared PNG's hash/decode and pixel round-trip. An optional manifest
+   palette must be exactly `palette.pal`, match its declared size/SHA-256 and parse as `.pal`.
 4. **Write guards in MCP.** `reconstruct_build` refuses `original/`, `data/chrNNN` and `.ha6`/`.pat` output
    paths, requires explicit overwrite and confirmation. `variation_install` and `variation_restore_backup` require
    `confirm=true` and only operate under `<UNI2-IM>/Palettes/`; overwriting creates a backup under

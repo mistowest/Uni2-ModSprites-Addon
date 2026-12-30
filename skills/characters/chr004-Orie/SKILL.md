@@ -8,8 +8,8 @@ description: Edit, validate and package real sprites for Orie (chr004) using ver
 ## Objective
 
 Edit indexed sprites of **Orie** (`data/Orie/chr004.cg` from your own legal copy of the game), rebuild the
-`.cg` without touching `.ha6`/`.pat`/gameplay data, and produce a validated Type B variation package that
-the native UNI2-IM add-on applies to `Mods/data/chrNNN/chrNNN.cg` at startup.
+`.cg` without touching `.ha6`/`.pat`/gameplay data, and produce a validated Type B variation package with
+manifest format 2 that the native UNI2-IM add-on applies to `Mods/data/chrNNN/chrNNN.cg` at startup.
 
 ## Prerequisites
 
@@ -73,9 +73,9 @@ Fact `limitation-chr004-ingame` documents the pending manual in-game checks.
    `bundle_inspect` and `bundle_import` (use `dry_run=true` first; overwrite guards apply). Never change dimensions.
 6. `sprite_compare` to review; `animation_check` to see whether the edited sprite is referenced by `.ha6`.
 7. `reconstruct_validate` then `reconstruct_verify` (round-trip must pass).
-8. `variation_build` into an output root with a unique variation `id`/`name` and optional `palette_override`;
-   run `variation_validate` on the produced package. The add-on installs the rebuilt `.cg` and, when the
-   package declares `palette.pal`, the synthesized `Mods/data/chrNNN/chrNNN.pal`.
+8. `variation_build` into an output root with a unique variation `id`/`name` and optional `palette_override`
+   (writes manifest format 2); run `variation_validate` on the produced package. The add-on installs
+   the rebuilt `.cg` and, when the package declares `palette.pal`, the synthesized `Mods/data/chrNNN/chrNNN.pal`.
 9. Only with explicit user confirmation, `variation_install` with `confirm=true` into the UNI2-IM root.
    Otherwise drop the package into the Mod `inbox/` (see [MOD_BUILDING.md](../../../docs/MOD_BUILDING.md)).
 
@@ -122,6 +122,8 @@ Fact `limitation-chr004-ingame` documents the pending manual in-game checks.
 
 - Only typeId 0, 8bpp, inline-span images with no overlapping/out-of-bounds spans are editable; this
   character's audit reports 0 unsupported images.
+- Type B packages use manifest format 2 (`sprites[]` holds `{id, width, height}` metadata); legacy format 1
+  packages with edited PNGs remain readable for validation and migration.
 - Pixels outside stored spans are implicit transparency and cannot be painted.
 - In-game selection and rendering are **not verified** in this environment. A single `.cg` variation is
   active per character in UNI2-IM; P1/P2 using the same character with different variants is not supported.

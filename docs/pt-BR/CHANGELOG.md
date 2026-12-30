@@ -7,6 +7,23 @@ Todas as mudanças notáveis de **Uni2-ModSprites-Addon** (autor: **MrWest**). V
 
 ## Não lançado
 
+### Pacotes de variação Tipo B com manifesto formato 2 (implementado)
+
+- `uni2-sprite build` / MCP `variation_build` / o editor agora emitem **manifesto formato 2**: `manifest.json` +
+  `sprites/chrNNN.cg` + `palette.pal` opcional, com `sprites[]` apenas como metadados (`{id, width, height}`). Isso
+  remove as centenas de PNGs de pré-visualização (`sprites/NNNN.png`, ~600–620 arquivos /
+  ~3,7 MB por variação nas amostras legadas instaladas) de `UNI2-IM/Palettes`, mantendo as edições de sprites
+  validadas em memória pelo round-trip de reconstrução. O formato 2 rejeita arquivos `.png`, campos desconhecidos em
+  sprites e arquivos inesperados no pacote.
+- O validador C++, o add-on nativo e as saídas de CLI/MCP aceitam o formato 2 e permanecem compatíveis com pacotes
+  legados formato 1 (validados com o hash/decode/round-trip de píxeis dos PNGs). As saídas expõem
+  `manifestFormat`/`manifest_format` e renomeiam contagens de PNG do pacote para `spriteCount`/`sprite_count` (campos
+  de PNG de bundle permanecem inalterados).
+- `tools/assemble_mod.py` valida entradas formato 1 ou 2, compila ambas para o formato 2, recusa qualquer
+  `.png` em `UNI2-IM/Palettes/` e revalida o pacote compilado com o CLI quando disponível. Documentação, referências
+  MCP, Skills e relatórios de validação de personagens em inglês, pt-BR e es foram atualizados; alegações antigas de
+  que alvos `.pat` eram aceitos foram corrigidas (somente `data/chrNNN/chrNNN.cg` é permitido).
+
 ### Pacotes de scripts autônomos para Linux e Windows (implementado)
 
 - `tools/assemble_scripts.py` empacota `scripts/linux/*.sh` ou `scripts/windows/*.ps1` mais os exemplos Lua somente leitura compartilhados (`scripts/lua/{project-summary,palette-summary,list-edited}.lua`), README da plataforma e LICENSE em arquivos autônomos `Uni2-ModSprites-Addon-<version>-scripts-linux.zip` e `-scripts-windows.zip` (sem binários ou arquivos do jogo). Os wrappers encaminham os argumentos ao CLI (localizando-o via `UNI2_SPRITE`, `UNI2_APPIMAGE`, ao lado dos scripts ou `PATH`; wrappers Linux chamam o AppImage com `cli`) para importação de personagem, paleta info/set/reset, exportação/importação de bundle, exportação de diagnósticos, construção/validação/instalação de variação, listagem de pacotes e `lua run`; `tool-info` mostra a ferramenta resolvida. A CI testa sintaxe Bash e automação contra um projeto sintético e analisa/executa os wrappers PowerShell no Windows; o workflow de release publica os dois zips como assets e as notas de release os listam. Docs README, BUILDING e scripts atualizados em inglês, `pt-BR` e `es`.
@@ -149,8 +166,8 @@ Todas as mudanças notáveis de **Uni2-ModSprites-Addon** (autor: **MrWest**). V
   candidatos inválidos, seletor `none` e requisições do menu; `addon_menu_lua_contract`: janela/botões/ações com stub
   de host Lua), um smoke test em layout descartável, checagem de sintaxe Lua 5.4 e um cross-build MinGW i686
   verificado por `tools/verify_addon.py`. O carregamento no host/jogo real do UNI2-IM permanece pendente.
-- Execução de testes Linux registrada: 2034 verificações unitárias (incluindo as três suítes do add-on e
-  `bundle_validation`), 195 de integração e 1255 de MCP (3484 verificações, 0 falhas).
+- Execução de testes Linux registrada: 3173 verificações unitárias (incluindo as três suítes do add-on e
+  `bundle_validation`), 235 de integração e 1390 de MCP (4798 verificações, 0 falhas).
 
 ## 0.1.0 — 2026-12-29 (estado inicial público do repositório)
 

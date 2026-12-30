@@ -1790,7 +1790,7 @@ struct Win32Editor
 		fields.push_back(FormField{ ui("Output folder:"), defaultOut, FieldFolder, "", false });
 		fields.push_back(FormField{ ui("Alternative .pal palette (optional):"), "", FieldOpenFile, "pal", false });
 		fields.push_back(FormField{ ui("Overwrite package already present in the same folder"), "", FieldCheckbox, "", false });
-		const std::string note = ui("The package includes the full rebuilt .cg and only the PNGs of edited sprites. No .ha6, gameplay or scripts are included.");
+		const std::string note = ui("The compiled package includes the full rebuilt .cg, sprite metadata in manifest format 2 and the optional palette. No .ha6, gameplay or scripts are included.");
 		const std::vector<int> required = { 0, 5 };
 		VariantBuildResult result;
 		for (;;)
@@ -1815,7 +1815,7 @@ struct Win32Editor
 			break;
 		}
 		const std::string message = ui("Package: ") + result.packageDir + ui("\nSprites included: ") +
-			std::to_string(result.pngCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : ui("none").str()) +
+			std::to_string(result.spriteCount) + ui("\nPalette: ") + (result.paletteIncluded ? result.palettePath : ui("none").str()) +
 			ui("\nCG: ") + std::to_string(result.cgSize) + ui(" bytes\nSHA-256: ") + result.cgSha256;
 		showInfo(ui("Variation built and validated"), message);
 		setStatus(ui("Package built and validated at ") + result.packageDir);

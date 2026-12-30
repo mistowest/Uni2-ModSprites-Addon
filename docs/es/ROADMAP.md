@@ -15,7 +15,7 @@ implementado), **Bloqueado** (no se puede ejecutar en este entorno).
 | Analizadores de solo lectura `.pat` / `.ha6` | Implementado, Validado | estadísticas estructurales, mapeo de secuencia/fotograma/capa |
 | Crear/extraer/importar/revertir/validar proyecto | Implementado, Validado | pruebas sintéticas + auditoría de 28 personajes |
 | Ida y vuelta de reconstrucción | Implementado, Validado (automatizado) | sin ediciones idéntico byte a byte, edición de 2 píxeles → 2 bytes, dimensiones/rangos aplicados |
-| Construcción/validación/instalación de paquete de variación Tipo B | Implementado, Validado (automatizado) | hashes/flags de seguridad del manifiesto, pruebas del validador, paquetes de variación validados |
+| Construcción/validación/instalación de paquete de variación Tipo B | Implementado, Validado (automatizado) | manifiesto formato 2 (formato heredado 1 legible), hashes/flags de seguridad del manifiesto, pruebas del validador, paquetes de variación validados |
 | Editor de escritorio GTK 3 (Linux) | Implementado, Experimental | compila y enlaza con GTK 3; interfaz interactiva no ejercida en este entorno; `EditorModel` compartido cubierto por pruebas unitarias |
 | Editor de escritorio Win32/GDI | Implementado, Experimental | las builds MSVC/MinGW compilan; no se ejecutó en Windows en este entorno (CI lo compila) |
 | CLI (`uni2-sprite`, `uni2-sprite-audit`) | Implementado, Validado | pruebas de integración + ejecución de auditoría |

@@ -1148,7 +1148,8 @@ int cmdBuild(const Cli& cli)
 		w.field("cgPath", result.cgPath);
 		w.field("cgSha256", result.cgSha256);
 		w.field("cgSize", result.cgSize);
-		w.field("pngCount", static_cast<uint64_t>(result.pngCount));
+		w.field("manifestFormat", result.manifestFormat);
+		w.field("spriteCount", static_cast<uint64_t>(result.spriteCount));
 		w.field("paletteIncluded", result.paletteIncluded);
 		w.field("palettePath", result.palettePath);
 		w.key("spriteIds");
@@ -1164,7 +1165,8 @@ int cmdBuild(const Cli& cli)
 		std::cout << "Built variation package: " << result.packageDir << "\n"
 			<< "  variation: " << result.variantName << " [" << result.variantId << "]\n"
 			<< "  character: " << result.characterFolder << " (" << result.characterId << ")\n"
-			<< "  sprites overridden: " << result.pngCount << "\n"
+			<< "  manifest format: " << result.manifestFormat << "\n"
+			<< "  sprites overridden: " << result.spriteCount << "\n"
 			<< "  cg payload: " << result.cgPath << " (" << result.cgSize << " bytes, sha256 "
 			<< result.cgSha256 << ")\n"
 			<< "  palette: " << (result.paletteIncluded ? result.palettePath : std::string("none")) << "\n";
@@ -1191,6 +1193,8 @@ int cmdPackage(const Cli& cli)
 			w.beginObject();
 			w.field("ok", true);
 			w.field("packageDir", v.packageDir);
+			w.field("manifestFormat", v.manifestFormat);
+			w.field("spriteCount", static_cast<uint64_t>(v.spriteIds.size()));
 			w.field("variantId", v.variantId);
 			w.field("variantName", v.variantName);
 			w.field("version", v.version);
@@ -1219,6 +1223,7 @@ int cmdPackage(const Cli& cli)
 		{
 			std::cout << "Valid variation package: " << v.variantName << " [" << v.variantId << "]\n"
 				<< "  character: " << v.characterName << " (" << v.characterId << ")\n"
+				<< "  manifest format: " << v.manifestFormat << "\n"
 				<< "  target: " << (v.targetPaths.empty() ? std::string() : v.targetPaths[0]) << "\n"
 				<< "  sprite overrides: " << v.spriteIds.size() << ", palette: " << (v.hasPalette ? "palette.pal" : "none") << "\n";
 		}

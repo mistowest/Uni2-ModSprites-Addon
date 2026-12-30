@@ -9,11 +9,11 @@
 
 ## Description
 
-Validate and import a sprite bundle (directory, zip, tar, tar.gz/tgz) into a project's edits. Every entry is checked before any write (manifest, safe paths, PNG/index dimensions and editability); modified or RGBA PNGs (accept_rgba=true) are re-encoded as indexed PNGs. Existing edits that would change require allow_overwrite=true and confirm_overwrite=true. dry_run=true validates and reports the plan without writing. Bundle must match the project's character id.
+Validate and import a sprite bundle (directory, zip, tar, tar.gz/tgz) into a project's edits. Every entry is checked before any write (manifest, safe paths, PNG/index dimensions and editability); indexed PNG palettes must be consistent across sprites or match a declared palette/palette.pal; a declared or captured indexed palette switches the project to that custom palette before edits are normalized. Modified or RGBA PNGs (accept_rgba=true) are re-encoded as indexed PNGs. Existing edits that would change require allow_overwrite=true and confirm_overwrite=true. dry_run=true validates and reports the plan without writing. Bundle must match the project's character id.
 
 ## Writes
 
-Writes <project_dir>/edits/sprites/NNNN.png and edits/index.json after validating every bundle entry; never writes original/ or game files
+Writes <project_dir>/edits/sprites/NNNN.png, edits/index.json and palette/palette.pal after validating every bundle entry; never writes original/ or game files
 
 ## Inputs
 

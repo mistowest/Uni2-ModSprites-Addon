@@ -1241,17 +1241,25 @@ TEST(variant_packages)
 	CHECK(result.characterFolder == "Hyde");
 	CHECK(result.variantId == "synthetic-variant");
 	CHECK(result.variantName == "Synthetic Variant");
-	CHECK(result.pngCount == 2);
+	CHECK(result.manifestFormat == 2);
+	CHECK(result.spriteCount == 2);
 	CHECK(result.spriteIds.size() == 2 && result.spriteIds[0] == 0 && result.spriteIds[1] == 1);
 	CHECK(!result.paletteIncluded);
 	CHECK(result.cgSize > 20264);
 	CHECK(result.cgSha256.size() == 64);
 	CHECK(fs::exists(result.manifestPath));
 	CHECK(fs::exists(result.cgPath));
-	CHECK(fs::exists(fs::join(result.packageDir, "sprites/0000.png")));
-	CHECK(fs::exists(fs::join(result.packageDir, "sprites/0001.png")));
+	CHECK(!fs::exists(fs::join(result.packageDir, "sprites/0000.png")));
+	CHECK(!fs::exists(fs::join(result.packageDir, "sprites/0001.png")));
 	CHECK(!fs::exists(fs::join(result.packageDir, "sprites/0002.png")));
 	CHECK(!fs::exists(fs::join(result.packageDir, "palette.pal")));
+	const std::string manifestText = readText(result.manifestPath);
+	CHECK(manifestText.find("\"format\": 2") != std::string::npos);
+	CHECK(manifestText.find(".png") == std::string::npos);
+	CHECK(manifestText.find("\"path\"") != std::string::npos);
+	CHECK(manifestText.find("\"sprites\": [\n    {\n      \"id\": 0,\n      \"width\": 8,\n      \"height\": 8\n    },")
+		!= std::string::npos);
+	CHECK(result.files.size() == 2);
 	CHECK(result.packageDir.find("Hyde") != std::string::npos);
 	CHECK(result.packageDir.find("Synthetic Variant") != std::string::npos);
 
@@ -1262,6 +1270,7 @@ TEST(variant_packages)
 	CHECK(validation.variantId == "synthetic-variant");
 	CHECK(validation.variantName == "Synthetic Variant");
 	CHECK(validation.version == "1.0.0");
+	CHECK(validation.manifestFormat == 2);
 	CHECK(!validation.hasPalette);
 	CHECK(validation.cgImages == 3);
 	CHECK(validation.targetPaths.size() == 1 && validation.targetPaths[0] == "data/chr000/chr000.cg");
@@ -1397,6 +1406,170 @@ TEST(variant_packages)
 	std::filesystem::create_symlink(fs::join(tampered, "manifest.json"), fs::join(tampered, "link.txt"), ec);
 	if (!ec)
 		CHECK(!validateVariantPackage(tampered, validation, &error));
+
+	// Format 2 sprite declarations are metadata-only: path/size/sha256 fields
+	// are rejected even when they point at a plausible PNG.
+	for (const std::string& field : {
+		std::string("\"path\": \"sprites/0000.png\","),
+		std::string("\"size\": 1,"),
+		std::string("\"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\",") })
+	{
+		tampered = copyPackage("tamper_format2_field");
+		manifest = readText(fs::join(tampered, "manifest.json"));
+		const std::string idLine = "      \"id\": 0,\n";
+		pos = manifest.find(idLine);
+		REQUIRE(pos != std::string::npos);
+		manifest.insert(pos + idLine.size(), "      " + field + "\n");
+		REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+		CHECK(!validateVariantPackage(tampered, validation, &error));
+		CHECK(error.find("unsupported field") != std::string::npos);
+	}
+
+	// Any stray .png in a format 2 package is rejected by strict file checks.
+	tampered = copyPackage("tamper_format2_png");
+	REQUIRE(writeText(fs::join(tampered, "sprites/0000.png"), "not a real png"));
+	CHECK(!validateVariantPackage(tampered, validation, &error));
+	CHECK(error.find("unexpected file") != std::string::npos);
+
+	// Format 2 dimensions must match the .cg image bounds.
+	tampered = copyPackage("tamper_format2_dimensions");
+	manifest = readText(fs::join(tampered, "manifest.json"));
+	pos = manifest.find("\"width\": 8");
+	REQUIRE(pos != std::string::npos);
+	manifest.replace(pos, std::string("\"width\": 8").size(), "\"width\": 9");
+	REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+	CHECK(!validateVariantPackage(tampered, validation, &error));
+	CHECK(error.find("dimensions do not match") != std::string::npos);
+
+	// Duplicate sprite ids are rejected.
+	tampered = copyPackage("tamper_format2_duplicate");
+	manifest = readText(fs::join(tampered, "manifest.json"));
+	const std::string sprite1 = "      \"id\": 1,\n      \"width\": 16,";
+	pos = manifest.find(sprite1);
+	REQUIRE(pos != std::string::npos);
+	manifest.replace(pos, sprite1.size(), "      \"id\": 0,\n      \"width\": 16,");
+	REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+	CHECK(!validateVariantPackage(tampered, validation, &error));
+	CHECK(error.find("duplicate sprite id") != std::string::npos);
+
+	// Out-of-range sprite ids are rejected.
+	tampered = copyPackage("tamper_format2_id_range");
+	manifest = readText(fs::join(tampered, "manifest.json"));
+	pos = manifest.find(sprite1);
+	REQUIRE(pos != std::string::npos);
+	manifest.replace(pos, sprite1.size(), "      \"id\": 99,\n      \"width\": 16,");
+	REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+	CHECK(!validateVariantPackage(tampered, validation, &error));
+	CHECK(error.find("out of range") != std::string::npos);
+
+	// A format 2 manifest cannot declare an unsupported/unused .cg image slot.
+	tampered = copyPackage("tamper_format2_unsupported_slot");
+	std::vector<uint8_t> craftedCg;
+	REQUIRE(readBytes(fs::join(tampered, "sprites/chr000.cg"), craftedCg));
+	CgFile craftedInfo;
+	REQUIRE(craftedInfo.parse(craftedCg, &error));
+	REQUIRE(craftedInfo.imageCount() == 3);
+	const size_t typeOffset = craftedInfo.image(2).headerOffset + 32;
+	REQUIRE(typeOffset + 4 <= craftedCg.size());
+	for (size_t i = 0; i < 4; ++i)
+		craftedCg[typeOffset + i] = 0xff; // typeId -1 (unused slot)
+	REQUIRE(fs::writeFile(fs::join(tampered, "sprites/chr000.cg"), craftedCg, &error));
+	manifest = readText(fs::join(tampered, "manifest.json"));
+	const size_t assetShaPos = manifest.find("\"sha256\": \"");
+	REQUIRE(assetShaPos != std::string::npos);
+	manifest.replace(assetShaPos + 11, 64, sha256Hex(craftedCg));
+	const std::string lastSprite = "      \"height\": 12\n    }";
+	pos = manifest.find(lastSprite);
+	REQUIRE(pos != std::string::npos);
+	manifest.replace(pos, lastSprite.size(),
+		lastSprite + ",\n    {\n      \"id\": 2,\n      \"width\": 8,\n      \"height\": 8\n    }");
+	REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+	CHECK(!validateVariantPackage(tampered, validation, &error));
+	CHECK(error.find("unsupported image slot") != std::string::npos);
+
+	// Unsupported manifest formats are rejected.
+	tampered = copyPackage("tamper_format_3");
+	manifest = readText(fs::join(tampered, "manifest.json"));
+	pos = manifest.find("\"format\": 2");
+	REQUIRE(pos != std::string::npos);
+	manifest.replace(pos, std::string("\"format\": 2").size(), "\"format\": 3");
+	REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+	CHECK(!validateVariantPackage(tampered, validation, &error));
+
+	// Legacy format 1 packages with PNG previews remain readable and strictly
+	// checked (hash/pixel round-trip and expected-file list).
+	tampered = copyPackage("legacy_format1");
+	auto writeLegacyPng = [&](const std::string& pkg, int id, std::string& shaOut, uint64_t& sizeOut) -> bool
+	{
+		IndexedImage image;
+		bool modified = false;
+		if (!loadWorkingSprite(project, id, image, modified, &error) || !modified)
+			return false;
+		image.palette = workingPngPalette(project);
+		char name[32] = {};
+		std::snprintf(name, sizeof(name), "sprites/%04d.png", id);
+		const std::string path = fs::join(pkg, name);
+		if (!savePngIndexed(path, image, &error))
+			return false;
+		std::vector<uint8_t> bytes;
+		if (!readBytes(path, bytes))
+			return false;
+		shaOut = sha256Hex(bytes);
+		sizeOut = bytes.size();
+		return true;
+	};
+	manifest = readText(fs::join(tampered, "manifest.json"));
+	pos = manifest.find("\"format\": 2");
+	REQUIRE(pos != std::string::npos);
+	manifest.replace(pos, std::string("\"format\": 2").size(), "\"format\": 1");
+	for (int id : { 0, 1 })
+	{
+		std::string sha;
+		uint64_t size = 0;
+		REQUIRE(writeLegacyPng(tampered, id, sha, size));
+		char rel[32] = {};
+		std::snprintf(rel, sizeof(rel), "sprites/%04d.png", id);
+		const std::string idLine = "      \"id\": " + std::to_string(id) + ",\n";
+		pos = manifest.find(idLine);
+		REQUIRE(pos != std::string::npos);
+		manifest.insert(pos + idLine.size(),
+			"      \"path\": " + JsonWriter::quote(rel) + ",\n" +
+			"      \"size\": " + std::to_string(size) + ",\n" +
+			"      \"sha256\": " + JsonWriter::quote(sha) + ",\n");
+	}
+	REQUIRE(writeText(fs::join(tampered, "manifest.json"), manifest));
+	REQUIRE(validateVariantPackage(tampered, validation, &error));
+	CHECK(validation.manifestFormat == 1);
+	CHECK(validation.spriteIds.size() == 2 && validation.spriteIds[0] == 0 && validation.spriteIds[1] == 1);
+
+	// Legacy package tampering: missing PNG, changed PNG bytes, extra file.
+	{
+		const std::string legacyDir = tampered;
+		TempDir& legacyCopy = tempDir("legacy_tamper_missing");
+		std::string copyError;
+		REQUIRE(fs::copyDirectory(legacyDir, legacyCopy.path, &copyError));
+		REQUIRE(fs::removeFile(fs::join(legacyCopy.path, "sprites/0000.png")));
+		CHECK(!validateVariantPackage(legacyCopy.path, validation, &error));
+
+		TempDir& legacyBytes = tempDir("legacy_tamper_png_bytes");
+		REQUIRE(fs::copyDirectory(legacyDir, legacyBytes.path, &copyError));
+		REQUIRE(writeText(fs::join(legacyBytes.path, "sprites/0000.png"), "corrupted"));
+		CHECK(!validateVariantPackage(legacyBytes.path, validation, &error));
+
+		TempDir& legacyExtra = tempDir("legacy_tamper_extra");
+		REQUIRE(fs::copyDirectory(legacyDir, legacyExtra.path, &copyError));
+		REQUIRE(writeText(fs::join(legacyExtra.path, "sprites/0002.png"), "extra"));
+		CHECK(!validateVariantPackage(legacyExtra.path, validation, &error));
+
+		TempDir& legacyNoPath = tempDir("legacy_tamper_missing_field");
+		REQUIRE(fs::copyDirectory(legacyDir, legacyNoPath.path, &copyError));
+		manifest = readText(fs::join(legacyNoPath.path, "manifest.json"));
+		pos = manifest.find("\"path\": \"sprites/0000.png\",\n");
+		REQUIRE(pos != std::string::npos);
+		manifest.erase(pos, std::string("\"path\": \"sprites/0000.png\",\n").size());
+		REQUIRE(writeText(fs::join(legacyNoPath.path, "manifest.json"), manifest));
+		CHECK(!validateVariantPackage(legacyNoPath.path, validation, &error));
+	}
 
 	CHECK(isValidVariantSlug("variant"));
 	CHECK(!isValidVariantSlug(".."));
@@ -4108,8 +4281,10 @@ TEST(editor_model)
 	variant.description = "built from editor model";
 	VariantBuildResult buildResult;
 	REQUIRE(model.buildPackage(variant, buildResult, &error));
-	CHECK(buildResult.pngCount == 1);
+	CHECK(buildResult.manifestFormat == 2);
+	CHECK(buildResult.spriteCount == 1);
 	CHECK(fs::exists(buildResult.manifestPath));
+	CHECK(!fs::exists(fs::join(buildResult.packageDir, "sprites/0000.png")));
 
 	// Palette apply/reset through the model.
 	std::vector<uint8_t> palBytes;

@@ -39,9 +39,10 @@ Nenhum arquivo do jogo, sprite extraído ou binário proprietário está incluí
   forma transacional com dry-run e proteções de sobrescrita. A importação captura um `palette/palette.pal`
   declarado ou uma paleta consistente dos PNGs indexados e troca a paleta do projeto para ela (`palette_applied`);
   divergências são rejeitadas como `palette_mismatch` / `palette_inconsistent`.
-- **Pacotes de variação (Tipo B)**: `manifest.json` (`uni2-sprite-variant`) + `chrNNN.cg` reconstruído + PNGs
-  editados + `palette.pal` opcional, com flags de segurança, lista de alvos permitidos e hashes; validados antes de
-  instalar/estagiar.
+- **Pacotes de variação (Tipo B)**: manifesto formato 2 — `manifest.json` (`uni2-sprite-variant`) + `chrNNN.cg`
+  reconstruído + `palette.pal` opcional, com metadados de sprites, flags de segurança, lista de alvos permitidos e
+  hashes; validados antes de instalar/estagiar em `UNI2-IM/Palettes`. Pacotes legados formato 1 (com PNGs editados)
+  continuam legíveis e `tools/assemble_mod.py` os compila para o formato 2.
 - **Exportação de diagnósticos**: `uni2-sprite diagnostics export` / MCP `diagnostics_export` (e o botão
   **Diagnostics** do add-on) gravam um pacote genérico de diagnósticos orientado a IA para qualquer personagem:
   `.pal` de diagnóstico contado, mapa de índices usados, visão geral dos sprites, máscaras 1-bit por índice, CSV
@@ -210,9 +211,9 @@ A versão canônica em inglês está em [README.md](README.md) e em [docs/](docs
 
 ## Resumo de verificação
 
-- As suítes CTest passam localmente: 2034 verificações de unidade (incluindo as suítes do add-on
+- As suítes CTest passam localmente: 3173 verificações de unidade (incluindo as suítes do add-on
   `addon_apply_variation`, `addon_catalog_and_none_selector` e `addon_menu_lua_contract` e `bundle_validation`),
-  195 de integração e 1255 de MCP — 3484 verificações, 0 falhas (veja [CHANGELOG.md](docs/pt-BR/CHANGELOG.md)
+  235 de integração e 1390 de MCP — 4798 verificações, 0 falhas (veja [CHANGELOG.md](docs/pt-BR/CHANGELOG.md)
   para a execução registrada).
 - `uni2-sprite-audit`: 28/28 personagens stock passam por criação de projeto, extração, importação sem alterações,
   edição de 2 pixels, reconstrução validada, rejeição de mudança de dimensão, reversão e validação de pacote Tipo B.

@@ -2,23 +2,30 @@
 """Assemble the Uni2-ModSprites-Addon Mod for UNI2-IM.
 
 Collects validated Type B variation packages from an inbox folder and/or
-explicit --variants paths, stages them under <out>/UNI2-IM/Palettes/<Character>/
-<Variation>/ (the layout read by the native UNI2-IM add-on), stages the
-compiled native add-on under <out>/UNI2-IM/Addons/Uni2-ModSprites-Addon/
-(addon.ini + menu.lua + Uni2ModSpritesAddon.dll), writes BUILD_INFO.json and optionally
-produces a zip archive that can be extracted directly into the game folder
-next to uni2.exe.
+explicit --variants paths, compiles them to manifest format 2 and stages them
+under <out>/UNI2-IM/Palettes/<Character>/<Variation>/ (the layout read by the
+native UNI2-IM add-on), stages the compiled native add-on under
+<out>/UNI2-IM/Addons/Uni2-ModSprites-Addon/ (addon.ini + menu.lua +
+Uni2ModSpritesAddon.dll), writes BUILD_INFO.json and optionally produces a zip
+archive that can be extracted directly into the game folder next to uni2.exe.
+
+Legacy format 1 packages with PNG previews are accepted as input and compiled
+without copying their PNG files. Staged format 2 packages contain manifest.json,
+sprites/chrNNN.cg and optional palette.pal; the assembler refuses PNG files
+under UNI2-IM/Palettes.
 
 No game files are ever read or modified here, and no UNI2-IM binaries are
 patched or redistributed. Standard library only.
 """
 import argparse
+import copy
 import datetime
 import hashlib
 import json
 import os
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import zipfile
@@ -33,11 +40,15 @@ ADDON_FILES = ('addon.ini', ADDON_MENU, ADDON_NATIVE)
 IGNORED_INBOX_NAMES = {'readme.md', 'readme.txt', '.gitkeep', '.gitignore', 'license', 'license.md'}
 CHARACTER_ID_RE = re.compile(r'^chr\d{3}$')
 SLUG_RE = re.compile(r'^[a-z0-9][a-z0-9._-]{0,63}$')
+SHA256_RE = re.compile(r'^[0-9a-f]{64}$')
 RESERVED_WINDOWS_NAMES = {
     'CON', 'PRN', 'AUX', 'NUL',
     *(f'COM{i}' for i in range(1, 10)),
     *(f'LPT{i}' for i in range(1, 10)),
 }
+
+LEGACY_VARIANT_FORMAT = 1
+VARIANT_FORMAT = 2
 
 
 class ValidationError(Exception):
@@ -73,15 +84,32 @@ def is_valid_folder_name(value) -> bool:
 
 
 def is_safe_relative(value) -> bool:
-    if not isinstance(value, str) or not value or value.startswith('/') or '\\' in value or ':' in value:
+    if not isinstance(value, str) or not value or len(value) > 240:
+        return False
+    if value.startswith('/') or value.endswith('/') or '\\' in value or ':' in value:
         return False
     parts = value.split('/')
-    return all(p not in ('', '.', '..') for p in parts)
+    for part in parts:
+        if not part or part in ('.', '..') or part.startswith('.') or part.endswith(' '):
+            return False
+        if not re.fullmatch(r'[A-Za-z0-9._-]+', part):
+            return False
+        if part.split('.')[0].upper() in RESERVED_WINDOWS_NAMES:
+            return False
+    return True
+
+
+def is_sha256(value) -> bool:
+    return isinstance(value, str) and bool(SHA256_RE.match(value))
+
+
+def is_nonneg_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 def load_manifest(package_dir: Path) -> dict:
     manifest_path = package_dir / 'manifest.json'
-    if not manifest_path.is_file():
+    if not manifest_path.is_file() or manifest_path.is_symlink():
         raise ValidationError(f'{package_dir}: manifest.json is missing')
     try:
         manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
@@ -92,16 +120,116 @@ def load_manifest(package_dir: Path) -> dict:
     return manifest
 
 
-def validate_package_structure(package_dir: Path) -> dict:
-    """Mirror the essential rules of the C++ validateVariantPackage.
+# Minimal mirror of CgFile::parse for package validation. It checks the table
+# and in-place span invariants and returns supported image dimensions;
+# authoritative pixel/PNG validation still happens in the C++ CLI when built.
+CG_MAGIC = b'BMP Cutter3'
+CG_TABLE_OFFSET = 0x2014
+CG_TABLE_HEADER_BYTES = 48
+CG_INDEX_COUNT = 3000
+CG_IMAGE_HEADER_BYTES = 72
+CG_ALIGNMENT_BYTES = 24
+CG_DATA_START = CG_TABLE_OFFSET + CG_TABLE_HEADER_BYTES + CG_INDEX_COUNT * 4 + 4
+CG_MAX_ALIGNMENTS = 4_000_000
+CG_MAX_BOUNDS = 8192
+CG_MAX_PAGES = 65_535
 
-    The C++ CLI is the authoritative validator (hashes, archive parsing, PNG
-    round-trip) and is always invoked as a second check when available. This
-    Python pass keeps assembly safe even when the CLI was not built.
+
+def parse_cg_metadata(data: bytes) -> list[dict | None]:
+    if len(data) < CG_DATA_START:
+        raise ValidationError('file is too small to be a BMP Cutter3 container')
+    if data[:11] != CG_MAGIC:
+        raise ValidationError("missing 'BMP Cutter3' signature")
+    table = CG_TABLE_OFFSET
+    pages, _unknown, align_count, image_count = struct.unpack_from('<IIII', data, table)
+    if image_count == 0 or image_count >= CG_INDEX_COUNT:
+        raise ValidationError(f'invalid image count {image_count}')
+    if align_count > CG_MAX_ALIGNMENTS:
+        raise ValidationError(f'invalid alignment count {align_count}')
+    if pages > CG_MAX_PAGES:
+        raise ValidationError(f'invalid page count {pages}')
+    indices_offset = table + CG_TABLE_HEADER_BYTES
+    align_offset = struct.unpack_from('<I', data, indices_offset + CG_INDEX_COUNT * 4)[0]
+    if align_offset + align_count * CG_ALIGNMENT_BYTES > len(data):
+        raise ValidationError('alignment table lies outside the file')
+    alignments = []
+    for index in range(align_count):
+        pos = align_offset + index * CG_ALIGNMENT_BYTES
+        ax, ay, aw, ah = struct.unpack_from('<iiii', data, pos)
+        sx, sy, source_image, copy_flag = struct.unpack_from('<hhhh', data, pos + 16)
+        if aw < 0 or ah < 0 or aw > CG_MAX_BOUNDS or ah > CG_MAX_BOUNDS:
+            raise ValidationError(f'alignment {index} has invalid dimensions')
+        alignments.append((ax, ay, aw, ah, sx, sy, source_image, copy_flag))
+
+    images: list[dict | None] = []
+    spans: list[tuple[int, int]] = []
+    any_copy = False
+    any_unsupported = False
+    pixel_bytes = 0
+    out_of_bounds = 0
+    for index in range(image_count):
+        image_offset = struct.unpack_from('<I', data, indices_offset + index * 4)[0]
+        if image_offset == 0:
+            images.append(None)
+            continue
+        if image_offset + CG_IMAGE_HEADER_BYTES > len(data):
+            raise ValidationError(f'image {index} has an invalid offset')
+        pos = image_offset + 32
+        type_id, canvas_w, canvas_h, bpp, x1, y1, x2, y2, align_start, align_length = struct.unpack_from(
+            '<iiiiiiiiII', data, pos)
+        if type_id == -1:
+            images.append(None)
+            continue
+        if type_id != 0 or bpp != 8:
+            images.append(None)
+            any_unsupported = True
+            continue
+        width = x2 - x1 + 1
+        height = y2 - y1 + 1
+        if width <= 0 or height <= 0 or width > CG_MAX_BOUNDS or height > CG_MAX_BOUNDS:
+            raise ValidationError(f'image {index} has invalid bounds')
+        if align_start + align_length > align_count:
+            raise ValidationError(f'image {index} references alignments outside the table')
+        pixel_offset = image_offset + CG_IMAGE_HEADER_BYTES
+        cursor = 0
+        for k in range(align_length):
+            ax, ay, aw, ah, _sx, _sy, _source, copy_flag = alignments[align_start + k]
+            byte_count = aw * ah
+            if pixel_offset + cursor + byte_count > len(data):
+                raise ValidationError(f'image {index} has pixel data outside the file')
+            data_offset = pixel_offset + cursor
+            cursor += byte_count
+            if copy_flag != 0:
+                any_copy = True
+            if aw > 0 and ah > 0:
+                if ax < x1 or ay < y1 or ax + aw - 1 > x2 or ay + ah - 1 > y2:
+                    out_of_bounds += 1
+                spans.append((data_offset, data_offset + byte_count))
+        pixel_bytes += cursor
+        images.append({'id': index, 'width': width, 'height': height})
+
+    spans.sort()
+    overlaps = sum(1 for i in range(1, len(spans)) if spans[i][0] < spans[i - 1][1])
+    in_place_safe = overlaps == 0 and out_of_bounds == 0 and not any_copy and not any_unsupported
+    if not in_place_safe:
+        raise ValidationError('asset .cg is not safe for in-place sprite editing')
+    if not any(image is not None for image in images):
+        raise ValidationError('asset .cg contains no supported images')
+    return images
+
+
+def validate_package_structure(package_dir: Path) -> dict:
+    """Validate a format 1 or format 2 variation package directory.
+
+    The C++ CLI is the authoritative validator (including PNG pixel round-trip
+    for legacy packages) and is invoked as a second check when available. This
+    Python pass keeps compilation and assembly safe even without the CLI.
     """
     manifest = load_manifest(package_dir)
-    if manifest.get('format') != 1:
-        raise ValidationError(f'{package_dir}: unsupported manifest format {manifest.get("format")!r}')
+    fmt = manifest.get('format')
+    if fmt not in (LEGACY_VARIANT_FORMAT, VARIANT_FORMAT):
+        raise ValidationError(f'{package_dir}: unsupported manifest format {fmt!r}')
+    legacy = fmt == LEGACY_VARIANT_FORMAT
     if manifest.get('kind') != 'uni2-sprite-variant':
         raise ValidationError(f'{package_dir}: manifest kind must be uni2-sprite-variant')
     variant_id = manifest.get('id')
@@ -131,92 +259,156 @@ def validate_package_structure(package_dir: Path) -> dict:
         raise ValidationError(f'{package_dir}: manifest.safety flags do not match the allowed visual-only policy')
 
     assets = manifest.get('assets')
-    if not isinstance(assets, list) or not assets:
-        raise ValidationError(f'{package_dir}: manifest.assets must be a non-empty list')
-    cg_assets = 0
-    for asset in assets:
-        if not isinstance(asset, dict):
-            raise ValidationError(f'{package_dir}: manifest.assets entries must be objects')
-        target = asset.get('target')
-        allowed_target = f'data/{character_id}/{character_id}.cg'
-        if target != allowed_target:
-            raise ValidationError(
-                f'{package_dir}: asset target must be {allowed_target} (got {target!r}); '
-                'only .cg sprite overrides are supported by the native add-on'
-            )
-        rel = asset.get('path')
-        if not is_safe_relative(rel) or not rel.startswith('sprites/') or not rel.lower().endswith('.cg'):
-            raise ValidationError(f'{package_dir}: unsafe or mismatched asset path {rel!r}')
-        file_path = package_dir / rel
-        if not file_path.is_file():
-            raise ValidationError(f'{package_dir}: asset file is missing: {rel}')
-        expected_size = asset.get('size')
-        if not isinstance(expected_size, int) or expected_size <= 0 or file_path.stat().st_size != expected_size:
-            raise ValidationError(f'{package_dir}: asset size check failed for {rel}')
-        expected_sha = asset.get('sha256')
-        if not isinstance(expected_sha, str) or sha256_file(file_path) != expected_sha.lower():
-            raise ValidationError(f'{package_dir}: asset SHA-256 mismatch for {rel}')
-        if file_path.read_bytes()[:11] != b'BMP Cutter3':
-            raise ValidationError(f'{package_dir}: {rel} is not a BMP Cutter3 .cg archive')
-        cg_assets += 1
-    if cg_assets == 0:
-        raise ValidationError(f'{package_dir}: package must provide a .cg asset')
+    if not isinstance(assets, list) or len(assets) != 1:
+        raise ValidationError(f'{package_dir}: manifest.assets must contain exactly one .cg asset')
+    asset = assets[0]
+    if not isinstance(asset, dict):
+        raise ValidationError(f'{package_dir}: manifest.assets entries must be objects')
+    allowed_target = f'data/{character_id}/{character_id}.cg'
+    if asset.get('target') != allowed_target:
+        raise ValidationError(
+            f'{package_dir}: asset target must be {allowed_target} (got {asset.get("target")!r}); '
+            'only .cg sprite overrides are supported by the native add-on'
+        )
+    asset_rel = asset.get('path')
+    if not is_safe_relative(asset_rel) or not asset_rel.startswith('sprites/') \
+            or not asset_rel.lower().endswith('.cg') or '/' in asset_rel[len('sprites/'):]:
+        raise ValidationError(f'{package_dir}: unsafe or mismatched asset path {asset_rel!r}')
+    asset_path = package_dir / asset_rel
+    if asset_path.is_symlink() or not asset_path.is_file():
+        raise ValidationError(f'{package_dir}: asset file is missing: {asset_rel}')
+    expected_size = asset.get('size')
+    if not is_nonneg_int(expected_size) or expected_size <= 0 or asset_path.stat().st_size != expected_size:
+        raise ValidationError(f'{package_dir}: asset size check failed for {asset_rel}')
+    expected_sha = asset.get('sha256')
+    if not is_sha256(expected_sha) or sha256_file(asset_path) != expected_sha:
+        raise ValidationError(f'{package_dir}: asset SHA-256 mismatch for {asset_rel}')
+    try:
+        cg_images = parse_cg_metadata(asset_path.read_bytes())
+    except ValidationError as exc:
+        raise ValidationError(f'{package_dir}: {asset_rel}: {exc}') from exc
 
     sprites = manifest.get('sprites')
     if not isinstance(sprites, list) or not sprites:
         raise ValidationError(f'{package_dir}: a .cg variation must list at least one edited sprite')
-    for item in sprites:
+    seen_ids: set[int] = set()
+    compiled_sprites = []
+    sprite_paths: set[str] = set()
+    for index, item in enumerate(sprites):
         if not isinstance(item, dict):
             raise ValidationError(f'{package_dir}: manifest.sprites entries must be objects')
-        rel = item.get('path')
-        if not is_safe_relative(rel) or not rel.startswith('sprites/') or not rel.lower().endswith('.png'):
-            raise ValidationError(f'{package_dir}: unsafe sprite path {rel!r}')
-        file_path = package_dir / rel
-        if not file_path.is_file():
-            raise ValidationError(f'{package_dir}: sprite preview is missing: {rel}')
-        if file_path.stat().st_size != item.get('size') or sha256_file(file_path) != str(item.get('sha256', '')).lower():
-            raise ValidationError(f'{package_dir}: sprite hash/size mismatch for {rel}')
+        ctx = f'{package_dir}: manifest.sprites[{index}]'
+        if not legacy:
+            extra = sorted(set(item) - {'id', 'width', 'height'})
+            if extra:
+                raise ValidationError(f'{ctx}: unsupported field(s) in format 2: {", ".join(extra)}')
+        sprite_id = item.get('id')
+        if not is_nonneg_int(sprite_id) or sprite_id >= len(cg_images):
+            raise ValidationError(f'{ctx}: sprite id is out of range for {asset_rel}')
+        if sprite_id in seen_ids:
+            raise ValidationError(f'{ctx}: duplicate sprite id {sprite_id}')
+        seen_ids.add(sprite_id)
+        width = item.get('width')
+        height = item.get('height')
+        if not is_nonneg_int(width) or not is_nonneg_int(height):
+            raise ValidationError(f'{ctx}: width and height must be non-negative integers')
+        info = cg_images[sprite_id]
+        if info is None:
+            raise ValidationError(f'{ctx}: references an unsupported image slot')
+        if width != info['width'] or height != info['height']:
+            raise ValidationError(f'{ctx}: dimensions do not match cg image bounds')
+        if legacy:
+            rel = item.get('path')
+            if not is_safe_relative(rel) or not rel.startswith('sprites/') or not rel.lower().endswith('.png') \
+                    or '/' in rel[len('sprites/'):]:
+                raise ValidationError(f'{ctx}: unsafe sprite path {rel!r}')
+            file_path = package_dir / rel
+            if file_path.is_symlink() or not file_path.is_file():
+                raise ValidationError(f'{ctx}: sprite preview is missing: {rel}')
+            size = item.get('size')
+            sha = item.get('sha256')
+            if not is_nonneg_int(size) or file_path.stat().st_size != size \
+                    or not is_sha256(sha) or sha256_file(file_path) != sha:
+                raise ValidationError(f'{ctx}: sprite hash/size mismatch for {rel}')
+            sprite_paths.add(rel)
+        compiled_sprites.append({'id': sprite_id, 'width': width, 'height': height})
 
     palette = manifest.get('palette')
     if palette is not None:
         if not isinstance(palette, dict) or palette.get('path') != 'palette.pal':
             raise ValidationError(f'{package_dir}: manifest.palette must be null or reference palette.pal')
         pal_path = package_dir / 'palette.pal'
-        if not pal_path.is_file():
+        if pal_path.is_symlink() or not pal_path.is_file():
             raise ValidationError(f'{package_dir}: palette.pal is declared but missing')
-        if pal_path.stat().st_size != palette.get('size') or sha256_file(pal_path) != str(palette.get('sha256', '')).lower():
+        if not is_nonneg_int(palette.get('size')) or pal_path.stat().st_size != palette.get('size') \
+                or not is_sha256(palette.get('sha256')) or sha256_file(pal_path) != palette.get('sha256'):
             raise ValidationError(f'{package_dir}: palette.pal hash/size mismatch')
 
-    # Only expected files belong to a package; reject anything that could hide
-    # a gameplay archive, script or executable inside a package we stage.
-    allowed_top = {'manifest.json', 'palette.pal'}
-    for entry in package_dir.rglob('*'):
-        if entry.is_dir():
-            continue
-        rel = entry.relative_to(package_dir).as_posix()
-        if rel in allowed_top:
-            continue
-        if rel.startswith('sprites/'):
-            suffix = entry.suffix.lower()
-            if suffix not in ('.cg', '.png'):
-                raise ValidationError(f'{package_dir}: unexpected file inside sprites/: {rel}')
-            if suffix == '.cg' and rel != f'sprites/{Path(rel).name}':
-                raise ValidationError(f'{package_dir}: archive asset must live directly in sprites/: {rel}')
-            continue
-        raise ValidationError(f'{package_dir}: unexpected file in package: {rel}')
+    # Only the exact declared regular files may exist; symlinks are always
+    # rejected. Format 2 never permits PNG previews.
+    expected = {'manifest.json', asset_rel}
+    expected.update(sprite_paths)
+    if palette is not None:
+        expected.add('palette.pal')
+    for dirpath, dirnames, filenames in os.walk(package_dir, topdown=True, followlinks=False):
+        base = Path(dirpath)
+        for dirname in list(dirnames):
+            entry = base / dirname
+            if entry.is_symlink():
+                raise ValidationError(f'{package_dir}: symlinks are not allowed in a variation package: {entry}')
+        for filename in filenames:
+            entry = base / filename
+            rel = entry.relative_to(package_dir).as_posix()
+            if entry.is_symlink():
+                raise ValidationError(f'{package_dir}: symlinks are not allowed in a variation package: {entry}')
+            if not entry.is_file():
+                raise ValidationError(f'{package_dir}: non-regular file in package: {rel}')
+            if not legacy and entry.suffix.lower() == '.png':
+                raise ValidationError(f'{package_dir}: PNG files are not allowed in manifest format 2: {rel}')
+            if rel not in expected:
+                raise ValidationError(f'{package_dir}: unexpected file in variation package: {rel}')
 
+    compiled_sprites.sort(key=lambda s: s['id'])
     return {
         'dir': package_dir,
         'manifest': manifest,
+        'manifest_format': fmt,
+        'compiled_sprites': compiled_sprites,
         'character_id': character_id,
         'character_folder': character_folder,
         'variant_id': variant_id,
         'variant_name': name,
         'version': manifest['version'],
-        'cg_sha256': next(a['sha256'] for a in assets if a['target'].endswith('.cg')),
-        'edited_sprites': len(sprites),
+        'asset_rel': asset_rel,
+        'cg_sha256': expected_sha,
+        'edited_sprites': len(compiled_sprites),
         'has_palette': palette is not None,
     }
+
+
+def compile_package(info: dict, dest: Path) -> dict:
+    """Write a manifest format 2 package from validated metadata."""
+    src: Path = info['dir']
+    manifest = copy.deepcopy(info['manifest'])
+    manifest['format'] = VARIANT_FORMAT
+    manifest['sprites'] = copy.deepcopy(info['compiled_sprites'])
+
+    dest.mkdir(parents=True, exist_ok=True)
+    asset_dest = dest / info['asset_rel']
+    asset_dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src / info['asset_rel'], asset_dest)
+    if info['has_palette']:
+        shutil.copy2(src / 'palette.pal', dest / 'palette.pal')
+    (dest / 'manifest.json').write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
+    )
+    compiled = validate_package_structure(dest)
+    if compiled['manifest_format'] != VARIANT_FORMAT:
+        raise ValidationError(f'{dest}: compiled package did not use manifest format 2')
+    compiled['source_manifest_format'] = info['manifest_format']
+    compiled['source_dir'] = info['dir']
+    compiled['compiled_dir'] = dest
+    return compiled
 
 
 def validate_addon_dir(addon_dir: Path) -> list[dict]:
@@ -260,7 +452,7 @@ def validate_addon_dir(addon_dir: Path) -> list[dict]:
 def find_packages_in_dir(root: Path, allow_self: bool = True) -> list[Path]:
     if allow_self and (root / 'manifest.json').is_file():
         return [root]
-    found = sorted({p.parent for p in root.rglob('manifest.json') if p.is_file()})
+    found = sorted({p.parent for p in root.rglob('manifest.json') if p.is_file() and not p.is_symlink()})
     return found
 
 
@@ -350,7 +542,13 @@ def copy_package(src: Path, dest: Path) -> None:
     if dest.exists():
         shutil.rmtree(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(src, dest)
+    shutil.copytree(src, dest, symlinks=True)
+
+
+def find_pngs(root: Path) -> list[Path]:
+    if not root.exists():
+        return []
+    return sorted(p for p in root.rglob('*') if p.is_file() and p.suffix.lower() == '.png')
 
 
 def write_zip(out_dir: Path, zip_path: Path) -> str:
@@ -412,6 +610,7 @@ def main(argv=None) -> int:
 
     with tempfile.TemporaryDirectory(prefix='uni2mod-') as temp:
         temp_root = Path(temp)
+        compiled_root = temp_root / 'compiled'
         candidates = collect_inputs(inbox, args.variants, temp_root, errors)
         if args.require_packages and not candidates and not errors:
             errors.append('no variation packages found')
@@ -419,7 +618,7 @@ def main(argv=None) -> int:
             warnings.append('no variation packages found; assembling a Mod with the add-on and no extra variations')
 
         validated: list[dict] = []
-        for candidate in candidates:
+        for index, candidate in enumerate(candidates):
             try:
                 info = validate_package_structure(candidate)
             except ValidationError as exc:
@@ -430,7 +629,17 @@ def main(argv=None) -> int:
                 if not ok:
                     errors.append(f'{candidate}: uni2-sprite package validate failed: {detail}')
                     continue
-            validated.append(info)
+            try:
+                compiled = compile_package(info, compiled_root / f'package-{index}')
+            except (ValidationError, OSError) as exc:
+                errors.append(f'{candidate}: compile to format 2 failed: {exc}')
+                continue
+            if cli is not None:
+                ok, detail = run_cli_validation(cli, compiled['compiled_dir'])
+                if not ok:
+                    errors.append(f'{candidate}: compiled format 2 package failed CLI validation: {detail}')
+                    continue
+            validated.append(compiled)
 
         if errors:
             for err in errors:
@@ -453,8 +662,26 @@ def main(argv=None) -> int:
         for info in validated:
             key = f'{info["character_folder"]}/{info["variant_name"]}'
             if key in destinations:
-                errors.append(f'duplicate variation destination Palettes/{key} from {destinations[key]} and {info["dir"]}')
-            destinations[key] = str(info['dir'])
+                errors.append(f'duplicate variation destination Palettes/{key} from '
+                              f'{destinations[key]["source_dir"]} and {info["source_dir"]}')
+            destinations[key] = info
+        if errors:
+            for err in errors:
+                print(f'error: {err}', file=sys.stderr)
+            return 1
+
+        # Refuse any PNG that would remain under UNI2-IM/Palettes (for example
+        # an unrelated preview or a skipped legacy package). Existing packages
+        # replaced with --overwrite are removed before staging.
+        for png in find_pngs(palettes_root):
+            rel = png.relative_to(palettes_root).as_posix()
+            parts = rel.split('/')
+            key = '/'.join(parts[:2]) if len(parts) >= 3 else ''
+            dest = palettes_root / key if key else None
+            if key in destinations and args.overwrite and dest is not None and dest.exists():
+                continue
+            errors.append(f'refusing PNG output under UNI2-IM/Palettes: {rel} '
+                          f'(remove it or rebuild the variation with --overwrite)')
         if errors:
             for err in errors:
                 print(f'error: {err}', file=sys.stderr)
@@ -469,23 +696,32 @@ def main(argv=None) -> int:
                 'variantId': info['variant_id'],
                 'variantName': info['variant_name'],
                 'version': info['version'],
+                'manifestFormat': info['manifest_format'],
+                'sourceManifestFormat': info.get('source_manifest_format', info['manifest_format']),
                 'cgSha256': info['cg_sha256'],
                 'editedSprites': info['edited_sprites'],
                 'hasPalette': info['has_palette'],
-                'source': str(info['dir']),
+                'source': str(info['source_dir']),
                 'destination': f'UNI2-IM/Palettes/{key}',
             }
             if dest.exists():
                 if args.overwrite:
-                    copy_package(info['dir'], dest)
+                    copy_package(info['compiled_dir'], dest)
                     record['status'] = 'replaced'
                 else:
                     record['status'] = 'skipped-existing'
                     warnings.append(f'variation already staged and skipped (use --overwrite to replace): {key}')
             else:
-                copy_package(info['dir'], dest)
+                copy_package(info['compiled_dir'], dest)
                 record['status'] = 'staged'
             records.append(record)
+
+        leftover_pngs = find_pngs(palettes_root)
+        if leftover_pngs:
+            for png in leftover_pngs:
+                print(f'error: refusing PNG output under UNI2-IM/Palettes: '
+                      f'{png.relative_to(out_dir).as_posix()}', file=sys.stderr)
+            return 1
 
     for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
         src = repo / notice
@@ -509,7 +745,7 @@ def main(argv=None) -> int:
         },
         'layout': {
             'addon': 'UNI2-IM/Addons/Uni2-ModSprites-Addon/addon.ini + menu.lua + Uni2ModSpritesAddon.dll',
-            'variations': 'UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/',
+            'variations': 'UNI2-IM/Palettes/<CharacterFolder>/<VariationName>/ (manifest format 2)',
             'selection': 'UNI2-IM Mod tab > Sprite Variations window (writes Addon.uni2-modsprites-addon Enabled / Variation)',
         },
         'variations': records,
@@ -538,7 +774,9 @@ def main(argv=None) -> int:
     skipped = sum(1 for r in records if r['status'] == 'skipped-existing')
     print(f'  variations: {staged} staged, {replaced} replaced, {skipped} already present')
     for record in records:
-        print(f'    [{record["status"]}] {record["destination"]}')
+        print(f'    [{record["status"]}] {record["destination"]} '
+              f'(format {record["sourceManifestFormat"]} -> {record["manifestFormat"]}, '
+              f'{record["editedSprites"]} sprites)')
     for warning in warnings:
         print(f'  warning: {warning}')
     if zip_info:

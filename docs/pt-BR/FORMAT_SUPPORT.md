@@ -14,7 +14,7 @@ apenas para informação; **Não suportado** = catalogado/bloqueado.
 | `.ha6` | Sequências/quadros/referências de camadas | Nunca | nomes mantêm apenas uma prévia ASCII (Shift-JIS não decodificado) |
 | `.png` | Indexado 8 bits + RGBA 8 bits | Indexado 8 bits + prévia RGBA estrita | indexado mantém os índices de paleta |
 | `project.json` | Completo | Completo | formato 1 |
-| `manifest.json` (pacote de variação) | Completo | Completo | formato 1, tipo `uni2-sprite-variant` |
+| `manifest.json` (pacote de variação) | Completo | Completo | formato 2, formato legado 1 legível, tipo `uni2-sprite-variant` |
 
 ## Detalhes de `.cg`
 
@@ -50,9 +50,12 @@ manter UTF-8 válido).
 <outputRoot>/<CharacterFolder>/<VariantName>/
   manifest.json
   sprites/<chrNNN>.cg
-  sprites/<NNNN>.png      (edited sprites only; indexed)
   palette.pal             (optional, 1024-byte UNI2-IM palette)
 ```
+
+Os pacotes atuais usam manifesto formato 2 (`manifest.json`, `sprites/<chrNNN>.cg` e `palette.pal` opcional).
+Pacotes legados formato 1 (com pré-visualizações `sprites/<NNNN>.png` editadas) continuam legíveis pela validação
+e `tools/assemble_mod.py` os compila para o formato 2 antes de preparar em `UNI2-IM/Palettes/`.
 
 Layout instalado do UNI2-IM (quando o usuário confirma a instalação):
 

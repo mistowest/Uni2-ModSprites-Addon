@@ -47,12 +47,18 @@ external dependency. The UI must work on both target families.
 claims beyond what each implements.
 
 ## TD-07: Variation package (Type B) layout
-**Decision.** `<outputRoot>/<CharacterFolder>/<VariantName>/` containing `manifest.json`, `sprites/chrNNN.cg`,
-`sprites/NNNN.png` (edited sprites only) and optional `palette.pal`. Manifest format 1, kind `uni2-sprite-variant`,
-with SHA-256/size for every asset, sprite list, palette info and safety flags.
+**Decision.** `<outputRoot>/<CharacterFolder>/<VariantName>/` containing `manifest.json`, `sprites/chrNNN.cg` and
+optional `palette.pal`. Manifest format 2, kind `uni2-sprite-variant`, with SHA-256/size for every asset, edited
+sprites as metadata only (`{id, width, height}`), palette info and safety flags. Format 1 packages (with edited
+`sprites/NNNN.png` previews) remain readable for legacy validation and migration.
 **Why.** The folder can be dropped directly under `UNI2-IM/Palettes/<Character>/` and listed next to `.pal` files; it
-keeps the full rebuilt `.cg` plus a human-reviewable manifest and previews.
+keeps the full rebuilt `.cg` plus a human-reviewable manifest without duplicating sprite previews (hundreds of PNGs
+per variation) inside `UNI2-IM/Palettes/`, where UNI2-IM does not need them. `tools/assemble_mod.py` compiles
+format 1 or 2 input into format 2 so existing packages can be migrated.
 **Consequence.** `.cg` is ~30–143 MB per package; that is the cost of a self-contained installable variant.
+Format 2 packages remove the per-variation PNG payload (up to ~3.7 MB / 600–620 PNGs in the inspected legacy samples) and
+keep validation strict: format 2 rejects `.png` files and unknown sprite fields, while legacy format 1 retains the
+PNG hash/decode/pixel round-trip.
 
 ## TD-08: UNI2-IM integration via a hybrid add-on (API v7 + Lua UI)
 **Decision.** Ship `addon.ini` + `menu.lua` + `Uni2ModSpritesAddon.dll` as a hybrid add-on under

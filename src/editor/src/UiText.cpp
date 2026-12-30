@@ -115,7 +115,7 @@ const Entry kEntries[] = {
 	{"Choose alternative .pal palette", "Escolher paleta .pal alternativa", "Elegir paleta .pal alternativa"},
 	{"Palette (*.pal)", "Paleta (*.pal)", "Paleta (*.pal)"},
 	{"Overwrite package already present in the same folder", "Sobrescrever pacote existente na mesma pasta", "Sobrescribir paquete existente en la misma carpeta"},
-	{"The package includes the full rebuilt .cg and only the PNGs of edited sprites. No .ha6, gameplay or scripts are included.", "O pacote inclui o .cg completo reconstruído e somente os PNGs dos sprites editados. Nada de .ha6, gameplay ou scripts é incluído.", "El paquete incluye el .cg completo reconstruido y solo los PNG de los sprites editados. No se incluye .ha6, gameplay ni scripts."},
+	{"The compiled package includes the full rebuilt .cg, sprite metadata in manifest format 2 and the optional palette. No .ha6, gameplay or scripts are included.", "O pacote compilado inclui o .cg completo reconstruído, metadados dos sprites no manifesto formato 2 e a paleta opcional. Nada de .ha6, gameplay ou scripts é incluído.", "El paquete compilado incluye el .cg completo reconstruido, metadatos de sprites en manifiesto formato 2 y la paleta opcional. No se incluye .ha6, gameplay ni scripts."},
 	{"Provide the variation name and the output folder.", "Informe o nome da variação e a pasta de saída.", "Indique el nombre de la variación y la carpeta de salida."},
 	{"Failed to build package", "Falha ao construir pacote", "Error al construir el paquete"},
 	{"Package: ", "Pacote: ", "Paquete: "},

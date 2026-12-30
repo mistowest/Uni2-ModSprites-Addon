@@ -8,6 +8,23 @@ real), planificado.
 
 ## Sin publicar
 
+### Paquetes de variación Tipo B con manifiesto formato 2 (implementado)
+
+- `uni2-sprite build` / MCP `variation_build` / el editor ahora emiten **manifiesto formato 2**: `manifest.json` +
+  `sprites/chrNNN.cg` + `palette.pal` opcional, con `sprites[]` solo como metadatos (`{id, width, height}`). Esto
+  elimina los cientos de PNG de vista previa (`sprites/NNNN.png`, ~600–620 archivos / ~3,7 MB por
+  variación en las muestras heredadas instaladas) de `UNI2-IM/Palettes`, manteniendo las ediciones de sprites
+  validadas en memoria mediante el round-trip de reconstrucción. El formato 2 rechaza archivos `.png`, campos
+  desconocidos en sprites y archivos inesperados del paquete.
+- El validador C++, el add-on nativo y las salidas de CLI/MCP aceptan el formato 2 y siguen siendo compatibles con
+  paquetes heredados formato 1 (validados con el hash/decode/round-trip de píxeles de los PNG). Las salidas exponen
+  `manifestFormat`/`manifest_format` y renombran los recuentos de PNG del paquete a `spriteCount`/`sprite_count`
+  (los campos de PNG de bundle no cambian).
+- `tools/assemble_mod.py` valida entradas formato 1 o 2, compila ambas a formato 2, rechaza cualquier `.png`
+  en `UNI2-IM/Palettes/` y vuelve a validar el paquete compilado con el CLI cuando está disponible. Se actualizaron
+  documentación, referencias MCP, Skills e informes de validación de personajes en inglés, pt-BR y es; se corrigieron
+  afirmaciones obsoletas de que se aceptaban destinos `.pat` (solo se permite `data/chrNNN/chrNNN.cg`).
+
 ### Paquetes de scripts autónomos para Linux y Windows (implementado)
 
 - `tools/assemble_scripts.py` empaqueta `scripts/linux/*.sh` o `scripts/windows/*.ps1` más los ejemplos Lua de solo lectura compartidos (`scripts/lua/{project-summary,palette-summary,list-edited}.lua`), README de la plataforma y LICENSE en archivos autónomos `Uni2-ModSprites-Addon-<version>-scripts-linux.zip` y `-scripts-windows.zip` (sin binarios ni archivos del juego). Los wrappers reenvían los argumentos al CLI (localizándolo mediante `UNI2_SPRITE`, `UNI2_APPIMAGE`, junto a los scripts o `PATH`; los wrappers Linux llaman al AppImage con `cli`) para importación de personaje, paleta info/set/reset, exportación/importación de bundle, exportación de diagnósticos, construcción/validación/instalación de variación, listado de paquetes y `lua run`; `tool-info` muestra la herramienta resuelta. La CI prueba sintaxis Bash y automatización contra un proyecto sintético y analiza/ejecuta los wrappers PowerShell en Windows; el flujo de release publica ambos zips como assets y las notas de release los enumeran. Docs README, BUILDING y scripts actualizadas en inglés, `pt-BR` y `es`.
@@ -154,8 +171,8 @@ real), planificado.
   ventana/botones/acciones con stub de host Lua), una prueba de humo en diseño desechable, comprobación de sintaxis Lua
   5.4 y un cross-build MinGW i686 verificado por `tools/verify_addon.py`. La carga en el host/juego real de UNI2-IM
   sigue pendiente.
-- Ejecución de pruebas Linux registrada: 2034 comprobaciones unitarias (incluidas las tres suites del add-on y
-  `bundle_validation`), 195 de integración y 1255 de MCP (3484 comprobaciones, 0 fallos).
+- Ejecución de pruebas Linux registrada: 3173 comprobaciones unitarias (incluidas las tres suites del add-on y
+  `bundle_validation`), 235 de integración y 1390 de MCP (4798 comprobaciones, 0 fallos).
 
 ## 0.1.0 — 2026-12-29 (estado inicial del repositorio público)
 

@@ -32,9 +32,9 @@
 **Consecuencia.** Las interfaces son archivos específicos de cada plataforma (`GtkEditor.cpp`, `Win32Editor.cpp`) y no se afirma paridad de funciones más allá de lo que implementa cada una.
 
 ## TD-07: Estructura del paquete de variación (Tipo B)
-**Decisión.** `<outputRoot>/<CharacterFolder>/<VariantName>/` que contiene `manifest.json`, `sprites/chrNNN.cg`, `sprites/NNNN.png` (solo sprites editados) y `palette.pal` opcional. Manifiesto de formato 1, tipo `uni2-sprite-variant`, con SHA-256/tamaño de cada activo, lista de sprites, información de la paleta e indicadores de seguridad.
-**Motivo.** La carpeta se puede colocar directamente bajo `UNI2-IM/Palettes/<Character>/` y listar junto a los archivos `.pal`; conserva el `.cg` reconstruido completo además de un manifiesto y vistas previas revisables por una persona.
-**Consecuencia.** El `.cg` ocupa ~30–143 MB por paquete; ese es el coste de una variante instalable autocontenida.
+**Decisión.** `<outputRoot>/<CharacterFolder>/<VariantName>/` que contiene `manifest.json`, `sprites/chrNNN.cg` y `palette.pal` opcional. Manifiesto de formato 2, tipo `uni2-sprite-variant`, con SHA-256/tamaño de cada activo, sprites editados solo como metadatos (`{id, width, height}`), información de la paleta e indicadores de seguridad. Los paquetes formato 1 (con vistas previas `sprites/NNNN.png` editadas) siguen siendo legibles para validación y migración heredadas.
+**Motivo.** La carpeta se puede colocar directamente bajo `UNI2-IM/Palettes/<Character>/` y listar junto a los archivos `.pal`; conserva el `.cg` reconstruido completo además de un manifiesto revisable por una persona sin duplicar vistas previas de sprites (cientos de PNG por variación) dentro de `UNI2-IM/Palettes/`, donde UNI2-IM no las necesita. `tools/assemble_mod.py` compila entradas formato 1 o 2 a formato 2 para migrar paquetes existentes.
+**Consecuencia.** El `.cg` ocupa ~30–143 MB por paquete; ese es el coste de una variante instalable autocontenida. El formato 2 elimina la carga de PNG por variación (hasta ~3,7 MB / 600–620 PNG en las muestras heredadas inspeccionadas) y mantiene la validación estricta: rechaza archivos `.png` y campos desconocidos de sprites, mientras que el formato heredado 1 conserva el hash/decode/round-trip de píxeles de los PNG.
 
 ## TD-08: Integración con UNI2-IM mediante un add-on híbrido (API v7 + UI Lua)
 **Decisión.** Distribuir `addon.ini` + `menu.lua` + `Uni2ModSpritesAddon.dll` como un add-on híbrido en
