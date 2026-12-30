@@ -208,7 +208,7 @@ Reporte cualquier fallo del workflow como issue con el log de la ejecución.
 | `linux-appimage` | ubuntu-22.04 | `Uni2-ModSprites-Addon-<version>-x86_64.AppImage` (editor GTK 3 + CLI + audit + MCP) |
 | `windows-exe` | windows-latest | `Uni2-ModSprites-Addon-<version>-windows-x64.zip` (`uni2-sprite-editor.exe`, `uni2-sprite.exe`, `uni2-sprite-audit.exe`, servidores MCP, docs) |
 | `mod` | windows-latest | `Uni2-ModSprites-Addon-<version>-mod.zip` (add-on híbrido `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Palettes` ensambladas + `BUILD_INFO.json`) |
-| `release` | ubuntu-latest | GitHub Release con los tres assets y `SHA256SUMS.txt` |
+| `release` | ubuntu-latest | GitHub **pre-release** con los tres assets y `SHA256SUMS.txt` (marcada como pre-release, no como latest) |
 
 Para publicar un release:
 
@@ -218,7 +218,8 @@ git push origin v0.1.0
 ```
 
 O ejecute **Build and Release** manualmente desde la pestaña Actions y opcionalmente indique una etiqueta (por
-ejemplo `v0.1.0`) en el campo `tag`; déjelo vacío para solo generar los artefactos. `ci.yml` compila y prueba
+ejemplo `v0.1.0`) en el campo `tag`; déjelo vacío para solo generar los artefactos. Los releases publicados se
+marcan siempre como **pre-release** (no latest) mientras el proyecto esté en pruebas. `ci.yml` compila y prueba
 Linux/Windows en cada push y pull request, compila el add-on Win32 en Windows y verifica la DLL, y genera el
 AppImage en Linux.
 

@@ -167,9 +167,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-          name: Uni2-ModSprites-Addon ${{ steps.version.outputs.version }}
+          name: Uni2-ModSprites-Addon ${{ steps.version.outputs.version }} (pre-release)
+          prerelease: true
+          make_latest: 'false'
           generate_release_notes: true
           body: |
+            > **Pre-release / Pré-release / Pre-lanzamiento:** build under test; APIs, formats and the add-on may change.
+
             ## Uni2-ModSprites-Addon ${{ steps.version.outputs.version }}
 
             Assets:

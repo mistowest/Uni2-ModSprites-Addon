@@ -197,7 +197,7 @@ Actions `Mod` job builds the add-on on a Windows runner. Report any workflow fai
 | `linux-appimage` | ubuntu-22.04 | `Uni2-ModSprites-Addon-<version>-x86_64.AppImage` (GTK 3 editor + CLI + audit + MCP) |
 | `windows-exe` | windows-latest | `Uni2-ModSprites-Addon-<version>-windows-x64.zip` (`uni2-sprite-editor.exe`, `uni2-sprite.exe`, `uni2-sprite-audit.exe`, MCP servers, docs) |
 | `mod` | windows-latest | `Uni2-ModSprites-Addon-<version>-mod.zip` (hybrid add-on `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + assembled `UNI2-IM/Palettes` + `BUILD_INFO.json`) |
-| `release` | ubuntu-latest | GitHub Release with the three assets and `SHA256SUMS.txt` |
+| `release` | ubuntu-latest | GitHub **pre-release** with the three assets and `SHA256SUMS.txt` (marked pre-release, not latest) |
 
 To publish a release:
 
@@ -207,7 +207,8 @@ git push origin v0.1.0
 ```
 
 Or run **Build and Release** manually from the Actions tab and optionally provide a tag (for example `v0.1.0`)
-in the `tag` input; leave it empty to only build artifacts. `ci.yml` builds and tests Linux/Windows on every push
+in the `tag` input; leave it empty to only build artifacts. Published releases are always marked **pre-release**
+(not latest) while the project is under test. `ci.yml` builds and tests Linux/Windows on every push
 and pull request, builds the Win32 add-on on Windows and verifies the DLL, and builds the AppImage on Linux.
 
 ## Installing the Mod in the game

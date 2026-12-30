@@ -206,7 +206,7 @@ Reporte qualquer falha do workflow como issue com o log da execução.
 | `linux-appimage` | ubuntu-22.04 | `Uni2-ModSprites-Addon-<version>-x86_64.AppImage` (editor GTK 3 + CLI + audit + MCP) |
 | `windows-exe` | windows-latest | `Uni2-ModSprites-Addon-<version>-windows-x64.zip` (`uni2-sprite-editor.exe`, `uni2-sprite.exe`, `uni2-sprite-audit.exe`, servidores MCP, docs) |
 | `mod` | windows-latest | `Uni2-ModSprites-Addon-<version>-mod.zip` (add-on híbrido `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Palettes` montadas + `BUILD_INFO.json`) |
-| `release` | ubuntu-latest | GitHub Release com os três assets e `SHA256SUMS.txt` |
+| `release` | ubuntu-latest | GitHub **pre-release** com os três assets e `SHA256SUMS.txt` (marcada como pré-release, não como latest) |
 
 Para publicar uma release:
 
@@ -216,7 +216,8 @@ git push origin v0.1.0
 ```
 
 Ou execute **Build and Release** manualmente na aba Actions e opcionalmente informe uma tag (por exemplo `v0.1.0`)
-no campo `tag`; deixe vazio para apenas gerar os artefatos. O `ci.yml` compila e testa Linux/Windows em cada push e
+no campo `tag`; deixe vazio para apenas gerar os artefatos. As releases publicadas são sempre marcadas como
+**pré-release** (não latest) enquanto o projeto estiver em testes. O `ci.yml` compila e testa Linux/Windows em cada push e
 pull request, compila o add-on Win32 no Windows e verifica a DLL, e gera o AppImage no Linux.
 
 ## Instalando o Mod no jogo
