@@ -6,7 +6,7 @@ Todos los cambios notables de **Uni2-ModSprites-Addon** (autor: **MrWest**). Voc
 (validado por pruebas automatizadas salvo que se indique), experimental (requiere verificación manual/en el juego
 real), planificado.
 
-## Sin publicar
+## 0.2.0 — 2026-12-30 (pre-lanzamiento)
 
 ### Diseño `Packs/ModSprites`, paletas seleccionables generadas y hooks locales de selección de paleta (implementado)
 

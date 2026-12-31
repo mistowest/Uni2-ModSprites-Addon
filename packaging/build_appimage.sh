@@ -15,7 +15,7 @@ repo_root="$(cd "${script_dir}/.." && pwd)"
 build_dir="${1:-${repo_root}/build}"
 out_dir="${2:-${repo_root}/dist}"
 version="$(sed -n 's/.*constexpr const char\* kVersion = "\(.*\)";/\1/p' "${repo_root}/src/core/include/sprite/Version.h")"
-version="${version:-0.1.0}"
+version="${version:-0.2.0}"
 
 tools_dir="${UNI2_APPIMAGE_TOOLS:-${XDG_CACHE_HOME:-${HOME}/.cache}/uni2-modsprites-addon-appimage}"
 mkdir -p "${tools_dir}" "${out_dir}"

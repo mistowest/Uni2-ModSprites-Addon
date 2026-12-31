@@ -70,7 +70,7 @@ const std::set<std::string>& flagOptions()
 std::string usage()
 {
 	return
-		"Uni2-ModSprites-Addon 0.1.0 - real sprite editing and variation packaging for UNI2 Sys:Celes\n"
+		"Uni2-ModSprites-Addon 0.2.0 - real sprite editing and variation packaging for UNI2 Sys:Celes\n"
 		"\n"
 		"Usage:\n"
 		"  uni2-sprite version [--json]\n"

@@ -240,11 +240,11 @@ Actions compila o add-on em um runner Windows. Reporte qualquer falha de workflo
 Para publicar um release:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-Ou rode **Build and Release** manualmente na aba Actions e opcionalmente informe uma tag (por exemplo `v0.1.0`) no
+Ou rode **Build and Release** manualmente na aba Actions e opcionalmente informe uma tag (por exemplo `v0.2.0`) no
 input `tag`; deixe vazio para apenas gerar artefatos. Releases publicados são sempre marcados como **pré-release** (não
 latest) enquanto o projeto está em teste. `ci.yml` compila e testa Linux/Windows em cada push e pull request, compila o
 add-on Win32 no Windows e verifica a DLL, e compila o AppImage no Linux.

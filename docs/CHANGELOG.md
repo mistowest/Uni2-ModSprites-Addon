@@ -3,7 +3,7 @@
 All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vocabulary: implemented
 (validated by automated tests unless noted), experimental (needs manual/real-game verification), planned.
 
-## Unreleased
+## 0.2.0 — 2026-12-30 (pre-release)
 
 ### Packs/ModSprites layout, generated selectable palettes and local palette-selection hooks (implemented)
 

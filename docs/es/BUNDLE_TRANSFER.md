@@ -64,7 +64,7 @@ Exportar un subconjunto sin sprites es un error.
 {
   "format": 1,
   "kind": "uni2-sprite-bundle",
-  "generator": "Uni2-ModSprites-Addon 0.1.0",
+  "generator": "Uni2-ModSprites-Addon 0.2.0",
   "character": { "id": "chr000", "name": "Hyde", "folder": "Hyde" },
   "project": "My Project",
   "source": { "cgSha256": "<original .cg sha256>" },

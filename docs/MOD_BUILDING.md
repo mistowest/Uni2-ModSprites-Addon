@@ -238,11 +238,11 @@ job builds the add-on on a Windows runner. Report any workflow failure as an iss
 To publish a release:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-Or run **Build and Release** manually from the Actions tab and optionally provide a tag (for example `v0.1.0`)
+Or run **Build and Release** manually from the Actions tab and optionally provide a tag (for example `v0.2.0`)
 in the `tag` input; leave it empty to only build artifacts. Published releases are always marked **pre-release**
 (not latest) while the project is under test. `ci.yml` builds and tests Linux/Windows on every push
 and pull request, builds the Win32 add-on on Windows and verifies the DLL, and builds the AppImage on Linux.

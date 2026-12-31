@@ -28,7 +28,7 @@ Las rutas son fijas; las herramientas las calculan en relación con la raíz del
 
 ## `project.json`
 
-Escrito con formato 1, generador `Uni2-ModSprites-Addon 0.1.0`. Campos importantes:
+Escrito con formato 1, generador `Uni2-ModSprites-Addon 0.2.0`. Campos importantes:
 
 | Campo | Significado |
 |---|---|
@@ -103,7 +103,7 @@ compila entradas formato 1 o 2 a formato 2.
 
 | Campo | Contenido |
 |---|---|
-| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.1.0` |
+| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.2.0` |
 | `id`, `name`, `version`, `author`, `description` | identidad de la variación; `id` es un slug `[a-z0-9][a-z0-9._-]{0,63}`; `name` es también el nombre de la carpeta y debe ser un nombre de carpeta seguro de Windows |
 | `character` | `{id, name, folder}` |
 | `assets[]` | `{target, path, size, sha256}`; el destino debe ser `data/chrNNN/chrNNN.cg` (los destinos `.pat` se rechazan) y la ruta es `sprites/chrNNN.cg` |

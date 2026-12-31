@@ -37,7 +37,7 @@ import zipfile
 from pathlib import Path
 
 PROJECT_NAME = 'Uni2-ModSprites-Addon'
-PROJECT_VERSION = '0.1.0'
+PROJECT_VERSION = '0.2.0'
 ADDON_ID = 'uni2-modsprites-addon'
 ADDON_NATIVE = 'Uni2ModSpritesAddon.dll'
 ADDON_MENU = 'menu.lua'

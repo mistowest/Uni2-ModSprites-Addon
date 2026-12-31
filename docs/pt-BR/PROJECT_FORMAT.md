@@ -29,7 +29,7 @@ Os caminhos são fixos; as ferramentas os calculam em relação à raiz do proje
 
 ## `project.json`
 
-Gravado com formato 1, gerador `Uni2-ModSprites-Addon 0.1.0`. Campos importantes:
+Gravado com formato 1, gerador `Uni2-ModSprites-Addon 0.2.0`. Campos importantes:
 
 | Campo | Significado |
 |---|---|
@@ -105,7 +105,7 @@ formato 1 ou 2 para o formato 2.
 
 | Campo | Conteúdo |
 |---|---|
-| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.1.0` |
+| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.2.0` |
 | `id`, `name`, `version`, `author`, `description` | identidade da variação; `id` é um slug `[a-z0-9][a-z0-9._-]{0,63}`; `name` também é o nome da pasta e deve ser um nome de pasta seguro para Windows |
 | `character` | `{id, name, folder}` |
 | `assets[]` | `{target, path, size, sha256}`; o destino deve ser `data/chrNNN/chrNNN.cg` (destinos `.pat` são rejeitados) e o caminho é `sprites/chrNNN.cg` |

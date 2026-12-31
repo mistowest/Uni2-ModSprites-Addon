@@ -241,12 +241,12 @@ Reporte cualquier falla de workflow como issue con el log de la ejecución.
 Para publicar un release:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 O ejecute **Build and Release** manualmente desde la pestaña Actions y opcionalmente indique un tag (por ejemplo
-`v0.1.0`) en el input `tag`; déjelo vacío para solo generar artefactos. Los releases publicados siempre se marcan como
+`v0.2.0`) en el input `tag`; déjelo vacío para solo generar artefactos. Los releases publicados siempre se marcan como
 **pre-release** (no latest) mientras el proyecto está en prueba. `ci.yml` compila y prueba Linux/Windows en cada push
 y pull request, compila el add-on Win32 en Windows y verifica la DLL, y compila el AppImage en Linux.
 
