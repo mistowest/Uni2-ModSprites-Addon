@@ -530,6 +530,14 @@ bool importGameCharacter(const GameImportOptions& options, GameImportResult& res
 		create.patPath = fs::join(selected.directory, canonicalId + ".pat");
 	if (selected.hasHa6)
 		create.ha6Path = fs::join(selected.directory, canonicalId + ".ha6");
+	const std::string cselPath = fs::join(fs::join(fs::join(scan.gameRoot, "data"), "_csel"),
+		"csel_" + canonicalId + ".cg");
+	if (regularFile(cselPath))
+		create.cselCgPath = cselPath;
+	const std::string avaPath = fs::join(fs::join(fs::join(fs::join(fs::join(scan.gameRoot, "grpdat"),
+		"Network"), "new"), "avater"), "ava_" + canonicalId + ".cg");
+	if (regularFile(avaPath))
+		create.avaCgPath = avaPath;
 	create.palettePath = options.palettePath;
 
 	Project project;

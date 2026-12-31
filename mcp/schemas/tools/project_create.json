@@ -1,14 +1,22 @@
 {
-  "description": "Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files. The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.",
+  "description": "Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files and optional original csel/ava .cg templates (data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg). The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.",
   "destructive": false,
   "domain": "projects",
   "idempotent": false,
   "input_schema": {
     "additionalProperties": false,
     "properties": {
+      "ava_path": {
+        "description": "Optional original grpdat/Network/new/avater/ava_chrNNN.cg template; inferred when the game folder layout is present",
+        "type": "string"
+      },
       "cg_path": {
         "description": "Path to the character's original .cg file",
         "minLength": 1,
+        "type": "string"
+      },
+      "csel_path": {
+        "description": "Optional original data/_csel/csel_chrNNN.cg template; inferred when the game folder layout is present",
         "type": "string"
       },
       "extract": {
@@ -102,5 +110,5 @@
   },
   "read_only": false,
   "title": "Create sprite project",
-  "writes": "Creates project.json, copies originals into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/"
+  "writes": "Creates project.json, copies originals (including optional csel/ava templates) into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/"
 }

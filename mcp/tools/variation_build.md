@@ -9,11 +9,11 @@
 
 ## Description
 
-Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.
+Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. When the project has optional original csel/ava templates, battle edits matched by image name also derive data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg. Never target game data files directly; refuses existing package folders unless overwrite=true.
 
 ## Writes
 
-Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,palette.pal?} outside the game (manifest format 2)
+Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/csel_chrNNN.cg?,sprites/ava_chrNNN.cg?,palette.pal?} outside the game (manifest format 2)
 
 ## Inputs
 

@@ -407,13 +407,15 @@ Return the most recent entries of the local MCP write audit log (JSON Lines). Ev
 ### `project_create` — Create sprite project
 
 - Kind: **writes**, not idempotent
-- Writes: Creates project.json, copies originals into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/
+- Writes: Creates project.json, copies originals (including optional csel/ava templates) into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/
 
-Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files. The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.
+Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files and optional original csel/ava .cg templates (data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg). The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.
 
 | Input | Type | Required | Description |
 |---|---|---|---|
+| `ava_path` | `string` | no | Optional original grpdat/Network/new/avater/ava_chrNNN.cg template; inferred when the game folder layout is present |
 | `cg_path` | `string` | yes | Path to the character's original .cg file |
+| `csel_path` | `string` | no | Optional original data/_csel/csel_chrNNN.cg template; inferred when the game folder layout is present |
 | `extract` | `boolean` | no | Extract all supported sprites immediately (default true) |
 | `ha6_path` | `string` | no | Optional .ha6 path; inferred from the .cg sibling when omitted |
 | `name` | `string` | yes | Display name of the project |
@@ -637,9 +639,9 @@ Revert one sprite (sprite_id) or every edited sprite (all=true) to the original 
 ### `variation_build` — Build Type B variation package
 
 - Kind: **writes**, not idempotent
-- Writes: Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,palette.pal?} outside the game (manifest format 2)
+- Writes: Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/csel_chrNNN.cg?,sprites/ava_chrNNN.cg?,palette.pal?} outside the game (manifest format 2)
 
-Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.
+Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. When the project has optional original csel/ava templates, battle edits matched by image name also derive data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg. Never target game data files directly; refuses existing package folders unless overwrite=true.
 
 | Input | Type | Required | Description |
 |---|---|---|---|
@@ -697,7 +699,7 @@ Restore a previously backed-up variation package (for example backup_path return
 
 - Kind: **read-only**
 
-Strictly validate a Type B variation package directory: manifest schema (format 2, plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.
+Strictly validate a Type B variation package directory: manifest schema (format 2 with up to three assets, battle data/chrNNN/chrNNN.cg plus optional data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg; plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.
 
 | Input | Type | Required | Description |
 |---|---|---|---|

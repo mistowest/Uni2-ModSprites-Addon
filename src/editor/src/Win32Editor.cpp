@@ -1477,6 +1477,8 @@ struct Win32Editor
 		fields.push_back(FormField{ ui("Stock .pal file (optional):"), "", FieldOpenFile, "pal", false });
 		fields.push_back(FormField{ ui(".pat file (optional):"), "", FieldOpenFile, "pat", false });
 		fields.push_back(FormField{ ui(".ha6 file (optional):"), "", FieldOpenFile, "ha6", false });
+		fields.push_back(FormField{ ui("csel template .cg (optional):"), "", FieldOpenFile, "cg", false });
+		fields.push_back(FormField{ ui("ava template .cg (optional):"), "", FieldOpenFile, "cg", false });
 		fields.push_back(FormField{ ui("Custom .pal palette (optional):"), "", FieldOpenFile, "pal", false });
 		fields.push_back(FormField{ ui("Extract all sprites immediately"), "", FieldCheckbox, "", true });
 		const std::string note = ui("Generated layout: project.json, original/chrNNN.*, extracted/, edits/, palette/ and automation/.");
@@ -1492,9 +1494,11 @@ struct Win32Editor
 			options.palPath = fields[3].value;
 			options.patPath = fields[4].value;
 			options.ha6Path = fields[5].value;
-			options.palettePath = fields[6].value;
+			options.cselCgPath = fields[6].value;
+			options.avaCgPath = fields[7].value;
+			options.palettePath = fields[8].value;
 			std::string error;
-			if (!model.create(options, fields[7].checked, &error))
+			if (!model.create(options, fields[9].checked, &error))
 			{
 				showError(ui("Failed to create project"), error);
 				continue;

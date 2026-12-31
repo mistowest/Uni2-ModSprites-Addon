@@ -22,6 +22,8 @@ struct CreateProjectOptions
 	std::string patPath;
 	std::string ha6Path;
 	std::string palettePath; // optional custom UNI2-IM .pal
+	std::string cselCgPath; // optional data/_csel/csel_chrNNN.cg template
+	std::string avaCgPath;  // optional grpdat/Network/new/avater/ava_chrNNN.cg template
 };
 
 struct ExtractionReport
@@ -59,6 +61,8 @@ struct Project
 	OriginalFile pal;
 	OriginalFile pat;
 	OriginalFile ha6;
+	OriginalFile csel; // optional template data/_csel/csel_chrNNN.cg
+	OriginalFile ava;  // optional template grpdat/Network/new/avater/ava_chrNNN.cg
 
 	bool hasCustomPalette = false;
 	PaletteRow customPalette;
@@ -67,11 +71,14 @@ struct Project
 
 	CharacterCatalog catalog;
 	CgFile cgFile;
+	CgFile cselCgFile;
+	CgFile avaCgFile;
 };
 
 // Project directory layout (all relative paths are fixed):
 //   project.json
 //   original/chrNNN.{cg,pal,pat,ha6}
+//   original/csel_chrNNN.cg and/or original/ava_chrNNN.cg (optional templates)
 //   extracted/{catalog.json,sprites/NNNN.png,metadata/NNNN.json}
 //   edits/{edits.json,sprites/NNNN.png}
 //   palette/palette.pal            (only when a custom palette is set)

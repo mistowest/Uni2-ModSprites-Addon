@@ -533,10 +533,19 @@ void auditCharacter(const AuditOptions& options, const std::string& id, CharAudi
 					error.clear();
 					if (validateVariantPackage(build.packageDir, validation, &error))
 					{
+						bool targetsOk = !validation.targetPaths.empty() &&
+							validation.targetPaths[0] == "data/" + id + "/" + id + ".cg" &&
+							validation.targetPaths.size() == validation.assets.size();
+						for (size_t t = 1; targetsOk && t < validation.targetPaths.size(); ++t)
+						{
+							const std::string& target = validation.targetPaths[t];
+							if (target != "data/_csel/csel_" + id + ".cg" &&
+								target != "grpdat/Network/new/avater/ava_" + id + ".cg")
+								targetsOk = false;
+						}
 						out.packageValid = validation.spriteIds.size() == 1 &&
 							validation.cgSha256 == build.cgSha256 && validation.hasPalette == false &&
-							validation.targetPaths.size() == 1 &&
-							validation.targetPaths[0] == "data/" + id + "/" + id + ".cg";
+							targetsOk;
 						if (!out.packageValid)
 							out.warnings.push_back("package validation returned unexpected metadata");
 					}

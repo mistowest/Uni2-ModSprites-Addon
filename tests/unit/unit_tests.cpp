@@ -1347,7 +1347,25 @@ TEST(variant_packages)
 	REQUIRE(listInstalledVariants(root, installedList, &error));
 	CHECK(installedList.size() == 2);
 	for (const InstalledVariantInfo& entry : installedList)
+	{
 		CHECK(entry.valid);
+		// The validation metadata is exposed alongside the list entry so the
+		// additive doesn't need to re-read the archive for palette metadata.
+		CHECK(!entry.validation.sourceRel.empty());
+		CHECK(entry.validation.cgSha256.size() == 64);
+		CHECK(entry.validation.cgSize > 0);
+		CHECK(entry.validation.targetPaths.size() == 1);
+		if (entry.validation.hasPalette)
+		{
+			CHECK(entry.validation.paletteSha256.size() == 64);
+			CHECK(entry.validation.paletteRow.bytes[4] == 123);
+			CHECK(entry.validation.paletteInfo.name == "Variant Palette");
+		}
+		else
+		{
+			CHECK(entry.validation.embeddedPalette.bytes[4] == 1);
+		}
+	}
 
 	// Tampering checks on copies of the package.
 	auto copyPackage = [&](const std::string& label) -> std::string
@@ -1579,6 +1597,140 @@ TEST(variant_packages)
 	CHECK(!isValidFolderName("../x"));
 	CHECK(!isValidFolderName("CON"));
 	CHECK(!isValidFolderName(""));
+}
+
+TEST(variant_validation_cache)
+{
+	TempDir* holder = nullptr;
+	Project project = makeSyntheticProject("variant_cache_project", true, holder);
+	std::string error;
+
+	IndexedImage img;
+	REQUIRE(loadOriginalSprite(project, 0, img, &error));
+	img.indices[0] = 9;
+	ImportResult imported;
+	REQUIRE(importSpriteImage(project, 0, img, imported, &error));
+
+	VariantPackageOptions options;
+	options.outputRoot = holder->sub("packages");
+	options.id = "cache-variant";
+	options.name = "Cache Variant";
+	options.version = "1.0.0";
+	options.author = "Unit Tests";
+	options.description = "Validation cache test";
+	VariantBuildResult built;
+	REQUIRE(buildVariantPackage(project, options, built, &error));
+
+	TempDir& installRoot = tempDir("variant_cache_install");
+	const std::string root = installRoot.sub("UNI2-IM");
+	REQUIRE(fs::createDirectories(root));
+	std::string installed;
+	REQUIRE(installVariantPackage(built.packageDir, root, false, installed, &error));
+
+	// First scan validates and populates the process-wide cache.
+	std::vector<InstalledVariantInfo> listed;
+	REQUIRE(listInstalledVariants(root, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(listed[0].valid);
+	CHECK(listed[0].validation.variantId == "cache-variant");
+	CHECK(listed[0].validation.sourceRel == "sprites/chr000.cg");
+	CHECK(listed[0].validation.cgSha256 == built.cgSha256);
+	CHECK(listed[0].validation.embeddedPalette.bytes[4] == 1);
+
+	// Second scan hits the validation cache and returns the same metadata.
+	listed.clear();
+	REQUIRE(listInstalledVariants(root, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(listed[0].valid);
+	CHECK(listed[0].validation.variantId == "cache-variant");
+	CHECK(listed[0].validation.cgSha256 == built.cgSha256);
+	CHECK(listed[0].validation.embeddedPalette.bytes[4] == 1);
+
+	// Adding an undeclared file changes the package fingerprint and forces a
+	// full revalidation, which rejects the package.
+	const std::string stray = fs::join(installed, "stray.txt");
+	REQUIRE(writeText(stray, "not part of the package"));
+	REQUIRE(listInstalledVariants(root, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(!listed[0].valid);
+	CHECK(listed[0].problem.find("unexpected") != std::string::npos);
+
+	// Removing it restores validity on the next scan.
+	REQUIRE(fs::removeFile(stray));
+	REQUIRE(listInstalledVariants(root, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(listed[0].valid);
+
+	// Editing manifest.json invalidates the cached result; restoring it makes
+	// the cached validation valid again.
+	const std::string manifestPath = fs::join(installed, "manifest.json");
+	const std::string originalManifest = readText(manifestPath);
+	std::string broken = originalManifest;
+	size_t pos = broken.find("\"format\": 2");
+	REQUIRE(pos != std::string::npos);
+	broken.replace(pos, std::string("\"format\": 2").size(), "\"format\": 9");
+	REQUIRE(writeText(manifestPath, broken));
+	REQUIRE(listInstalledVariants(root, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(!listed[0].valid);
+	REQUIRE(writeText(manifestPath, originalManifest));
+	REQUIRE(listInstalledVariants(root, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(listed[0].valid);
+
+	// Palette metadata is carried through validation as well.
+	TempDir& files = tempDir("variant_cache_palette_files");
+	std::vector<uint8_t> palBytes;
+	REQUIRE(readBytes(fixture("chr000.pal"), palBytes));
+	PaletteSet stock;
+	REQUIRE(pal::loadStock(palBytes, stock, &error));
+	PaletteRow row = stock.rows[0];
+	row.bytes[4] = 77;
+	PaletteInfo info;
+	info.name = "Cache Palette";
+	const std::string overridePath = files.sub("cache.pal");
+	REQUIRE(fs::writeFile(overridePath, pal::serializeFile(row, info), &error));
+	VariantPackageOptions palOptions = options;
+	palOptions.id = "cache-palette";
+	palOptions.name = "Cache Palette Variant";
+	palOptions.paletteOverride = overridePath;
+	VariantBuildResult palBuilt;
+	REQUIRE(buildVariantPackage(project, palOptions, palBuilt, &error));
+	TempDir& palRootHolder = tempDir("variant_cache_palette_install");
+	const std::string palRoot = palRootHolder.sub("UNI2-IM");
+	REQUIRE(fs::createDirectories(palRoot));
+	REQUIRE(installVariantPackage(palBuilt.packageDir, palRoot, false, installed, &error));
+	for (int pass = 0; pass < 2; ++pass)
+	{
+		listed.clear();
+		REQUIRE(listInstalledVariants(palRoot, listed, &error));
+		REQUIRE(listed.size() == 1);
+		CHECK(listed[0].valid);
+		CHECK(listed[0].validation.hasPalette);
+		CHECK(listed[0].validation.paletteRow.bytes[4] == 77);
+		CHECK(listed[0].validation.paletteInfo.name == "Cache Palette");
+		CHECK(listed[0].validation.paletteSha256 == palBuilt.paletteSha256);
+	}
+
+	// Touching the package .cg invalidates the cached validation; restoring
+	// the exact bytes makes it valid again.
+	const std::string cgPath = fs::join(installed, "sprites/chr000.cg");
+	std::vector<uint8_t> cgBytes;
+	REQUIRE(readBytes(cgPath, cgBytes));
+	REQUIRE(!cgBytes.empty());
+	cgBytes[cgBytes.size() - 1] ^= 0x5a;
+	REQUIRE(fs::writeFile(cgPath, cgBytes, &error));
+	listed.clear();
+	REQUIRE(listInstalledVariants(palRoot, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(!listed[0].valid);
+	CHECK(!listed[0].problem.empty());
+	cgBytes[cgBytes.size() - 1] ^= 0x5a;
+	REQUIRE(fs::writeFile(cgPath, cgBytes, &error));
+	listed.clear();
+	REQUIRE(listInstalledVariants(palRoot, listed, &error));
+	REQUIRE(listed.size() == 1);
+	CHECK(listed[0].valid);
 }
 
 // ---------------------------------------------------------------------------
@@ -2051,6 +2203,52 @@ TEST(addon_palette_override)
 	CHECK(variations->array[0].boolOr("paletteGenerated"));
 	CHECK(variations->array[0].boolOr("active"));
 
+	// Explicit stock selection removes only the managed .cg; the generated
+	// palette stays selectable.
+	apply.selectedPalettes["chr000"] = "";
+	report = uni2::addon::ApplyReport{};
+	REQUIRE(uni2::addon::applyVariations(apply, &addonLog, &addonToast, &report, &error));
+	CHECK(report.installed == 0);
+	CHECK(report.alreadyCurrent == 1);
+	CHECK(report.removed == 1);
+	CHECK(report.activeVariations.empty());
+	CHECK(report.generatedPalettes.size() == 1);
+	CHECK(!fs::exists(cgOverride));
+	CHECK(fs::exists(generatedPalette));
+	CHECK(!fs::exists(legacyPalOverride));
+	CHECK(g_addonErrors == 0);
+
+	// A foreign (non-variation) palette also leaves the original sprites;
+	// the managed .cg must not stay paired with an unrelated palette.
+	apply.selectedPalettes["chr000"] = "Some Other Palette.pal";
+	report = uni2::addon::ApplyReport{};
+	REQUIRE(uni2::addon::applyVariations(apply, &addonLog, &addonToast, &report, &error));
+	CHECK(report.installed == 0);
+	CHECK(report.alreadyCurrent == 1);
+	CHECK(report.removed == 0);
+	CHECK(report.skipped == 0);
+	CHECK(report.activeVariations.empty());
+	CHECK(!fs::exists(cgOverride));
+	CHECK(fs::exists(generatedPalette));
+	CHECK(g_addonErrors == 0);
+
+	// Selecting through the character folder key re-pairs palette and .cg.
+	apply.selectedPalettes.clear();
+	apply.selectedPalettes["Hyde"] = "palette variant.pal";
+	report = uni2::addon::ApplyReport{};
+	REQUIRE(uni2::addon::applyVariations(apply, &addonLog, &addonToast, &report, &error));
+	CHECK(report.installed == 1);
+	CHECK(report.alreadyCurrent == 1);
+	CHECK(report.removed == 0);
+	CHECK(report.skipped == 0);
+	CHECK(report.touchedMods);
+	CHECK(report.activeVariations.size() == 1 && report.activeVariations[0] == "Hyde/Palette Variant");
+	CHECK(fs::exists(cgOverride));
+	CHECK(fs::exists(generatedPalette));
+	REQUIRE(readBytes(cgOverride, actualCg));
+	CHECK(expectedCg == actualCg);
+	CHECK(g_addonErrors == 0);
+
 	// Disabling removes both the managed .cg and the generated palette.
 	apply.enabled = false;
 	report = uni2::addon::ApplyReport{};
@@ -2365,6 +2563,180 @@ TEST(addon_legacy_state_migration_and_cleanup)
 	CHECK(g_addonErrors == 0);
 }
 
+TEST(variant_csel_ava_assets)
+{
+	TempDir& tmp = tempDir("csel_ava_assets");
+	CreateProjectOptions copt;
+	copt.name = "Csel Ava";
+	copt.projectDir = tmp.sub("project");
+	copt.cgPath = fixture("chr000.cg");
+	copt.palPath = fixture("chr000.pal");
+	copt.patPath = fixture("chr000.pat");
+	copt.ha6Path = fixture("chr000.ha6");
+	copt.cselCgPath = fixture("chr000.cg");
+	copt.avaCgPath = fixture("chr000.cg");
+	Project project;
+	std::string error;
+	REQUIRE(createProject(copt, project, &error));
+	CHECK(!project.csel.file.empty());
+	CHECK(!project.ava.file.empty());
+	CHECK(project.csel.file == "original/csel_chr000.cg");
+	CHECK(project.ava.file == "original/ava_chr000.cg");
+	REQUIRE(integrityCheck(project, &error));
+
+	Project reloaded;
+	REQUIRE(loadProject(project.root, reloaded, &error));
+	CHECK(reloaded.cselCgFile.imageCount() == reloaded.cgFile.imageCount());
+	CHECK(reloaded.avaCgFile.imageCount() == reloaded.cgFile.imageCount());
+
+	IndexedImage img;
+	REQUIRE(loadOriginalSprite(project, 0, img, &error));
+	img.indices[0] = 11;
+	ImportResult imported;
+	REQUIRE(importSpriteImage(project, 0, img, imported, &error));
+	CHECK(imported.changed);
+
+	VariantPackageOptions options;
+	options.outputRoot = tmp.sub("packages");
+	options.id = "csel-ava-variant";
+	options.name = "Csel Ava Variant";
+	options.version = "1.0.0";
+	options.author = "Unit Tests";
+	VariantBuildResult built;
+	REQUIRE(buildVariantPackage(project, options, built, &error));
+	REQUIRE(built.assets.size() == 3);
+	CHECK(built.assets[0].target == "data/chr000/chr000.cg");
+	CHECK(built.assets[1].target == "data/_csel/csel_chr000.cg");
+	CHECK(built.assets[2].target == "grpdat/Network/new/avater/ava_chr000.cg");
+	CHECK(built.assets[1].path == "sprites/csel_chr000.cg");
+	CHECK(built.assets[2].path == "sprites/ava_chr000.cg");
+	CHECK(!built.assets[1].spriteIds.empty());
+	CHECK(fs::exists(fs::join(built.packageDir, "sprites/csel_chr000.cg")));
+	CHECK(fs::exists(fs::join(built.packageDir, "sprites/ava_chr000.cg")));
+
+	VariantValidation validation;
+	REQUIRE(validateVariantPackage(built.packageDir, validation, &error));
+	REQUIRE(validation.assets.size() == 3);
+	CHECK(validation.targetPaths.size() == 3);
+	CHECK(validation.assets[1].spriteIds.size() == 1);
+	CHECK(validation.assets[2].spriteIds.size() == 1);
+	CHECK(validation.assets[1].sha256 == built.assets[1].sha256);
+
+	// Derived archives keep images that have no matching battle edit intact.
+	std::vector<uint8_t> originalTemplate;
+	REQUIRE(readBytes(fixture("chr000.cg"), originalTemplate));
+	std::vector<uint8_t> derivedBytes;
+	REQUIRE(readBytes(fs::join(built.packageDir, "sprites/csel_chr000.cg"), derivedBytes));
+	CHECK(derivedBytes != originalTemplate);
+	CgFile originalCg;
+	REQUIRE(originalCg.parse(originalTemplate, &error));
+	CgFile derivedCg;
+	REQUIRE(derivedCg.parse(derivedBytes, &error));
+	CgBitmap before;
+	CgBitmap after;
+	REQUIRE(originalCg.readImage(1, before, &error));
+	REQUIRE(derivedCg.readImage(1, after, &error));
+	CHECK(before.pixels == after.pixels);
+	REQUIRE(originalCg.readImage(0, before, &error));
+	REQUIRE(derivedCg.readImage(0, after, &error));
+	CHECK(before.pixels != after.pixels);
+	CHECK(after.pixels == img.indices);
+
+	// The add-on materializes all derived archives and removes them on disable.
+	const std::string root = tmp.sub("UNI2-IM");
+	REQUIRE(fs::createDirectories(fs::join(root, "Mods"), &error));
+	std::string installedPath;
+	REQUIRE(installVariantPackage(built.packageDir, root, false, installedPath, &error));
+	const std::string addonDir = fs::join(root, "Addons/Uni2-ModSprites-Addon");
+	REQUIRE(fs::createDirectories(addonDir, &error));
+	uni2::addon::ApplyOptions apply;
+	apply.modRoot = root;
+	apply.addonDir = addonDir;
+	apply.enabled = true;
+	apply.selectedPalettes["chr000"] = "Csel Ava Variant.pal";
+	uni2::addon::ApplyReport report;
+	g_addonInfos = g_addonWarnings = g_addonErrors = g_addonToasts = 0;
+	REQUIRE(uni2::addon::applyVariations(apply, &addonLog, &addonToast, &report, &error));
+	CHECK(report.installed == 4);
+	CHECK(report.activeVariations.size() == 1);
+	for (const VariantAssetResult& a : built.assets)
+		CHECK(fs::exists(fs::join(root, "Mods", a.target)));
+	JsonValue state;
+	REQUIRE(JsonValue::parseFile(fs::join(addonDir, "state.json"), state, &error));
+	REQUIRE(state.find("files") != nullptr && state.find("files")->isArray());
+	CHECK(state.find("files")->array.size() == 3);
+
+	report = uni2::addon::ApplyReport{};
+	REQUIRE(uni2::addon::applyVariations(apply, &addonLog, &addonToast, &report, &error));
+	CHECK(report.installed == 0);
+	CHECK(report.alreadyCurrent == 4);
+
+	// Upgrading a pre-csel/ava installation: state.json already records only
+	// the battle .cg (the live 0.2.0 layout before multi-asset packages).
+	// Applying a three-asset package must keep the matching battle file and
+	// install the missing csel/ava archives without touching anything else.
+	{
+		const std::string legacyRoot = tmp.sub("UNI2-IM-old-state");
+		REQUIRE(fs::createDirectories(fs::join(legacyRoot, "Mods/data/chr000"), &error));
+		std::string legacyInstalledPath;
+		REQUIRE(installVariantPackage(built.packageDir, legacyRoot, false, legacyInstalledPath, &error));
+		REQUIRE(fs::copyFile(fs::join(root, "Mods", built.assets[0].target),
+			fs::join(legacyRoot, "Mods", built.assets[0].target), &error));
+		const std::string legacyAddonDir = fs::join(legacyRoot, "Addons/Uni2-ModSprites-Addon");
+		REQUIRE(fs::createDirectories(legacyAddonDir, &error));
+		const std::string legacyState =
+			"{\n"
+			"  \"format\": 2,\n"
+			"  \"files\": [\n"
+			"    {\n"
+			"      \"target\": \"data/chr000/chr000.cg\",\n"
+			"      \"sha256\": \"" + built.assets[0].sha256 + "\",\n"
+			"      \"size\": " + std::to_string(built.assets[0].size) + ",\n"
+			"      \"variant\": \"Hyde/Csel Ava Variant\"\n"
+			"    }\n"
+			"  ],\n"
+			"  \"palettes\": []\n"
+			"}\n";
+		REQUIRE(fs::writeFile(fs::join(legacyAddonDir, "state.json"), legacyState, &error));
+		uni2::addon::ApplyOptions legacyApply = apply;
+		legacyApply.modRoot = legacyRoot;
+		legacyApply.addonDir = legacyAddonDir;
+		uni2::addon::ApplyReport legacyReport;
+		REQUIRE(uni2::addon::applyVariations(legacyApply, &addonLog, &addonToast, &legacyReport, &error));
+		CHECK(legacyReport.installed == 3);
+		CHECK(legacyReport.alreadyCurrent == 1);
+		CHECK(legacyReport.activeVariations.size() == 1);
+		for (const VariantAssetResult& a : built.assets)
+			CHECK(fs::exists(fs::join(legacyRoot, "Mods", a.target)));
+		JsonValue legacyStateJson;
+		REQUIRE(JsonValue::parseFile(fs::join(legacyAddonDir, "state.json"), legacyStateJson, &error));
+		REQUIRE(legacyStateJson.find("files") != nullptr && legacyStateJson.find("files")->isArray());
+		CHECK(legacyStateJson.find("files")->array.size() == 3);
+		CHECK(g_addonErrors == 0);
+	}
+
+	apply.enabled = false;
+	report = uni2::addon::ApplyReport{};
+	REQUIRE(uni2::addon::applyVariations(apply, &addonLog, &addonToast, &report, &error));
+	CHECK(report.removed == 4);
+	for (const VariantAssetResult& a : built.assets)
+		CHECK(!fs::exists(fs::join(root, "Mods", a.target)));
+	CHECK(g_addonErrors == 0);
+
+	// A tampered derived archive is rejected by strict validation.
+	const std::string copyDir = tmp.sub("tampered");
+	std::string copyError;
+	REQUIRE(fs::copyDirectory(built.packageDir, copyDir, &copyError));
+	std::vector<uint8_t> tampered;
+	REQUIRE(readBytes(fs::join(copyDir, "sprites/ava_chr000.cg"), tampered));
+	REQUIRE(!tampered.empty());
+	tampered.back() ^= 0x5a;
+	REQUIRE(fs::writeFile(fs::join(copyDir, "sprites/ava_chr000.cg"), tampered, &error));
+	VariantValidation rejected;
+	CHECK(!validateVariantPackage(copyDir, rejected, &error));
+	CHECK(error.find("SHA-256") != std::string::npos);
+}
+
 TEST(addon_diagnostics_export)
 {
 	TempDir* holder = nullptr;
@@ -2488,8 +2860,8 @@ local catalog = {
 }
 local status = {
   format = 1, enabled = true, ok = true, error = "", catalogOk = true,
-  hooks = { apply = "ok", remember = "ok", forget = "ok", buildLocal = "ok", publish = "ok",
-    applyCalls = 3, rememberCalls = 2, forgetCalls = 1, suppressedPackets = 4, suppressedLobbyPublishes = 5 },
+  hooks = { apply = "ok", remember = "ok", forget = "ok", slotRemember = "ok", buildLocal = "ok", publish = "ok",
+    applyCalls = 3, rememberCalls = 2, forgetCalls = 1, slotRememberCalls = 4, suppressedPackets = 4, suppressedLobbyPublishes = 5 },
   selection = { { characterId = "chr000", character = "Hyde", palette = "Alpha.pal" } },
   activeVariations = { "Hyde/Alpha" },
   generatedPalettes = { "Palettes/Hyde/Alpha.pal" },
@@ -2567,8 +2939,8 @@ assert(joined:find("Paleta bloqueada: unrelated palette in the way", 1, true), "
 assert(joined:find("[ativo]", 1, true), "active marker missing")
 assert(joined:find("Overrides de sprites ativos: 1", 1, true), "enabled status missing")
 assert(joined:find("Paletas geradas: 3 · Variações ativas: 1 · Bloqueadas: 1", 1, true), "summary missing")
-assert(joined:find("apply=ok · remember=ok · forget=ok · buildLocal=ok · publish=ok", 1, true), "hooks line missing")
-assert(joined:find("apply 3 · remember 2 · forget 1 · pacotes suprimidos 4 · lobby suprimido 5", 1, true), "hook counters missing")
+assert(joined:find("apply=ok · remember=ok · forget=ok · slotRemember=ok · buildLocal=ok · publish=ok", 1, true), "hooks line missing")
+assert(joined:find("apply 3 · remember 2 · forget 1 · slotRemember 4 · pacotes suprimidos 4 · lobby suprimido 5", 1, true), "hook counters missing")
 assert(joined:find("Hyde: Alpha.pal", 1, true), "selection line missing")
 assert(joined:find("instalados 2 · atuais 1 · removidos 0 · ignorados 1", 1, true), "report line missing")
 assert(joined:find("Colisões / bloqueios de paleta", 1, true), "collision section missing")

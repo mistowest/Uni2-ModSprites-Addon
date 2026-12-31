@@ -448,9 +448,13 @@ int main()
 			{ "name", jStr("MCP Test Project") },
 			{ "project_dir", jStr(projectDir) },
 			{ "cg_path", jStr(fs::join(charDir, "chr000.cg")) },
+			{ "csel_path", jStr(fs::join(charDir, "chr000.cg")) },
+			{ "ava_path", jStr(fs::join(charDir, "chr000.cg")) },
 			{ "extract", jBool(true) }
 		}), out));
 		MT_CHECK(out.find("project")->stringOr("character_id") == "chr000");
+		MT_CHECK(out.find("project")->find("source")->find("csel")->boolOr("present", false));
+		MT_CHECK(out.find("project")->find("source")->find("ava")->boolOr("present", false));
 		MT_CHECK(out.find("project")->find("catalog")->intOr("sprites") == 3);
 		MT_CHECK(out.find("extraction")->intOr("extracted") == 3);
 
@@ -809,6 +813,10 @@ int main()
 		diagnosticPackageDir = packageDir;
 		MT_CHECK(fs::exists(fs::join(packageDir, "manifest.json")));
 		MT_CHECK(fs::exists(fs::join(packageDir, "sprites/chr000.cg")));
+		MT_CHECK(fs::exists(fs::join(packageDir, "sprites/csel_chr000.cg")));
+		MT_CHECK(fs::exists(fs::join(packageDir, "sprites/ava_chr000.cg")));
+		MT_CHECK(out.intOr("target_paths_count", 0) == 0 || out.find("target_paths")->array.size() == 3);
+		MT_CHECK(out.find("assets") != nullptr && out.find("assets")->array.size() == 3);
 		MT_CHECK(!fs::exists(fs::join(packageDir, "sprites/0000.png")));
 		MT_CHECK(fs::exists(fs::join(packageDir, "palette.pal")));
 

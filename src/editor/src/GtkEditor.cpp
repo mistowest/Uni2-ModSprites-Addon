@@ -336,6 +336,8 @@ struct GtkEditor
 			{ ui("Stock .pal file (optional):"), nullptr, ui("Choose stock .pal file"), "*.pal", false },
 			{ ui(".pat file (optional):"), nullptr, ui("Choose .pat file"), "*.pat", false },
 			{ ui(".ha6 file (optional):"), nullptr, ui("Choose .ha6 file"), "*.ha6", false },
+			{ ui("csel template .cg (optional):"), nullptr, ui("Choose csel template .cg"), "*.cg", false },
+			{ ui("ava template .cg (optional):"), nullptr, ui("Choose ava template .cg"), "*.cg", false },
 			{ ui("Custom .pal palette (optional):"), nullptr, ui("Choose custom palette"), "*.pal", false },
 		};
 		for (size_t i = 0; i < rows.size(); ++i)
@@ -389,7 +391,9 @@ struct GtkEditor
 			options.palPath = trim(entryText(rows[3].entry));
 			options.patPath = trim(entryText(rows[4].entry));
 			options.ha6Path = trim(entryText(rows[5].entry));
-			options.palettePath = trim(entryText(rows[6].entry));
+			options.cselCgPath = trim(entryText(rows[6].entry));
+			options.avaCgPath = trim(entryText(rows[7].entry));
+			options.palettePath = trim(entryText(rows[8].entry));
 			if (options.name.empty() || options.projectDir.empty() || options.cgPath.empty())
 			{
 				showError(ui("Required fields"), ui("Provide at least the project name, the project folder and the .cg file."));

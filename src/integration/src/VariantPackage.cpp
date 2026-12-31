@@ -13,12 +13,98 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
+#include <map>
+#include <mutex>
 #include <set>
+#include <utility>
 
 namespace uni2 {
 
 namespace {
+
+// Package validation is strict but expensive (it reads, hashes and parses the
+// multi-megabyte .cg archive). The add-on validates the whole package tree on
+// every selection reconciliation, so cache a successful or failed validation
+// together with a cheap fingerprint of every file in the package directory.
+// Any added/removed/renamed/edited file changes the fingerprint and forces a
+// full revalidation.
+struct PackageFileStamp
+{
+	std::string rel;
+	bool directory = false;
+	bool symlink = false;
+	uint64_t size = 0;
+	int64_t mtime = 0;
+	std::string contentHash; // digest of small files (manifest, palette)
+
+	bool operator==(const PackageFileStamp& other) const
+	{
+		return rel == other.rel && directory == other.directory && symlink == other.symlink &&
+			size == other.size && mtime == other.mtime && contentHash == other.contentHash;
+	}
+};
+
+struct PackageCacheEntry
+{
+	std::vector<PackageFileStamp> stamps;
+	bool valid = false;
+	VariantValidation validation;
+	std::string problem;
+};
+
+std::mutex g_packageCacheLock;
+std::map<std::string, PackageCacheEntry> g_packageCache;
+
+bool fingerprintPackage(const std::string& packageDir, std::vector<PackageFileStamp>& out)
+{
+	out.clear();
+	std::error_code ec;
+	const std::filesystem::path root(packageDir);
+	std::filesystem::recursive_directory_iterator it(root, ec);
+	const std::filesystem::recursive_directory_iterator end;
+	if (ec)
+		return false;
+	for (; it != end; it.increment(ec))
+	{
+		if (ec)
+			return false;
+		const std::filesystem::file_status status = it->symlink_status(ec);
+		if (ec)
+			return false;
+		PackageFileStamp stamp;
+		stamp.rel = fs::withForwardSlashes(it->path().lexically_relative(root).generic_string());
+		stamp.symlink = std::filesystem::is_symlink(status);
+		stamp.directory = std::filesystem::is_directory(status);
+		if (!stamp.symlink && !stamp.directory && std::filesystem::is_regular_file(status))
+		{
+			stamp.size = std::filesystem::file_size(it->path(), ec);
+			if (ec)
+				return false;
+			const std::filesystem::file_time_type modified = std::filesystem::last_write_time(it->path(), ec);
+			if (ec)
+				return false;
+			stamp.mtime = static_cast<int64_t>(modified.time_since_epoch().count());
+			// Small files (manifest.json, palette.pal) are cheap to hash and
+			// catching same-size edits within one filesystem timestamp tick
+			// avoids stale cache hits. Large .cg archives rely on size/mtime:
+			// hashing them here would defeat the cache.
+			constexpr uint64_t kHashedFileLimit = 1024 * 1024;
+			if (stamp.size <= kHashedFileLimit)
+			{
+				std::vector<uint8_t> bytes;
+				if (!fs::readFile(it->path().string(), bytes, nullptr))
+					return false;
+				stamp.contentHash = sha256Hex(bytes);
+			}
+		}
+		out.push_back(std::move(stamp));
+	}
+	std::sort(out.begin(), out.end(),
+		[](const PackageFileStamp& a, const PackageFileStamp& b) { return a.rel < b.rel; });
+	return true;
+}
 
 std::string lowerCopy(std::string s)
 {
@@ -85,15 +171,31 @@ bool isSafeRelPath(const std::string& path)
 	return true;
 }
 
-bool parseVisualTarget(const std::string& target, const std::string& characterId, std::string& extOut)
+enum class VisualTargetKind
 {
-	const std::string base = "data/" + characterId + "/" + characterId;
-	if (target == base + ".cg")
-	{
-		extOut = ".cg";
-		return true;
-	}
-	return false;
+	Invalid,
+	Battle,
+	Csel,
+	Ava,
+};
+
+VisualTargetKind parseVisualTarget(const std::string& target, const std::string& characterId)
+{
+	if (target == "data/" + characterId + "/" + characterId + ".cg")
+		return VisualTargetKind::Battle;
+	if (target == "data/_csel/csel_" + characterId + ".cg")
+		return VisualTargetKind::Csel;
+	if (target == "grpdat/Network/new/avater/ava_" + characterId + ".cg")
+		return VisualTargetKind::Ava;
+	return VisualTargetKind::Invalid;
+}
+
+const char* visualTargetDescription(const std::string& characterId)
+{
+	static thread_local std::string description;
+	description = "data/" + characterId + "/" + characterId + ".cg, data/_csel/csel_" +
+		characterId + ".cg or grpdat/Network/new/avater/ava_" + characterId + ".cg";
+	return description.c_str();
 }
 
 bool getString(const JsonValue& obj, const std::string& key, std::string& out, bool required,
@@ -269,6 +371,23 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 		return false;
 	}
 
+	struct ManifestSprite
+	{
+		int id = 0;
+		int width = 0;
+		int height = 0;
+	};
+	struct BuiltAsset
+	{
+		std::string target;
+		std::string rel;
+		std::string sha256;
+		uint64_t size = 0;
+		uint64_t images = 0;
+		std::vector<ManifestSprite> sprites;
+		std::vector<uint8_t> bytes;
+	};
+
 	std::vector<uint8_t> cgBytes;
 	ReconstructReport report;
 	std::string detail;
@@ -279,6 +398,93 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 		setError(error, "cannot reconstruct cg: " + detail);
 		return false;
 	}
+
+	const std::string characterId = project.characterId;
+	const std::string cgRel = "sprites/" + characterId + ".cg";
+	std::vector<BuiltAsset> builtAssets;
+	{
+		BuiltAsset primary;
+		primary.target = "data/" + characterId + "/" + characterId + ".cg";
+		primary.rel = cgRel;
+		primary.sha256 = sha256Hex(cgBytes);
+		primary.size = cgBytes.size();
+		primary.images = project.cgFile.imageCount();
+		for (int id : editedIds)
+		{
+			const SpriteEntry& entry = project.catalog.sprites[static_cast<size_t>(id)];
+			primary.sprites.push_back(ManifestSprite{ id, entry.width, entry.height });
+		}
+		primary.bytes = cgBytes;
+		builtAssets.push_back(std::move(primary));
+	}
+
+	auto deriveOptional = [&](const OriginalFile& source, const CgFile& templateCg, const char* kind) -> bool
+	{
+		if (source.file.empty() || templateCg.imageCount() == 0)
+			return true;
+		std::map<std::string, std::vector<const SpriteEdit*>> editsByName;
+		for (const SpriteEdit& edit : edits)
+		{
+			if (edit.id < 0 || static_cast<size_t>(edit.id) >= project.cgFile.imageCount())
+				continue;
+			const std::string& name = project.cgFile.image(static_cast<size_t>(edit.id)).name;
+			if (!name.empty())
+				editsByName[name].push_back(&edit);
+		}
+		std::vector<SpriteEdit> derivedEdits;
+		std::vector<ManifestSprite> derivedSprites;
+		for (size_t tid = 0; tid < templateCg.imageCount(); ++tid)
+		{
+			const CgImageInfo& info = templateCg.image(tid);
+			if (!info.supported || info.name.empty())
+				continue;
+			const auto found = editsByName.find(info.name);
+			if (found == editsByName.end())
+				continue;
+			for (const SpriteEdit* edit : found->second)
+			{
+				if (edit == nullptr || edit->image.width != info.width() || edit->image.height != info.height())
+					continue;
+				CgBitmap existing;
+				std::string readDetail;
+				if (!templateCg.readImage(tid, existing, &readDetail))
+					continue;
+				if (existing.pixels == edit->image.indices)
+					continue;
+				SpriteEdit derived = *edit;
+				derived.id = static_cast<int>(tid);
+				derivedEdits.push_back(std::move(derived));
+				derivedSprites.push_back(ManifestSprite{ static_cast<int>(tid), info.width(), info.height() });
+				break;
+			}
+		}
+		if (derivedEdits.empty())
+			return true;
+		std::vector<uint8_t> derivedBytes;
+		ReconstructReport derivedReport;
+		std::string derivedDetail;
+		if (!reconstructCg(templateCg, derivedEdits, derivedBytes, derivedReport, &derivedDetail))
+		{
+			setError(error, std::string("cannot reconstruct ") + kind + " cg: " + derivedDetail);
+			return false;
+		}
+		BuiltAsset asset;
+		asset.target = std::string(kind) == "csel"
+			? "data/_csel/csel_" + characterId + ".cg"
+			: "grpdat/Network/new/avater/ava_" + characterId + ".cg";
+		asset.rel = std::string("sprites/") + kind + "_" + characterId + ".cg";
+		asset.sha256 = derivedReport.rebuiltSha256;
+		asset.size = derivedBytes.size();
+		asset.images = templateCg.imageCount();
+		asset.sprites = std::move(derivedSprites);
+		asset.bytes = std::move(derivedBytes);
+		builtAssets.push_back(std::move(asset));
+		return true;
+	};
+
+	if (!deriveOptional(project.csel, project.cselCgFile, "csel") ||
+		!deriveOptional(project.ava, project.avaCgFile, "ava"))
+		return false;
 
 	bool paletteIncluded = false;
 	std::vector<uint8_t> paletteBytes;
@@ -304,27 +510,6 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 		paletteIncluded = true;
 	}
 
-	const std::string characterId = project.characterId;
-	const std::string cgRel = "sprites/" + characterId + ".cg";
-	const std::string target = "data/" + characterId + "/" + characterId + ".cg";
-
-	struct ManifestSprite
-	{
-		int id = 0;
-		int width = 0;
-		int height = 0;
-	};
-	std::vector<ManifestSprite> manifestSprites;
-	for (int id : editedIds)
-	{
-		const SpriteEntry& entry = project.catalog.sprites[static_cast<size_t>(id)];
-		ManifestSprite ms;
-		ms.id = id;
-		ms.width = entry.width;
-		ms.height = entry.height;
-		manifestSprites.push_back(ms);
-	}
-
 	const uint64_t paletteSize = paletteBytes.size();
 	const std::string paletteHash = paletteIncluded ? sha256Hex(paletteBytes) : std::string();
 
@@ -348,17 +533,37 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 
 	w.key("assets");
 	w.beginArray();
-	w.beginObject();
-	w.field("target", target);
-	w.field("path", cgRel);
-	w.field("size", static_cast<uint64_t>(cgBytes.size()));
-	w.field("sha256", sha256Hex(cgBytes));
-	w.endObject();
+	for (size_t assetIndex = 0; assetIndex < builtAssets.size(); ++assetIndex)
+	{
+		const BuiltAsset& asset = builtAssets[assetIndex];
+		w.beginObject();
+		w.field("target", asset.target);
+		w.field("path", asset.rel);
+		w.field("size", asset.size);
+		w.field("sha256", asset.sha256);
+		if (assetIndex != 0)
+		{
+			// Optional derived archives (csel/ava) carry their own edited
+			// sprite metadata so validation can check IDs and dimensions.
+			w.key("sprites");
+			w.beginArray();
+			for (const ManifestSprite& ms : asset.sprites)
+			{
+				w.beginObject();
+				w.field("id", ms.id);
+				w.field("width", ms.width);
+				w.field("height", ms.height);
+				w.endObject();
+			}
+			w.endArray();
+		}
+		w.endObject();
+	}
 	w.endArray();
 
 	w.key("sprites");
 	w.beginArray();
-	for (const ManifestSprite& ms : manifestSprites)
+	for (const ManifestSprite& ms : builtAssets[0].sprites)
 	{
 		w.beginObject();
 		w.field("id", ms.id);
@@ -423,8 +628,11 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 		return false;
 	};
 
-	if (!fs::writeFile(fs::join(packageDir, cgRel), cgBytes, &detail))
-		return failAndClean(detail);
+	for (const BuiltAsset& asset : builtAssets)
+	{
+		if (!fs::writeFile(fs::join(packageDir, asset.rel), asset.bytes, &detail))
+			return failAndClean(detail);
+	}
 	if (paletteIncluded && !fs::writeFile(fs::join(packageDir, "palette.pal"), paletteBytes, &detail))
 		return failAndClean(detail);
 	if (!fs::writeFile(fs::join(packageDir, "manifest.json"), manifestText, &detail))
@@ -437,16 +645,16 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 	VariantBuildResult r;
 	r.packageDir = fs::absolute(packageDir);
 	r.manifestPath = fs::join(r.packageDir, "manifest.json");
-	r.cgPath = fs::join(r.packageDir, cgRel);
+	r.cgPath = fs::join(r.packageDir, builtAssets[0].rel);
 	r.characterId = characterId;
 	r.characterFolder = folder;
 	r.variantId = options.id;
 	r.variantName = options.name;
-	r.cgSha256 = sha256Hex(cgBytes);
-	r.cgSize = cgBytes.size();
-	for (const ManifestSprite& ms : manifestSprites)
+	r.cgSha256 = builtAssets[0].sha256;
+	r.cgSize = builtAssets[0].size;
+	for (const ManifestSprite& ms : builtAssets[0].sprites)
 		r.spriteIds.push_back(ms.id);
-	r.spriteCount = manifestSprites.size();
+	r.spriteCount = builtAssets[0].sprites.size();
 	r.manifestFormat = kVariantManifestFormat;
 	r.paletteIncluded = paletteIncluded;
 	if (paletteIncluded)
@@ -455,7 +663,19 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 		r.paletteSha256 = paletteHash;
 	}
 	r.files.push_back("manifest.json");
-	r.files.push_back(cgRel);
+	for (const BuiltAsset& asset : builtAssets)
+	{
+		r.files.push_back(asset.rel);
+		VariantAssetResult ar;
+		ar.target = asset.target;
+		ar.path = asset.rel;
+		ar.sha256 = asset.sha256;
+		ar.size = asset.size;
+		ar.images = asset.images;
+		for (const ManifestSprite& ms : asset.sprites)
+			ar.spriteIds.push_back(ms.id);
+		r.assets.push_back(std::move(ar));
+	}
 	if (paletteIncluded)
 		r.files.push_back("palette.pal");
 	result = std::move(r);
@@ -578,189 +798,274 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 	}
 
 	const JsonValue* const assets = manifest.find("assets");
-	if (assets == nullptr || !assets->isArray() || assets->array.size() != 1)
+	if (assets == nullptr || !assets->isArray() || assets->array.empty() || assets->array.size() > 3)
 	{
-		setError(error, "manifest.assets must contain exactly one visual archive entry");
-		return false;
-	}
-	const JsonValue& asset = assets->array[0];
-	if (!asset.isObject())
-	{
-		setError(error, "manifest.assets[0] must be an object");
-		return false;
-	}
-	std::string target;
-	std::string assetRel;
-	std::string assetExt;
-	if (!getString(asset, "target", target, true, "manifest.assets[0]", error) ||
-		!parseVisualTarget(target, out.characterId, assetExt))
-	{
-		setError(error, "asset target must be data/" + out.characterId + "/" + out.characterId + ".cg (got '" + target + "')");
-		return false;
-	}
-	if (!getString(asset, "path", assetRel, true, "manifest.assets[0]", error) ||
-		!isSafeRelPath(assetRel) || !startsWith(assetRel, "sprites/") || !endsWith(assetRel, assetExt))
-	{
-		setError(error, "asset path must be a safe relative sprites/ path matching the target extension");
-		return false;
-	}
-	uint64_t assetSize = 0;
-	std::string assetSha;
-	if (!getUInt(asset, "size", assetSize, "manifest.assets[0]", error) ||
-		!getSha(asset, "sha256", assetSha, "manifest.assets[0]", error))
-		return false;
-
-	std::vector<uint8_t> assetBytes;
-	const std::string assetFull = fs::join(packageDir, assetRel);
-	if (!fs::readFile(assetFull, assetBytes, &detail))
-	{
-		setError(error, "asset: " + detail);
-		return false;
-	}
-	if (assetBytes.size() != assetSize)
-	{
-		setError(error, "asset size mismatch for " + assetRel);
-		return false;
-	}
-	if (sha256Hex(assetBytes) != assetSha)
-	{
-		setError(error, "asset SHA-256 mismatch for " + assetRel);
+		setError(error, "manifest.assets must contain between 1 and 3 visual archive entries");
 		return false;
 	}
 
 	std::set<std::string> expectedFiles;
 	expectedFiles.insert("manifest.json");
-	expectedFiles.insert(assetRel);
-	out.targetPaths.push_back(target);
-	out.cgSha256 = assetSha;
-	out.cgSize = assetSize;
+	std::set<std::string> seenTargets;
 
-	CgFile cgFile;
-	if (!cgFile.parse(assetBytes, &detail))
+	auto validateSpriteList = [&](const JsonValue& list, const CgFile& cgFile, const std::string& assetRel,
+		const std::string& listName, std::vector<int>& idsOut) -> bool
 	{
-		setError(error, "asset .cg does not parse: " + detail);
-		return false;
-	}
-	if (!cgFile.inPlaceSafe())
-	{
-		setError(error, "asset .cg is not in-place safe");
-		return false;
-	}
-	if (cgFile.imageCount() == 0)
-	{
-		setError(error, "asset .cg contains no images");
-		return false;
-	}
-	out.cgImages = cgFile.imageCount();
-
-	const JsonValue* const sprites = manifest.find("sprites");
-	if (sprites == nullptr || !sprites->isArray())
-	{
-		setError(error, "manifest.sprites must be an array");
-		return false;
-	}
-	if (sprites->array.empty())
-	{
-		setError(error, ".cg variation must override at least one sprite");
-		return false;
-	}
-	std::set<int> seenIds;
-	for (size_t i = 0; i < sprites->array.size(); ++i)
-	{
-		const JsonValue& s = sprites->array[i];
-		const std::string ctx = "manifest.sprites[" + std::to_string(i) + "]";
-		if (!s.isObject())
+		if (!list.isArray())
 		{
-			setError(error, ctx + " must be an object");
+			setError(error, listName + " must be an array");
 			return false;
 		}
-		int id = -1;
-		int width = 0;
-		int height = 0;
-		if (!legacyFormat)
+		if (list.array.empty())
 		{
-			for (const auto& entry : s.object)
+			setError(error, listName + " must override at least one sprite");
+			return false;
+		}
+		std::set<int> seenIds;
+		for (size_t i = 0; i < list.array.size(); ++i)
+		{
+			const JsonValue& s = list.array[i];
+			const std::string ctx = listName + "[" + std::to_string(i) + "]";
+			if (!s.isObject())
 			{
-				if (entry.first != "id" && entry.first != "width" && entry.first != "height")
+				setError(error, ctx + " must be an object");
+				return false;
+			}
+			int id = -1;
+			int width = 0;
+			int height = 0;
+			if (!legacyFormat)
+			{
+				for (const auto& entry : s.object)
 				{
-					setError(error, ctx + " has unsupported field '" + entry.first + "' in manifest format 2");
-					return false;
+					if (entry.first != "id" && entry.first != "width" && entry.first != "height")
+					{
+						setError(error, ctx + " has unsupported field '" + entry.first + "' in manifest format 2");
+						return false;
+					}
 				}
 			}
-		}
-		if (!getInt(s, "id", id, ctx, error) || id < 0 || static_cast<size_t>(id) >= cgFile.imageCount())
-		{
-			setError(error, ctx + ".id is out of range for " + assetRel);
-			return false;
-		}
-		if (!seenIds.insert(id).second)
-		{
-			setError(error, "duplicate sprite id " + std::to_string(id) + " in manifest.sprites");
-			return false;
-		}
-		if (!getInt(s, "width", width, ctx, error) || !getInt(s, "height", height, ctx, error))
-			return false;
-
-		const CgImageInfo& info = cgFile.image(static_cast<size_t>(id));
-		if (!info.supported)
-		{
-			setError(error, ctx + " references an unsupported image slot");
-			return false;
-		}
-		if (width != info.width() || height != info.height())
-		{
-			setError(error, ctx + " dimensions do not match cg image bounds");
-			return false;
-		}
-
-		if (legacyFormat)
-		{
-			std::string rel;
-			std::string sha;
-			uint64_t size = 0;
-			if (!getString(s, "path", rel, true, ctx, error) || !isSafeRelPath(rel) ||
-				!startsWith(rel, "sprites/") || !endsWith(rel, ".png"))
+			if (!getInt(s, "id", id, ctx, error) || id < 0 || static_cast<size_t>(id) >= cgFile.imageCount())
 			{
-				setError(error, ctx + ".path must be a safe relative sprites/*.png path");
+				setError(error, ctx + ".id is out of range for " + assetRel);
 				return false;
 			}
-			if (!getUInt(s, "size", size, ctx, error) || !getSha(s, "sha256", sha, ctx, error))
+			if (!seenIds.insert(id).second)
+			{
+				setError(error, "duplicate sprite id " + std::to_string(id) + " in " + listName);
+				return false;
+			}
+			if (!getInt(s, "width", width, ctx, error) || !getInt(s, "height", height, ctx, error))
 				return false;
 
-			std::vector<uint8_t> pngBytes;
-			if (!fs::readFile(fs::join(packageDir, rel), pngBytes, &detail))
+			const CgImageInfo& info = cgFile.image(static_cast<size_t>(id));
+			if (!info.supported)
 			{
-				setError(error, ctx + ": " + detail);
+				setError(error, ctx + " references an unsupported image slot");
 				return false;
 			}
-			if (pngBytes.size() != size || sha256Hex(pngBytes) != sha)
+			if (width != info.width() || height != info.height())
 			{
-				setError(error, ctx + " PNG size/hash mismatch");
+				setError(error, ctx + " dimensions do not match cg image bounds");
 				return false;
 			}
-			IndexedImage indexed;
-			if (!decodePngIndexed(pngBytes, indexed, &detail))
+
+			if (legacyFormat)
 			{
-				setError(error, ctx + " sprite PNG: " + detail);
-				return false;
+				std::string rel;
+				std::string sha;
+				uint64_t size = 0;
+				if (!getString(s, "path", rel, true, ctx, error) || !isSafeRelPath(rel) ||
+					!startsWith(rel, "sprites/") || !endsWith(rel, ".png"))
+				{
+					setError(error, ctx + ".path must be a safe relative sprites/*.png path");
+					return false;
+				}
+				if (!getUInt(s, "size", size, ctx, error) || !getSha(s, "sha256", sha, ctx, error))
+					return false;
+
+				std::vector<uint8_t> pngBytes;
+				if (!fs::readFile(fs::join(packageDir, rel), pngBytes, &detail))
+				{
+					setError(error, ctx + ": " + detail);
+					return false;
+				}
+				if (pngBytes.size() != size || sha256Hex(pngBytes) != sha)
+				{
+					setError(error, ctx + " PNG size/hash mismatch");
+					return false;
+				}
+				IndexedImage indexed;
+				if (!decodePngIndexed(pngBytes, indexed, &detail))
+				{
+					setError(error, ctx + " sprite PNG: " + detail);
+					return false;
+				}
+				CgBitmap bitmap;
+				if (!cgFile.readImage(static_cast<size_t>(id), bitmap, &detail))
+				{
+					setError(error, ctx + " cannot decode cg image: " + detail);
+					return false;
+				}
+				if (indexed.width != bitmap.width || indexed.height != bitmap.height ||
+					indexed.indices != bitmap.pixels)
+				{
+					setError(error, ctx + " PNG pixels do not match the pixels stored in the .cg asset");
+					return false;
+				}
+				expectedFiles.insert(rel);
 			}
-			CgBitmap bitmap;
-			if (!cgFile.readImage(static_cast<size_t>(id), bitmap, &detail))
-			{
-				setError(error, ctx + " cannot decode cg image: " + detail);
-				return false;
-			}
-			if (indexed.width != bitmap.width || indexed.height != bitmap.height ||
-				indexed.indices != bitmap.pixels)
-			{
-				setError(error, ctx + " PNG pixels do not match the pixels stored in the .cg asset");
-				return false;
-			}
-			expectedFiles.insert(rel);
+			idsOut.push_back(id);
 		}
-		out.spriteIds.push_back(id);
+		std::sort(idsOut.begin(), idsOut.end());
+		return true;
+	};
+
+	std::vector<int> primarySpriteIds;
+	for (size_t ai = 0; ai < assets->array.size(); ++ai)
+	{
+		const JsonValue& asset = assets->array[ai];
+		const std::string actx = "manifest.assets[" + std::to_string(ai) + "]";
+		if (!asset.isObject())
+		{
+			setError(error, actx + " must be an object");
+			return false;
+		}
+		std::string target;
+		std::string assetRel;
+		VisualTargetKind kind = VisualTargetKind::Invalid;
+		if (!getString(asset, "target", target, true, actx, error))
+			return false;
+		kind = parseVisualTarget(target, out.characterId);
+		if (kind == VisualTargetKind::Invalid)
+		{
+			setError(error, "asset target must be " + std::string(visualTargetDescription(out.characterId)) + " (got '" + target + "')");
+			return false;
+		}
+		if (ai == 0 && kind != VisualTargetKind::Battle)
+		{
+			setError(error, actx + " must be the battle archive target data/" + out.characterId + "/" + out.characterId + ".cg");
+			return false;
+		}
+		if (kind == VisualTargetKind::Battle && ai != 0)
+		{
+			setError(error, "battle archive must be the first manifest asset");
+			return false;
+		}
+		if (legacyFormat && kind != VisualTargetKind::Battle)
+		{
+			setError(error, "manifest format 1 allows only the battle archive target");
+			return false;
+		}
+		if (!seenTargets.insert(target).second)
+		{
+			setError(error, "duplicate asset target '" + target + "'");
+			return false;
+		}
+		std::string expectedRel = "sprites/" + out.characterId + ".cg";
+		if (kind == VisualTargetKind::Csel)
+			expectedRel = "sprites/csel_" + out.characterId + ".cg";
+		else if (kind == VisualTargetKind::Ava)
+			expectedRel = "sprites/ava_" + out.characterId + ".cg";
+		if (!getString(asset, "path", assetRel, true, actx, error) || assetRel != expectedRel)
+		{
+			setError(error, actx + ".path must be '" + expectedRel + "'");
+			return false;
+		}
+		if (!legacyFormat)
+		{
+			for (const auto& entry : asset.object)
+			{
+				if (entry.first == "target" || entry.first == "path" || entry.first == "size" || entry.first == "sha256")
+					continue;
+				if (entry.first == "sprites" && kind != VisualTargetKind::Battle)
+					continue;
+				setError(error, actx + " has unsupported field '" + entry.first + "' in manifest format 2");
+				return false;
+			}
+		}
+		uint64_t assetSize = 0;
+		std::string assetSha;
+		if (!getUInt(asset, "size", assetSize, actx, error) ||
+			!getSha(asset, "sha256", assetSha, actx, error))
+			return false;
+
+		std::vector<uint8_t> assetBytes;
+		const std::string assetFull = fs::join(packageDir, assetRel);
+		if (!fs::readFile(assetFull, assetBytes, &detail))
+		{
+			setError(error, "asset: " + detail);
+			return false;
+		}
+		if (assetBytes.size() != assetSize)
+		{
+			setError(error, "asset size mismatch for " + assetRel);
+			return false;
+		}
+		if (sha256Hex(assetBytes) != assetSha)
+		{
+			setError(error, "asset SHA-256 mismatch for " + assetRel);
+			return false;
+		}
+		expectedFiles.insert(assetRel);
+
+		CgFile cgFile;
+		if (!cgFile.parse(assetBytes, &detail))
+		{
+			setError(error, "asset .cg does not parse: " + detail);
+			return false;
+		}
+		if (!cgFile.inPlaceSafe())
+		{
+			setError(error, "asset .cg is not in-place safe");
+			return false;
+		}
+		if (cgFile.imageCount() == 0)
+		{
+			setError(error, "asset .cg contains no images");
+			return false;
+		}
+
+		VariantAssetValidation av;
+		av.target = target;
+		av.path = assetRel;
+		av.sha256 = assetSha;
+		av.size = assetSize;
+		av.images = cgFile.imageCount();
+		std::memcpy(av.embeddedPalette.bytes.data(), cgFile.embeddedPalette().data(), pal::kRowBytes);
+
+		out.targetPaths.push_back(target);
+		if (kind == VisualTargetKind::Battle)
+		{
+			out.sourceRel = assetRel;
+			out.cgSha256 = assetSha;
+			out.cgSize = assetSize;
+			out.cgImages = cgFile.imageCount();
+			out.embeddedPalette = av.embeddedPalette;
+
+			const JsonValue* const sprites = manifest.find("sprites");
+			if (sprites == nullptr)
+			{
+				setError(error, "manifest.sprites is required");
+				return false;
+			}
+			if (!validateSpriteList(*sprites, cgFile, assetRel, "manifest.sprites", primarySpriteIds))
+				return false;
+		}
+		else
+		{
+			const JsonValue* sprites = asset.find("sprites");
+			if (sprites == nullptr)
+			{
+				setError(error, actx + ".sprites is required for optional derived archives");
+				return false;
+			}
+			if (!validateSpriteList(*sprites, cgFile, assetRel, actx + ".sprites", av.spriteIds))
+				return false;
+		}
+		out.assets.push_back(std::move(av));
 	}
-	std::sort(out.spriteIds.begin(), out.spriteIds.end());
+	out.spriteIds = std::move(primarySpriteIds);
 
 	const JsonValue* const palette = manifest.find("palette");
 	if (palette != nullptr && !palette->isNull())
@@ -792,7 +1097,8 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 			return false;
 		}
 		PaletteRow row;
-		if (!pal::parseFile(palBytes, row, nullptr, &detail))
+		PaletteInfo info;
+		if (!pal::parseFile(palBytes, row, &info, &detail))
 		{
 			setError(error, "palette.pal does not parse: " + detail);
 			return false;
@@ -800,6 +1106,8 @@ bool validateVariantPackage(const std::string& packageDir, VariantValidation& ou
 		expectedFiles.insert(rel);
 		out.hasPalette = true;
 		out.paletteSha256 = sha;
+		out.paletteRow = row;
+		out.paletteInfo = info;
 	}
 
 	// Only the declared regular files may exist in the package.
@@ -921,6 +1229,7 @@ bool listInstalledVariants(const std::string& uni2ImRoot, std::vector<InstalledV
 	std::vector<std::string> characterDirs;
 	if (!fs::listSubdirectories(packages, characterDirs, error))
 		return false;
+	std::set<std::string> seenPackages;
 	for (const std::string& characterDir : characterDirs)
 	{
 		const std::string characterPath = fs::join(packages, characterDir);
@@ -939,23 +1248,71 @@ bool listInstalledVariants(const std::string& uni2ImRoot, std::vector<InstalledV
 			InstalledVariantInfo info;
 			info.path = fs::absolute(candidate);
 			info.characterFolder = characterDir;
-			VariantValidation validation;
-			if (validateVariantPackage(candidate, validation, &detail))
+			seenPackages.insert(info.path);
+
+			std::vector<PackageFileStamp> stamps;
+			const bool fingerprinted = fingerprintPackage(candidate, stamps);
+			PackageCacheEntry cached;
+			bool cacheHit = false;
+			if (fingerprinted)
+			{
+				std::lock_guard<std::mutex> lock(g_packageCacheLock);
+				const auto found = g_packageCache.find(info.path);
+				if (found != g_packageCache.end() && found->second.stamps == stamps)
+				{
+					cached = found->second;
+					cacheHit = true;
+				}
+			}
+
+			if (!cacheHit)
+			{
+				VariantValidation validation;
+				const bool valid = validateVariantPackage(candidate, validation, &detail);
+				PackageCacheEntry entry;
+				entry.stamps = std::move(stamps);
+				entry.valid = valid;
+				entry.validation = validation;
+				entry.problem = valid ? std::string() : detail;
+				if (fingerprinted)
+				{
+					std::lock_guard<std::mutex> lock(g_packageCacheLock);
+					if (g_packageCache.size() >= 1024)
+						g_packageCache.clear();
+					g_packageCache[info.path] = entry;
+				}
+				cached = std::move(entry);
+			}
+
+			info.validation = cached.validation;
+			if (cached.valid)
 			{
 				info.valid = true;
-				info.variantId = validation.variantId;
-				info.variantName = validation.variantName;
-				info.characterId = validation.characterId;
-				info.manifestFormat = validation.manifestFormat;
+				info.variantId = cached.validation.variantId;
+				info.variantName = cached.validation.variantName;
+				info.characterId = cached.validation.characterId;
+				info.manifestFormat = cached.validation.manifestFormat;
 			}
 			else
 			{
 				info.valid = false;
 				info.variantName = variationDir;
-				info.problem = detail;
-				info.manifestFormat = validation.manifestFormat;
+				info.problem = cached.problem.empty() ? std::string("invalid variation package") : cached.problem;
+				info.manifestFormat = cached.validation.manifestFormat;
 			}
 			out.push_back(std::move(info));
+		}
+	}
+	{
+		// Drop entries for packages that disappeared from the tree so the
+		// cache stays bounded to the currently installed variations.
+		std::lock_guard<std::mutex> lock(g_packageCacheLock);
+		for (auto it = g_packageCache.begin(); it != g_packageCache.end();)
+		{
+			if (seenPackages.count(it->first) == 0)
+				it = g_packageCache.erase(it);
+			else
+				++it;
 		}
 	}
 	return true;

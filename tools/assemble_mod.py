@@ -15,7 +15,9 @@ folder next to uni2.exe is produced.
 
 Legacy format 1 packages with PNG previews are accepted as input and compiled
 without copying their PNG files. Staged format 2 packages contain manifest.json,
-sprites/chrNNN.cg and optional palette.pal; the assembler refuses PNG files
+sprites/chrNNN.cg (battle) plus optional sprites/csel_chrNNN.cg and
+sprites/ava_chrNNN.cg derived archives, and optional palette.pal; the
+assembler refuses PNG files
 under UNI2-IM/Packs/ModSprites and UNI2-IM/Palettes. Existing unrelated .pal
 files are never overwritten.
 
@@ -346,12 +348,33 @@ def is_generated_palette_for(data: bytes, variation_folder: str) -> bool:
         GENERATED_PALETTE_MARKER in info.get('description', b'')
 
 
+VISUAL_TARGET_KINDS = ('battle', 'csel', 'ava')
+
+
+def visual_target_for(kind: str, character_id: str) -> tuple[str, str]:
+    if kind == 'battle':
+        return f'data/{character_id}/{character_id}.cg', f'sprites/{character_id}.cg'
+    if kind == 'csel':
+        return f'data/_csel/csel_{character_id}.cg', f'sprites/csel_{character_id}.cg'
+    return f'grpdat/Network/new/avater/ava_{character_id}.cg', f'sprites/ava_{character_id}.cg'
+
+
+def classify_visual_target(target, character_id: str):
+    for kind in VISUAL_TARGET_KINDS:
+        allowed, rel = visual_target_for(kind, character_id)
+        if target == allowed:
+            return kind, rel
+    return None, None
+
+
 def validate_package_structure(package_dir: Path) -> dict:
     """Validate a format 1 or format 2 variation package directory.
 
     The C++ CLI is the authoritative validator (including PNG pixel round-trip
     for legacy packages) and is invoked as a second check when available. This
     Python pass keeps compilation and assembly safe even without the CLI.
+    Format 2 packages may carry the battle .cg plus optional csel/ava derived
+    .cg archives; legacy format 1 carries only the battle .cg and PNG previews.
     """
     manifest = load_manifest(package_dir)
     fmt = manifest.get('format')
@@ -387,79 +410,125 @@ def validate_package_structure(package_dir: Path) -> dict:
         raise ValidationError(f'{package_dir}: manifest.safety flags do not match the allowed visual-only policy')
 
     assets = manifest.get('assets')
-    if not isinstance(assets, list) or len(assets) != 1:
-        raise ValidationError(f'{package_dir}: manifest.assets must contain exactly one .cg asset')
-    asset = assets[0]
-    if not isinstance(asset, dict):
-        raise ValidationError(f'{package_dir}: manifest.assets entries must be objects')
-    allowed_target = f'data/{character_id}/{character_id}.cg'
-    if asset.get('target') != allowed_target:
-        raise ValidationError(
-            f'{package_dir}: asset target must be {allowed_target} (got {asset.get("target")!r}); '
-            'only .cg sprite overrides are supported by the native add-on'
-        )
-    asset_rel = asset.get('path')
-    if not is_safe_relative(asset_rel) or not asset_rel.startswith('sprites/') \
-            or not asset_rel.lower().endswith('.cg') or '/' in asset_rel[len('sprites/'):]:
-        raise ValidationError(f'{package_dir}: unsafe or mismatched asset path {asset_rel!r}')
-    asset_path = package_dir / asset_rel
-    if asset_path.is_symlink() or not asset_path.is_file():
-        raise ValidationError(f'{package_dir}: asset file is missing: {asset_rel}')
-    expected_size = asset.get('size')
-    if not is_nonneg_int(expected_size) or expected_size <= 0 or asset_path.stat().st_size != expected_size:
-        raise ValidationError(f'{package_dir}: asset size check failed for {asset_rel}')
-    expected_sha = asset.get('sha256')
-    if not is_sha256(expected_sha) or sha256_file(asset_path) != expected_sha:
-        raise ValidationError(f'{package_dir}: asset SHA-256 mismatch for {asset_rel}')
-    try:
-        cg_images = parse_cg_metadata(asset_path.read_bytes())
-    except ValidationError as exc:
-        raise ValidationError(f'{package_dir}: {asset_rel}: {exc}') from exc
+    if not isinstance(assets, list) or not 1 <= len(assets) <= 3:
+        raise ValidationError(f'{package_dir}: manifest.assets must contain between 1 and 3 .cg assets')
 
-    sprites = manifest.get('sprites')
-    if not isinstance(sprites, list) or not sprites:
-        raise ValidationError(f'{package_dir}: a .cg variation must list at least one edited sprite')
-    seen_ids: set[int] = set()
-    compiled_sprites = []
-    sprite_paths: set[str] = set()
-    for index, item in enumerate(sprites):
-        if not isinstance(item, dict):
-            raise ValidationError(f'{package_dir}: manifest.sprites entries must be objects')
-        ctx = f'{package_dir}: manifest.sprites[{index}]'
+    expected = {'manifest.json'}
+
+    def validate_sprite_list(items, cg_images, asset_rel, ctx_prefix):
+        if not isinstance(items, list) or not items:
+            raise ValidationError(f'{ctx_prefix} must list at least one edited sprite')
+        seen_ids: set[int] = set()
+        compiled = []
+        sprite_paths: set[str] = set()
+        for index, item in enumerate(items):
+            if not isinstance(item, dict):
+                raise ValidationError(f'{ctx_prefix}[{index}] must be an object')
+            ctx = f'{ctx_prefix}[{index}]'
+            if not legacy:
+                extra = sorted(set(item) - {'id', 'width', 'height'})
+                if extra:
+                    raise ValidationError(f'{ctx}: unsupported field(s) in format 2: {", ".join(extra)}')
+            sprite_id = item.get('id')
+            if not is_nonneg_int(sprite_id) or sprite_id >= len(cg_images):
+                raise ValidationError(f'{ctx}: sprite id is out of range for {asset_rel}')
+            if sprite_id in seen_ids:
+                raise ValidationError(f'{ctx}: duplicate sprite id {sprite_id}')
+            seen_ids.add(sprite_id)
+            width = item.get('width')
+            height = item.get('height')
+            if not is_nonneg_int(width) or not is_nonneg_int(height):
+                raise ValidationError(f'{ctx}: width and height must be non-negative integers')
+            info = cg_images[sprite_id]
+            if info is None:
+                raise ValidationError(f'{ctx}: references an unsupported image slot')
+            if width != info['width'] or height != info['height']:
+                raise ValidationError(f'{ctx}: dimensions do not match cg image bounds')
+            if legacy:
+                rel = item.get('path')
+                if not is_safe_relative(rel) or not rel.startswith('sprites/') or not rel.lower().endswith('.png') \
+                        or '/' in rel[len('sprites/'):]:
+                    raise ValidationError(f'{ctx}: unsafe sprite path {rel!r}')
+                file_path = package_dir / rel
+                if file_path.is_symlink() or not file_path.is_file():
+                    raise ValidationError(f'{ctx}: sprite preview is missing: {rel}')
+                size = item.get('size')
+                sha = item.get('sha256')
+                if not is_nonneg_int(size) or file_path.stat().st_size != size \
+                        or not is_sha256(sha) or sha256_file(file_path) != sha:
+                    raise ValidationError(f'{ctx}: sprite hash/size mismatch for {rel}')
+                sprite_paths.add(rel)
+            compiled.append({'id': sprite_id, 'width': width, 'height': height})
+        compiled.sort(key=lambda s: s['id'])
+        return compiled, sprite_paths
+
+    asset_infos = []
+    seen_targets: set[str] = set()
+    for ai, asset in enumerate(assets):
+        actx = f'{package_dir}: manifest.assets[{ai}]'
+        if not isinstance(asset, dict):
+            raise ValidationError(f'{package_dir}: manifest.assets entries must be objects')
+        target = asset.get('target')
+        kind, expected_rel = classify_visual_target(target, character_id)
+        if kind is None:
+            raise ValidationError(
+                f'{actx}: asset target must be data/{character_id}/{character_id}.cg, '
+                f'data/_csel/csel_{character_id}.cg or grpdat/Network/new/avater/ava_{character_id}.cg '
+                f'(got {target!r})'
+            )
+        if ai == 0 and kind != 'battle':
+            raise ValidationError(f'{actx}: first asset must be the battle archive {expected_rel}')
+        if kind == 'battle' and ai != 0:
+            raise ValidationError(f'{package_dir}: battle archive must be the first manifest asset')
+        if legacy and kind != 'battle':
+            raise ValidationError(f'{package_dir}: manifest format 1 allows only the battle archive target')
+        if target in seen_targets:
+            raise ValidationError(f'{actx}: duplicate asset target {target!r}')
+        seen_targets.add(target)
         if not legacy:
-            extra = sorted(set(item) - {'id', 'width', 'height'})
+            allowed_fields = {'target', 'path', 'size', 'sha256'}
+            if kind != 'battle':
+                allowed_fields.add('sprites')
+            extra = sorted(set(asset) - allowed_fields)
             if extra:
-                raise ValidationError(f'{ctx}: unsupported field(s) in format 2: {", ".join(extra)}')
-        sprite_id = item.get('id')
-        if not is_nonneg_int(sprite_id) or sprite_id >= len(cg_images):
-            raise ValidationError(f'{ctx}: sprite id is out of range for {asset_rel}')
-        if sprite_id in seen_ids:
-            raise ValidationError(f'{ctx}: duplicate sprite id {sprite_id}')
-        seen_ids.add(sprite_id)
-        width = item.get('width')
-        height = item.get('height')
-        if not is_nonneg_int(width) or not is_nonneg_int(height):
-            raise ValidationError(f'{ctx}: width and height must be non-negative integers')
-        info = cg_images[sprite_id]
-        if info is None:
-            raise ValidationError(f'{ctx}: references an unsupported image slot')
-        if width != info['width'] or height != info['height']:
-            raise ValidationError(f'{ctx}: dimensions do not match cg image bounds')
-        if legacy:
-            rel = item.get('path')
-            if not is_safe_relative(rel) or not rel.startswith('sprites/') or not rel.lower().endswith('.png') \
-                    or '/' in rel[len('sprites/'):]:
-                raise ValidationError(f'{ctx}: unsafe sprite path {rel!r}')
-            file_path = package_dir / rel
-            if file_path.is_symlink() or not file_path.is_file():
-                raise ValidationError(f'{ctx}: sprite preview is missing: {rel}')
-            size = item.get('size')
-            sha = item.get('sha256')
-            if not is_nonneg_int(size) or file_path.stat().st_size != size \
-                    or not is_sha256(sha) or sha256_file(file_path) != sha:
-                raise ValidationError(f'{ctx}: sprite hash/size mismatch for {rel}')
-            sprite_paths.add(rel)
-        compiled_sprites.append({'id': sprite_id, 'width': width, 'height': height})
+                raise ValidationError(f'{actx}: unsupported field(s) in format 2: {", ".join(extra)}')
+        asset_rel = asset.get('path')
+        if asset_rel != expected_rel:
+            raise ValidationError(f'{actx}: asset path must be {expected_rel} (got {asset_rel!r})')
+        asset_path = package_dir / asset_rel
+        if asset_path.is_symlink() or not asset_path.is_file():
+            raise ValidationError(f'{package_dir}: asset file is missing: {asset_rel}')
+        expected_size = asset.get('size')
+        if not is_nonneg_int(expected_size) or expected_size <= 0 or asset_path.stat().st_size != expected_size:
+            raise ValidationError(f'{package_dir}: asset size check failed for {asset_rel}')
+        expected_sha = asset.get('sha256')
+        if not is_sha256(expected_sha) or sha256_file(asset_path) != expected_sha:
+            raise ValidationError(f'{package_dir}: asset SHA-256 mismatch for {asset_rel}')
+        try:
+            cg_images = parse_cg_metadata(asset_path.read_bytes())
+        except ValidationError as exc:
+            raise ValidationError(f'{package_dir}: {asset_rel}: {exc}') from exc
+
+        if kind == 'battle':
+            sprites = manifest.get('sprites')
+        else:
+            sprites = asset.get('sprites')
+            if sprites is None:
+                raise ValidationError(f'{actx}.sprites is required for optional derived archives')
+        compiled, sprite_paths = validate_sprite_list(
+            sprites, cg_images, asset_rel, f'manifest.sprites' if kind == 'battle' else f'{actx}.sprites')
+        expected.add(asset_rel)
+        expected.update(sprite_paths)
+        asset_infos.append({
+            'target': target,
+            'kind': kind,
+            'rel': asset_rel,
+            'size': expected_size,
+            'sha256': expected_sha,
+            'images': len(cg_images),
+            'sprites': compiled,
+            'sprite_ids': [s['id'] for s in compiled],
+        })
 
     palette_row = None
     palette_info = None
@@ -480,8 +549,6 @@ def validate_package_structure(package_dir: Path) -> dict:
 
     # Only the exact declared regular files may exist; symlinks are always
     # rejected. Format 2 never permits PNG previews.
-    expected = {'manifest.json', asset_rel}
-    expected.update(sprite_paths)
     if palette is not None:
         expected.add('palette.pal')
     for dirpath, dirnames, filenames in os.walk(package_dir, topdown=True, followlinks=False):
@@ -502,20 +569,21 @@ def validate_package_structure(package_dir: Path) -> dict:
             if rel not in expected:
                 raise ValidationError(f'{package_dir}: unexpected file in variation package: {rel}')
 
-    compiled_sprites.sort(key=lambda s: s['id'])
+    primary = asset_infos[0]
     return {
         'dir': package_dir,
         'manifest': manifest,
         'manifest_format': fmt,
-        'compiled_sprites': compiled_sprites,
+        'compiled_sprites': primary['sprites'],
         'character_id': character_id,
         'character_folder': character_folder,
         'variant_id': variant_id,
         'variant_name': name,
         'version': manifest['version'],
-        'asset_rel': asset_rel,
-        'cg_sha256': expected_sha,
-        'edited_sprites': len(compiled_sprites),
+        'asset_rel': primary['rel'],
+        'cg_sha256': primary['sha256'],
+        'edited_sprites': len(primary['sprites']),
+        'assets': asset_infos,
         'has_palette': palette is not None,
         'palette_row': palette_row,
         'palette_info': palette_info,
@@ -528,11 +596,24 @@ def compile_package(info: dict, dest: Path) -> dict:
     manifest = copy.deepcopy(info['manifest'])
     manifest['format'] = VARIANT_FORMAT
     manifest['sprites'] = copy.deepcopy(info['compiled_sprites'])
+    compiled_assets = []
+    for asset in info['assets']:
+        entry = {
+            'target': asset['target'],
+            'path': asset['rel'],
+            'size': asset['size'],
+            'sha256': asset['sha256'],
+        }
+        if asset['kind'] != 'battle':
+            entry['sprites'] = copy.deepcopy(asset['sprites'])
+        compiled_assets.append(entry)
+    manifest['assets'] = compiled_assets
 
     dest.mkdir(parents=True, exist_ok=True)
-    asset_dest = dest / info['asset_rel']
-    asset_dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src / info['asset_rel'], asset_dest)
+    for asset in info['assets']:
+        asset_dest = dest / asset['rel']
+        asset_dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src / asset['rel'], asset_dest)
     if info['has_palette']:
         shutil.copy2(src / 'palette.pal', dest / 'palette.pal')
     (dest / 'manifest.json').write_text(
@@ -888,6 +969,15 @@ def main(argv=None) -> int:
                 'manifestFormat': info['manifest_format'],
                 'sourceManifestFormat': info.get('source_manifest_format', info['manifest_format']),
                 'cgSha256': info['cg_sha256'],
+                'assets': [
+                    {
+                        'target': asset['target'],
+                        'path': asset['rel'],
+                        'sha256': asset['sha256'],
+                        'size': asset['size'],
+                    }
+                    for asset in info['assets']
+                ],
                 'editedSprites': info['edited_sprites'],
                 'hasPalette': info['has_palette'],
                 'paletteSource': info['palette_source'],
@@ -984,9 +1074,11 @@ def main(argv=None) -> int:
     print(f'  variations: {staged} staged, {replaced} replaced, {skipped} already present')
     print(f'  palettes: {palettes_new} generated, {palettes_replaced} refreshed, {palettes_current} already current')
     for record in records:
+        extra = len(record.get('assets', [])) - 1
+        extra_text = f', +{extra} derived csel/ava' if extra > 0 else ''
         print(f'    [{record["status"]}] {record["destination"]} '
               f'(format {record["sourceManifestFormat"]} -> {record["manifestFormat"]}, '
-              f'{record["editedSprites"]} sprites) -> [{record["paletteStatus"]}] {record["paletteDestination"]} '
+              f'{record["editedSprites"]} sprites{extra_text}) -> [{record["paletteStatus"]}] {record["paletteDestination"]} '
               f'(source: {record["paletteSource"]})')
     for warning in warnings:
         print(f'  warning: {warning}')

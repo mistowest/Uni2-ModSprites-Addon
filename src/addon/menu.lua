@@ -98,13 +98,13 @@ local T = {
 		"Paletas generadas: %d · Variaciones activas: %d · Bloqueadas: %d"),
 	hooks_title = pick("Bridge hooks", "Hooks da ponte", "Hooks del puente"),
 	hooks_line = pick(
-		"apply=%s · remember=%s · forget=%s · buildLocal=%s · publish=%s",
-		"apply=%s · remember=%s · forget=%s · buildLocal=%s · publish=%s",
-		"apply=%s · remember=%s · forget=%s · buildLocal=%s · publish=%s"),
+		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s",
+		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s",
+		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s"),
 	hooks_calls = pick(
-		"apply %d · remember %d · forget %d · suppressed packets %d · suppressed lobby %d",
-		"apply %d · remember %d · forget %d · pacotes suprimidos %d · lobby suprimido %d",
-		"apply %d · remember %d · forget %d · paquetes suprimidos %d · lobby suprimido %d"),
+		"apply %d · remember %d · forget %d · slotRemember %d · suppressed packets %d · suppressed lobby %d",
+		"apply %d · remember %d · forget %d · slotRemember %d · pacotes suprimidos %d · lobby suprimido %d",
+		"apply %d · remember %d · forget %d · slotRemember %d · paquetes suprimidos %d · lobby suprimido %d"),
 	hooks_warning = pick(
 		"One or more hooks are unavailable; selection falls back to state/INI polling and online suppression may be incomplete.",
 		"Um ou mais hooks estão indisponíveis; a seleção usa fallback por estado/INI e a supressão online pode ficar incompleta.",
@@ -238,7 +238,7 @@ local function load_status()
 	end
 	local hooks = doc.hooks
 	local parsedHooks = {}
-	for _, name in ipairs({ "apply", "remember", "forget", "buildLocal", "publish" }) do
+	for _, name in ipairs({ "apply", "remember", "forget", "slotRemember", "buildLocal", "publish" }) do
 		parsedHooks[name] = tostring(hooks[name] or "unknown")
 	end
 	local selection = {}
@@ -267,6 +267,7 @@ local function load_status()
 		applyCalls = tonumber(hooks.applyCalls) or 0,
 		rememberCalls = tonumber(hooks.rememberCalls) or 0,
 		forgetCalls = tonumber(hooks.forgetCalls) or 0,
+		slotRememberCalls = tonumber(hooks.slotRememberCalls) or 0,
 		suppressedPackets = tonumber(hooks.suppressedPackets) or 0,
 		suppressedLobbyPublishes = tonumber(hooks.suppressedLobbyPublishes) or 0,
 		selection = selection,
@@ -363,11 +364,13 @@ local function draw_status_panel()
 		uni2.ui.separator()
 		uni2.ui.text(T.hooks_title)
 		local h = ui.status.hooks
-		uni2.ui.text_muted(string.format(T.hooks_line, h.apply, h.remember, h.forget, h.buildLocal, h.publish))
+		uni2.ui.text_muted(string.format(T.hooks_line, h.apply, h.remember, h.forget, h.slotRemember,
+			h.buildLocal, h.publish))
 		uni2.ui.text_muted(string.format(T.hooks_calls, ui.status.applyCalls, ui.status.rememberCalls,
-			ui.status.forgetCalls, ui.status.suppressedPackets, ui.status.suppressedLobbyPublishes))
-		local allOk = h.apply == "ok" and h.remember == "ok" and h.forget == "ok" and h.buildLocal == "ok" and
-			h.publish == "ok"
+			ui.status.forgetCalls, ui.status.slotRememberCalls, ui.status.suppressedPackets,
+			ui.status.suppressedLobbyPublishes))
+		local allOk = h.apply == "ok" and h.remember == "ok" and h.forget == "ok" and h.slotRemember == "ok" and
+			h.buildLocal == "ok" and h.publish == "ok"
 		if not allOk then
 			uni2.ui.text_warn(T.hooks_warning)
 		end

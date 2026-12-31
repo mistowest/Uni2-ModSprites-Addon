@@ -50,7 +50,7 @@ struct Cli
 const std::set<std::string>& valueOptions()
 {
 	static const std::set<std::string> options = {
-		"name", "cg", "out", "pal", "pat", "ha6", "palette", "project", "id", "png",
+		"name", "cg", "out", "pal", "pat", "ha6", "csel", "ava", "palette", "project", "id", "png",
 		"scale", "background", "filter", "source", "script", "root", "package", "version",
 		"author", "description", "limit", "format", "bundle", "character",
 		"label", "lang", "palette-file"
@@ -79,7 +79,8 @@ std::string usage()
 		"  uni2-sprite inspect ha6 <file.ha6> [--limit N] [--json]\n"
 		"  uni2-sprite inspect pal <file.pal> [--json]\n"
 		"  uni2-sprite project create --name NAME --cg FILE --out DIR [--pal FILE] [--pat FILE]\n"
-		"                             [--ha6 FILE] [--palette FILE] [--no-extract] [--json]\n"
+		"                             [--ha6 FILE] [--csel FILE] [--ava FILE] [--palette FILE]\n"
+		"                             [--no-extract] [--json]\n"
 		"  uni2-sprite project info --project DIR [--json]\n"
 		"  uni2-sprite extract --project DIR [--id N] [--force] [--json]\n"
 		"  uni2-sprite list --project DIR [--filter TEXT] [--modified] [--json]\n"
@@ -581,6 +582,8 @@ int cmdProject(const Cli& cli)
 		options.palPath = cli.value("pal");
 		options.patPath = cli.value("pat");
 		options.ha6Path = cli.value("ha6");
+		options.cselCgPath = cli.value("csel");
+		options.avaCgPath = cli.value("ava");
 		options.palettePath = cli.value("palette");
 
 		Project project;
@@ -651,6 +654,8 @@ int cmdProject(const Cli& cli)
 			w.field("inPlaceSafe", project.cgFile.inPlaceSafe());
 			w.field("hasPat", project.catalog.hasPat);
 			w.field("hasHa6", project.catalog.hasHa6);
+			w.field("hasCselTemplate", !project.csel.file.empty());
+			w.field("hasAvaTemplate", !project.ava.file.empty());
 			w.field("hasStockPalette", project.catalog.hasPal);
 			w.field("stockPaletteRows", project.catalog.stockPaletteRows);
 			w.field("customPalette", project.hasCustomPalette);
@@ -670,7 +675,9 @@ int cmdProject(const Cli& cli)
 				<< "  cg: " << project.cg.size << " bytes, sha256 " << project.cg.sha256 << "\n"
 				<< "  files: pal=" << (!project.pal.file.empty() ? "yes" : "no")
 				<< " pat=" << (!project.pat.file.empty() ? "yes" : "no")
-				<< " ha6=" << (!project.ha6.file.empty() ? "yes" : "no") << "\n"
+				<< " ha6=" << (!project.ha6.file.empty() ? "yes" : "no")
+				<< " csel=" << (!project.csel.file.empty() ? "yes" : "no")
+				<< " ava=" << (!project.ava.file.empty() ? "yes" : "no") << "\n"
 				<< "  palette: " << (project.hasCustomPalette ? project.customPaletteInfo.name + " (custom)" : "stock/default")
 				<< "\n";
 		}
@@ -1152,6 +1159,19 @@ int cmdBuild(const Cli& cli)
 		w.field("spriteCount", static_cast<uint64_t>(result.spriteCount));
 		w.field("paletteIncluded", result.paletteIncluded);
 		w.field("palettePath", result.palettePath);
+		w.key("assets");
+		w.beginArray();
+		for (const VariantAssetResult& a : result.assets)
+		{
+			w.beginObject();
+			w.field("target", a.target);
+			w.field("path", a.path);
+			w.field("size", a.size);
+			w.field("sha256", a.sha256);
+			w.field("images", a.images);
+			w.endObject();
+		}
+		w.endArray();
 		w.key("spriteIds");
 		w.beginArray();
 		for (int id : result.spriteIds)
@@ -1168,7 +1188,10 @@ int cmdBuild(const Cli& cli)
 			<< "  manifest format: " << result.manifestFormat << "\n"
 			<< "  sprites overridden: " << result.spriteCount << "\n"
 			<< "  cg payload: " << result.cgPath << " (" << result.cgSize << " bytes, sha256 "
-			<< result.cgSha256 << ")\n"
+			<< result.cgSha256 << ")\n";
+		for (size_t i = 1; i < result.assets.size(); ++i)
+			std::cout << "  extra asset: " << result.assets[i].target << " (" << result.assets[i].size << " bytes)\n";
+		std::cout
 			<< "  palette: " << (result.paletteIncluded ? result.palettePath : std::string("none")) << "\n";
 	}
 	return 0;
@@ -1206,6 +1229,19 @@ int cmdPackage(const Cli& cli)
 			w.field("cgImages", v.cgImages);
 			w.field("hasPalette", v.hasPalette);
 			w.field("paletteSha256", v.paletteSha256);
+			w.key("assets");
+			w.beginArray();
+			for (const VariantAssetValidation& a : v.assets)
+			{
+				w.beginObject();
+				w.field("target", a.target);
+				w.field("path", a.path);
+				w.field("size", a.size);
+				w.field("sha256", a.sha256);
+				w.field("images", a.images);
+				w.endObject();
+			}
+			w.endArray();
 			w.key("targetPaths");
 			w.beginArray();
 			for (const std::string& t : v.targetPaths)
@@ -1224,8 +1260,10 @@ int cmdPackage(const Cli& cli)
 			std::cout << "Valid variation package: " << v.variantName << " [" << v.variantId << "]\n"
 				<< "  character: " << v.characterName << " (" << v.characterId << ")\n"
 				<< "  manifest format: " << v.manifestFormat << "\n"
-				<< "  target: " << (v.targetPaths.empty() ? std::string() : v.targetPaths[0]) << "\n"
-				<< "  sprite overrides: " << v.spriteIds.size() << ", palette: " << (v.hasPalette ? "palette.pal" : "none") << "\n";
+				<< "  target: " << (v.targetPaths.empty() ? std::string() : v.targetPaths[0]) << "\n";
+			for (size_t i = 1; i < v.targetPaths.size(); ++i)
+				std::cout << "  extra target: " << v.targetPaths[i] << "\n";
+			std::cout << "  sprite overrides: " << v.spriteIds.size() << ", palette: " << (v.hasPalette ? "palette.pal" : "none") << "\n";
 		}
 		return 0;
 	}

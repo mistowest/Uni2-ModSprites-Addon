@@ -4,14 +4,14 @@
   "tool_count": 51,
   "tools": [
     {
-      "description": "Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files. The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.",
+      "description": "Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files and optional original csel/ava .cg templates (data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg). The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.",
       "destructive": false,
       "domain": "projects",
       "idempotent": false,
       "name": "project_create",
       "read_only": false,
       "title": "Create sprite project",
-      "writes": "Creates project.json, copies originals into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/"
+      "writes": "Creates project.json, copies originals (including optional csel/ava templates) into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/"
     },
     {
       "description": "Load an existing project, verify its original files against project.json hashes, and report catalog, palette, extraction and edit status without changing any file.",
@@ -254,17 +254,17 @@
       "writes": ""
     },
     {
-      "description": "Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.",
+      "description": "Build and validate a compiled Type B sprite variation package from a project with saved edits: rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and safety flags. When the project has optional original csel/ava templates, battle edits matched by image name also derive data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg. Never target game data files directly; refuses existing package folders unless overwrite=true.",
       "destructive": false,
       "domain": "variations",
       "idempotent": false,
       "name": "variation_build",
       "read_only": false,
       "title": "Build Type B variation package",
-      "writes": "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,palette.pal?} outside the game (manifest format 2)"
+      "writes": "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/csel_chrNNN.cg?,sprites/ava_chrNNN.cg?,palette.pal?} outside the game (manifest format 2)"
     },
     {
-      "description": "Strictly validate a Type B variation package directory: manifest schema (format 2, plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.",
+      "description": "Strictly validate a Type B variation package directory: manifest schema (format 2 with up to three assets, battle data/chrNNN/chrNNN.cg plus optional data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg; plus legacy format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.",
       "destructive": false,
       "domain": "variations",
       "idempotent": true,

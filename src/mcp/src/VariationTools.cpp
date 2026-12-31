@@ -80,6 +80,23 @@ JsonValue idsJson(const std::vector<int>& ids)
 	return array;
 }
 
+JsonValue assetsJson(const std::vector<VariantAssetValidation>& assets)
+{
+	JsonValue array = jArr();
+	for (const VariantAssetValidation& a : assets)
+	{
+		JsonValue item = jObj();
+		put(item, "target", jStr(a.target));
+		put(item, "path", jStr(a.path));
+		put(item, "size", jUInt(a.size));
+		put(item, "sha256", jStr(a.sha256));
+		put(item, "images", jUInt(a.images));
+		put(item, "sprite_ids", idsJson(a.spriteIds));
+		push(array, item);
+	}
+	return array;
+}
+
 ToolResult variationBuild(const JsonValue& args, ToolContext&)
 {
 	const std::string dir = needString(args, "project_dir");
@@ -149,6 +166,7 @@ ToolResult variationBuild(const JsonValue& args, ToolContext&)
 	put(out, "palette_included", jBool(validation.hasPalette));
 	put(out, "palette_sha256", jStr(validation.paletteSha256));
 	put(out, "target_paths", targetPathsJson(validation.targetPaths));
+	put(out, "assets", assetsJson(validation.assets));
 	put(out, "files", files);
 	put(out, "overwrote_existing", jBool(options.overwrite));
 	put(out, "writes_performed", jBool(true));
@@ -179,6 +197,7 @@ ToolResult variationValidate(const JsonValue& args, ToolContext&)
 	put(out, "variant_name", jStr(validation.variantName));
 	put(out, "version", jStr(validation.version));
 	put(out, "target_paths", targetPathsJson(validation.targetPaths));
+	put(out, "assets", assetsJson(validation.assets));
 	put(out, "manifest_format", jInt(validation.manifestFormat));
 	put(out, "sprite_ids", idsJson(validation.spriteIds));
 	put(out, "sprite_count", jUInt(validation.spriteIds.size()));
@@ -442,11 +461,13 @@ void registerVariationTools(ToolRegistry& registry)
 		tool.domain = "variations";
 		tool.readOnly = false;
 		tool.idempotent = false;
-		tool.writes = "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,palette.pal?} outside the game (manifest format 2)";
+		tool.writes = "Creates <output_root>/<CharacterFolder>/<Name>/{manifest.json,sprites/chrNNN.cg,sprites/csel_chrNNN.cg?,sprites/ava_chrNNN.cg?,palette.pal?} outside the game (manifest format 2)";
 		tool.description =
 			"Build and validate a compiled Type B sprite variation package from a project with saved edits: "
 			"rebuilt full .cg archive, optional palette and manifest format 2 with sprite metadata, hashes and "
-			"safety flags. Never target game data/chrNNN paths; refuses existing package folders unless overwrite=true.";
+			"safety flags. When the project has optional original csel/ava templates, battle edits matched by "
+			"image name also derive data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg. "
+			"Never target game data files directly; refuses existing package folders unless overwrite=true.";
 		tool.inputSchema = parseSchema(R"JSON(
 {
   "type": "object",
@@ -477,9 +498,10 @@ void registerVariationTools(ToolRegistry& registry)
     "sprite_ids": {"type": "array", "items": {"type": "integer"}}, "sprite_count": {"type": "integer"},
     "palette_included": {"type": "boolean"},
     "palette_sha256": {"type": "string"}, "target_paths": {"type": "array", "items": {"type": "string"}},
+    "assets": {"type": "array", "items": {"type": "object"}},
     "files": {"type": "array", "items": {"type": "string"}}, "writes_performed": {"type": "boolean"}
   },
-  "required": ["ok", "package_dir", "manifest_path", "cg_path", "character_id", "character_folder", "variant_id", "variant_name", "version", "cg_bytes", "cg_sha256", "manifest_format", "sprite_ids", "sprite_count", "palette_included", "target_paths", "files", "writes_performed"],
+  "required": ["ok", "package_dir", "manifest_path", "cg_path", "character_id", "character_folder", "variant_id", "variant_name", "version", "cg_bytes", "cg_sha256", "manifest_format", "sprite_ids", "sprite_count", "palette_included", "target_paths", "assets", "files", "writes_performed"],
   "additionalProperties": true
 }
 )JSON");
@@ -492,9 +514,11 @@ void registerVariationTools(ToolRegistry& registry)
 		tool.title = "Validate variation package";
 		tool.domain = "variations";
 		tool.description =
-			"Strictly validate a Type B variation package directory: manifest schema (format 2, plus legacy "
-			"format 1 PNG round-trip), allowed target paths, safe relative paths, sizes/hashes, archive parse, "
-			"sprite metadata against .cg bounds, palette and absence of unexpected/PNG/gameplay files. Read-only.";
+			"Strictly validate a Type B variation package directory: manifest schema (format 2 with up to three "
+			"assets, battle data/chrNNN/chrNNN.cg plus optional data/_csel/csel_chrNNN.cg and "
+			"grpdat/Network/new/avater/ava_chrNNN.cg; plus legacy format 1 PNG round-trip), allowed target paths, "
+			"safe relative paths, sizes/hashes, archive parse, sprite metadata against .cg bounds, palette and "
+			"absence of unexpected/PNG/gameplay files. Read-only.";
 		tool.inputSchema = parseSchema(R"JSON(
 {
   "type": "object",
@@ -513,13 +537,14 @@ void registerVariationTools(ToolRegistry& registry)
     "character_id": {"type": "string"}, "character_name": {"type": "string"}, "character_folder": {"type": "string"},
     "variant_id": {"type": "string"}, "variant_name": {"type": "string"}, "version": {"type": "string"},
     "target_paths": {"type": "array", "items": {"type": "string"}},
+    "assets": {"type": "array", "items": {"type": "object"}},
     "manifest_format": {"type": "integer"}, "sprite_ids": {"type": "array", "items": {"type": "integer"}},
     "sprite_count": {"type": "integer"},
     "cg_bytes": {"type": "integer"}, "cg_sha256": {"type": "string"}, "cg_images": {"type": "integer"},
     "palette_included": {"type": "boolean"}, "palette_sha256": {"type": "string"},
     "writes_performed": {"type": "boolean"}
   },
-  "required": ["ok", "package_dir", "valid", "character_id", "character_folder", "variant_id", "variant_name", "version", "target_paths", "manifest_format", "sprite_ids", "sprite_count", "cg_sha256", "palette_included", "writes_performed"],
+  "required": ["ok", "package_dir", "valid", "character_id", "character_folder", "variant_id", "variant_name", "version", "target_paths", "assets", "manifest_format", "sprite_ids", "sprite_count", "cg_sha256", "palette_included", "writes_performed"],
   "additionalProperties": true
 }
 )JSON");

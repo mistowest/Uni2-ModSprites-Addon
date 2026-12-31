@@ -80,8 +80,8 @@ bool readAndCheckFile(const std::string& path, const OriginalFile& expected, con
 	return true;
 }
 
-bool parseOriginalEntry(const JsonValue& source, const std::string& key, const Project& p,
-	const char* ext, OriginalFile& out, std::string* error)
+bool parseOriginalEntry(const JsonValue& source, const std::string& key, const std::string& expected,
+	OriginalFile& out, std::string* error)
 {
 	const JsonValue* const value = source.find(key);
 	if (value == nullptr || value->isNull())
@@ -95,7 +95,6 @@ bool parseOriginalEntry(const JsonValue& source, const std::string& key, const P
 		return false;
 	}
 	const std::string file = value->stringOr("file");
-	const std::string expected = expectedOriginalRel(p, ext);
 	if (file != expected)
 	{
 		setError(error, "source." + key + ".file must be '" + expected + "'");
@@ -107,6 +106,28 @@ bool parseOriginalEntry(const JsonValue& source, const std::string& key, const P
 	if (out.sha256.size() != 64)
 	{
 		setError(error, "source." + key + ".sha256 is missing or invalid");
+		return false;
+	}
+	return true;
+}
+
+bool validateOptionalTemplate(const std::string& label, const std::vector<uint8_t>& bytes,
+	CgFile& parsed, std::string* error)
+{
+	std::string detail;
+	if (!parsed.parse(bytes, &detail))
+	{
+		setError(error, label + ": " + detail);
+		return false;
+	}
+	if (!parsed.inPlaceSafe())
+	{
+		setError(error, label + " is not safe for in-place sprite editing");
+		return false;
+	}
+	if (parsed.imageCount() == 0)
+	{
+		setError(error, label + " contains no images");
 		return false;
 	}
 	return true;
@@ -349,6 +370,8 @@ bool saveProjectMetadata(const Project& project, std::string* error)
 	writeOriginalEntry(w, "pal", project.pal);
 	writeOriginalEntry(w, "pat", project.pat);
 	writeOriginalEntry(w, "ha6", project.ha6);
+	writeOriginalEntry(w, "csel", project.csel);
+	writeOriginalEntry(w, "ava", project.ava);
 	w.endObject();
 
 	w.key("palette");
@@ -457,14 +480,39 @@ bool createProject(const CreateProjectOptions& options, Project& out, std::strin
 	if (ha6Path.empty() && fs::exists(sibling(".ha6")))
 		ha6Path = sibling(".ha6");
 
+	std::string cselPath = options.cselCgPath;
+	std::string avaPath = options.avaCgPath;
+	if (cselPath.empty())
+	{
+		const std::string inferred = fs::join(fs::parent(siblingDir), "_csel",
+			"csel_" + canonical + ".cg");
+		if (fs::exists(inferred))
+			cselPath = inferred;
+	}
+	if (avaPath.empty())
+	{
+		const std::string gameRoot = fs::parent(fs::parent(siblingDir));
+		const std::string inferred = fs::join(
+			fs::join(fs::join(fs::join(fs::join(gameRoot, "grpdat"), "Network"), "new"), "avater"),
+			"ava_" + canonical + ".cg");
+		if (fs::exists(inferred))
+			avaPath = inferred;
+	}
+
 	std::vector<uint8_t> palBytes;
 	std::vector<uint8_t> patBytes;
 	std::vector<uint8_t> ha6Bytes;
+	std::vector<uint8_t> cselBytes;
+	std::vector<uint8_t> avaBytes;
 	if (!palPath.empty() && !fs::readFile(palPath, palBytes, error))
 		return false;
 	if (!patPath.empty() && !fs::readFile(patPath, patBytes, error))
 		return false;
 	if (!ha6Path.empty() && !fs::readFile(ha6Path, ha6Bytes, error))
+		return false;
+	if (!cselPath.empty() && !fs::readFile(cselPath, cselBytes, error))
+		return false;
+	if (!avaPath.empty() && !fs::readFile(avaPath, avaBytes, error))
 		return false;
 
 	std::string detail;
@@ -490,6 +538,10 @@ bool createProject(const CreateProjectOptions& options, Project& out, std::strin
 		return false;
 	}
 	p.cgFile = cgFile;
+	if (!cselBytes.empty() && !validateOptionalTemplate("csel template", cselBytes, p.cselCgFile, error))
+		return false;
+	if (!avaBytes.empty() && !validateOptionalTemplate("ava template", avaBytes, p.avaCgFile, error))
+		return false;
 
 	if (!fs::createDirectories(relProject(p.root, "original"), error) ||
 		!fs::createDirectories(relProject(p.root, "extracted/sprites"), error) ||
@@ -519,6 +571,18 @@ bool createProject(const CreateProjectOptions& options, Project& out, std::strin
 	{
 		p.ha6 = OriginalFile{ "original/" + canonical + ".ha6", ha6Bytes.size(), sha256Hex(ha6Bytes) };
 		if (!fs::writeFile(relProject(p.root, p.ha6.file), ha6Bytes, error))
+			return false;
+	}
+	if (!cselBytes.empty())
+	{
+		p.csel = OriginalFile{ "original/csel_" + canonical + ".cg", cselBytes.size(), sha256Hex(cselBytes) };
+		if (!fs::writeFile(relProject(p.root, p.csel.file), cselBytes, error))
+			return false;
+	}
+	if (!avaBytes.empty())
+	{
+		p.ava = OriginalFile{ "original/ava_" + canonical + ".cg", avaBytes.size(), sha256Hex(avaBytes) };
+		if (!fs::writeFile(relProject(p.root, p.ava.file), avaBytes, error))
 			return false;
 	}
 
@@ -590,10 +654,12 @@ bool loadProject(const std::string& root, Project& out, std::string* error)
 	p.characterName = character->stringOr("name", display);
 	p.characterFolder = character->stringOr("folder", display);
 
-	if (!parseOriginalEntry(*source, "cg", p, ".cg", p.cg, error) ||
-		!parseOriginalEntry(*source, "pal", p, ".pal", p.pal, error) ||
-		!parseOriginalEntry(*source, "pat", p, ".pat", p.pat, error) ||
-		!parseOriginalEntry(*source, "ha6", p, ".ha6", p.ha6, error))
+	if (!parseOriginalEntry(*source, "cg", expectedOriginalRel(p, ".cg"), p.cg, error) ||
+		!parseOriginalEntry(*source, "pal", expectedOriginalRel(p, ".pal"), p.pal, error) ||
+		!parseOriginalEntry(*source, "pat", expectedOriginalRel(p, ".pat"), p.pat, error) ||
+		!parseOriginalEntry(*source, "ha6", expectedOriginalRel(p, ".ha6"), p.ha6, error) ||
+		!parseOriginalEntry(*source, "csel", "original/csel_" + p.characterId + ".cg", p.csel, error) ||
+		!parseOriginalEntry(*source, "ava", "original/ava_" + p.characterId + ".cg", p.ava, error))
 	{
 		return false;
 	}
@@ -610,11 +676,17 @@ bool loadProject(const std::string& root, Project& out, std::string* error)
 	std::vector<uint8_t> palBytes;
 	std::vector<uint8_t> patBytes;
 	std::vector<uint8_t> ha6Bytes;
+	std::vector<uint8_t> cselBytes;
+	std::vector<uint8_t> avaBytes;
 	if (!p.pal.file.empty() && !readAndCheckFile(relProject(p.root, p.pal.file), p.pal, "original pal", &palBytes, error))
 		return false;
 	if (!p.pat.file.empty() && !readAndCheckFile(relProject(p.root, p.pat.file), p.pat, "original pat", &patBytes, error))
 		return false;
 	if (!p.ha6.file.empty() && !readAndCheckFile(relProject(p.root, p.ha6.file), p.ha6, "original ha6", &ha6Bytes, error))
+		return false;
+	if (!p.csel.file.empty() && !readAndCheckFile(relProject(p.root, p.csel.file), p.csel, "original csel", &cselBytes, error))
+		return false;
+	if (!p.ava.file.empty() && !readAndCheckFile(relProject(p.root, p.ava.file), p.ava, "original ava", &avaBytes, error))
 		return false;
 
 	if (!buildCatalogFromData(p.characterId, cgBytes, palBytes.empty() ? nullptr : &palBytes,
@@ -633,6 +705,10 @@ bool loadProject(const std::string& root, Project& out, std::string* error)
 		setError(error, "original cg is not safe for in-place sprite editing");
 		return false;
 	}
+	if (!cselBytes.empty() && !validateOptionalTemplate("original csel", cselBytes, p.cselCgFile, error))
+		return false;
+	if (!avaBytes.empty() && !validateOptionalTemplate("original ava", avaBytes, p.avaCgFile, error))
+		return false;
 
 	const std::string mode = palette->stringOr("mode", "stock");
 	if (mode == "custom")
@@ -693,6 +769,12 @@ bool integrityCheck(const Project& project, std::string* error)
 		return false;
 	if (!project.ha6.file.empty() &&
 		!readAndCheckFile(relProject(project.root, project.ha6.file), project.ha6, "original ha6", nullptr, error))
+		return false;
+	if (!project.csel.file.empty() &&
+		!readAndCheckFile(relProject(project.root, project.csel.file), project.csel, "original csel", nullptr, error))
+		return false;
+	if (!project.ava.file.empty() &&
+		!readAndCheckFile(relProject(project.root, project.ava.file), project.ava, "original ava", nullptr, error))
 		return false;
 	if (project.hasCustomPalette)
 	{

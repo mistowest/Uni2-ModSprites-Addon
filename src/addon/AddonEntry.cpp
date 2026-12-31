@@ -58,6 +58,15 @@ constexpr const char* kRememberPattern =
 	"55 8b ec 83 e4 f8 51 53 56 8b da 8b f1 89 74 24 08 57 8b 7d 08 85 db 78 2a";
 constexpr const char* kForgetPattern =
 	"55 8b ec 83 e4 f8 56 8b f2 57 8b f9 85 f6 78 25 83 fe 1c 7d 09";
+// ColourSlotMemory::Remember(side, chara, file): called by the in-game
+// colour picker as soon as a palette is confirmed (offline), including with
+// an empty/stock selection. Hooking it lets the add-on install or remove the
+// selected .cg while the game is still in character select instead of waiting
+// for PaletteChoice::Apply during battle loading.
+constexpr const char* kSlotRememberPattern =
+	"53 8b dc 83 ec 08 83 e4 f8 83 c4 04 55 8b 6b 04 89 6c 24 04 8b ec 6a ff 68 ? ? ? ? "
+	"64 a1 00 00 00 00 50 53 81 ec 88 00 00 00 a1 ? ? ? ? 33 c5 89 45 ec 56 57 50 "
+	"8d 45 f4 64 a3 00 00 00 00 8b fa 8b c1 89 45 9c 8b 53 08 83 f8 01 0f 87";
 constexpr const char* kBuildLocalPattern =
 	"55 8b ec 81 ec 6c 0c 00 00 a1 ? ? ? ? 33 c5 89 45 fc 53 56 57 8b d9 8b fa "
 	"89 bd cc fb ff ff 83 fb 01 77";
@@ -115,6 +124,22 @@ struct PendingApply
 	char file[128] = {};
 };
 
+// Latest confirmed palette-picker selection for one side/character. An empty
+// `file` is an explicit stock pick (it must override stale LastP1/LastP2/
+// [PaletteChoice] values until the player picks again).
+struct PendingPick
+{
+	bool valid = false;
+	uint64_t sequence = 0;
+	char file[128] = {};
+};
+
+struct IniSlotSnapshot
+{
+	bool ready = false;
+	std::string values[2][28];
+};
+
 struct Runtime
 {
 	const Uni2AddonHost* host = nullptr;
@@ -132,27 +157,34 @@ struct Runtime
 	void* applyTarget = nullptr;
 	void* rememberTarget = nullptr;
 	void* forgetTarget = nullptr;
+	void* slotRememberTarget = nullptr;
 	void* buildLocalTarget = nullptr;
 	void* publishTarget = nullptr;
 	InlineHook applyInlineHook;
 	InlineHook rememberInlineHook;
 	InlineHook forgetInlineHook;
+	InlineHook slotRememberInlineHook;
 	InlineHook buildLocalInlineHook;
 	InlineHook publishInlineHook;
 	HookStatus applyHook;
 	HookStatus rememberHook;
 	HookStatus forgetHook;
+	HookStatus slotRememberHook;
 	HookStatus buildLocalHook;
 	HookStatus publishHook;
 	volatile LONG applySignal = 0;
 	volatile LONG applyHookCalls = 0;
 	volatile LONG rememberHookCalls = 0;
 	volatile LONG forgetHookCalls = 0;
+	volatile LONG slotRememberHookCalls = 0;
 	volatile LONG suppressedPackets = 0;
 	volatile LONG suppressedLobbyPublishes = 0;
 
 	CRITICAL_SECTION applyEventLock = {};
 	PendingApply applyEvents[2] = {};
+	PendingPick pickEvents[2][28] = {};
+	uint64_t pickSequence = 0;
+	IniSlotSnapshot iniSlots;
 
 	CRITICAL_SECTION hookLock = {};
 	std::vector<uni2::addon::GeneratedPaletteInfo> hookPalettes;
@@ -182,21 +214,28 @@ struct DiagnosticsWorkerJob
 
 Runtime* g_runtime = nullptr;
 
-// Hook pointers referenced by the naked detours.
-extern "C" {
-void* g_applyOriginal = nullptr;
-void* g_rememberOriginal = nullptr;
-void* g_forgetOriginal = nullptr;
-void OnApplyReturned(int player, int chara, const char* file, int ok);
-void OnRememberRemembered(int player, int chara, const char* file);
-void OnSelectionForgotten(int player, int chara);
-}
-
+// Original function pointers reached through the inline trampolines. The
+// UNI2-IM palette functions use ecx/edx for their first two arguments and
+// leave the stack argument for the caller to clean (plain `ret`), so the
+// detours stay as small naked thunks with the matching `ret`.
+using ApplyFn = bool(__fastcall*)(int player, int chara, const char* file);
+using RememberFn = void(__fastcall*)(int player, int chara, const char* file);
+using ForgetFn = void(__fastcall*)(int player, int chara);
 using BuildLocalFn = bool(__fastcall*)(int local, void* packet);
 using PublishFn = void(__cdecl*)();
 
+extern "C" {
+ApplyFn g_applyOriginal = nullptr;
+RememberFn g_rememberOriginal = nullptr;
+ForgetFn g_forgetOriginal = nullptr;
+RememberFn g_slotRememberOriginal = nullptr;
 BuildLocalFn g_buildLocalOriginal = nullptr;
 PublishFn g_publishOriginal = nullptr;
+void OnApplyReturned(int player, int chara, const char* file, int ok);
+void OnRememberRemembered(int player, int chara, const char* file);
+void OnSelectionForgotten(int player, int chara);
+void OnSlotRemembered(int side, int chara, const char* file);
+}
 
 std::string trim(const std::string& text)
 {
@@ -340,14 +379,16 @@ void parseIniText(const std::string& text, std::vector<IniEntry>& out)
 	}
 }
 
-void readIniFile(const std::string& path, std::vector<IniEntry>& out)
+bool readIniFile(const std::string& path, std::vector<IniEntry>& out)
 {
+	out.clear();
 	std::vector<uint8_t> bytes;
 	std::string detail;
 	if (!uni2::fs::readFile(path, bytes, &detail))
-		return;
+		return false;
 	const std::string text(bytes.begin(), bytes.end());
 	parseIniText(text, out);
+	return true;
 }
 
 const IniEntry* findIniEntry(const std::vector<IniEntry>& entries, const std::string& section,
@@ -369,19 +410,6 @@ std::string characterDisplayName(int number)
 	if (number >= 0 && number < static_cast<int>(names.size()))
 		return names[static_cast<size_t>(number)];
 	return std::string();
-}
-
-bool parseDecimalInt(const std::string& text, int& out)
-{
-	const std::string value = trim(text);
-	if (value.empty())
-		return false;
-	char* end = nullptr;
-	const long parsed = std::strtol(value.c_str(), &end, 10);
-	if (end == value.c_str() || *end != '\0')
-		return false;
-	out = static_cast<int>(parsed);
-	return true;
 }
 
 bool isDigits(const std::string& text)
@@ -461,16 +489,75 @@ PendingApply readPendingApply(Runtime& runtime, int player)
 	return out;
 }
 
+bool hostIsOnline(const Runtime& runtime)
+{
+	return runtime.host != nullptr && runtime.host->isOnline != nullptr && runtime.host->isOnline();
+}
+
+void recordPickEvent(Runtime* runtime, int side, int chara, const char* file);
+
+// Effective per-character pick override gathered from all local sides.
+// A non-empty pick wins over a stock pick from the other side of a local
+// versus match (the .cg is shared by both sides for the same character), and
+// the latest non-empty pick wins between sides. A single side's newer stock
+// pick replaces its own earlier palette pick.
+std::map<std::string, std::string> effectivePickOverrides(Runtime& runtime)
+{
+	char chosen[28][128] = {};
+	bool present[28] = {};
+	EnterCriticalSection(&runtime.applyEventLock);
+	for (int chara = 0; chara < 28; ++chara)
+	{
+		bool any = false;
+		bool haveNonEmpty = false;
+		uint64_t bestSequence = 0;
+		char bestFile[128] = {};
+		for (int side = 0; side < 2; ++side)
+		{
+			const PendingPick& pick = runtime.pickEvents[side][chara];
+			if (!pick.valid)
+				continue;
+			any = true;
+			if (pick.file[0] != '\0' && (!haveNonEmpty || pick.sequence > bestSequence))
+			{
+				haveNonEmpty = true;
+				bestSequence = pick.sequence;
+				std::memcpy(bestFile, pick.file, sizeof(bestFile));
+			}
+		}
+		if (!any)
+			continue;
+		present[chara] = true;
+		std::memcpy(chosen[chara], bestFile, sizeof(bestFile));
+	}
+	LeaveCriticalSection(&runtime.applyEventLock);
+
+	std::map<std::string, std::string> out;
+	for (int chara = 0; chara < 28; ++chara)
+	{
+		if (!present[chara])
+			continue;
+		const std::string id = uni2::characterIdForNumber(chara);
+		if (id.empty())
+			continue;
+		out[id] = std::string(chosen[chara]);
+	}
+	return out;
+}
+
 std::map<std::string, std::string> computeSelection(Runtime& runtime)
 {
 	std::map<std::string, std::string> out;
 
 	// 1. Live PaletteChoice slots for the locally controlled player(s). The
-	// worn file is empty when the game colour is used / TakeOff cleared it, so
-	// an explicit empty entry overrides any stale remembered INI value. The
-	// Apply hook's (player, chara, file) event carries the authoritative
-	// character while the worn filename still matches; this matters because
-	// PaletteChoice::Apply itself only writes `worn` and callers set `chara`.
+	// worn file is empty when the game colour is used / TakeOff cleared it,
+	// or simply because the slot has not been applied yet in character
+	// select. Only a non-empty worn file is authoritative here; an empty one
+	// must not hide the remembered slot selection (LastP1/LastP2) or a
+	// pending pick, otherwise the matching .cg is installed too late when
+	// Apply finally runs during battle loading. The Apply hook's
+	// (player, chara, file) event carries the authoritative character while
+	// the worn filename still matches.
 	auto collectPlayer = [&](int player)
 	{
 		LivePlayer live;
@@ -495,7 +582,7 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 			worn = applied.file;
 		}
 
-		if (chara < 0 || chara >= 28)
+		if (chara < 0 || chara >= 28 || worn.empty())
 			return;
 		const std::string id = uni2::characterIdForNumber(chara);
 		if (id.empty())
@@ -503,9 +590,7 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 		out[id] = worn;
 	};
 
-	bool online = false;
-	if (runtime.host != nullptr && runtime.host->isOnline != nullptr)
-		online = runtime.host->isOnline();
+	const bool online = hostIsOnline(runtime);
 	if (online)
 	{
 		int localSide = -1;
@@ -535,12 +620,6 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 	std::vector<IniEntry> configIni;
 	readIniFile(joinPath(joinPath(runtime.host->modRootDir, "Config"), "Palettes.ini"), configIni);
 
-	const IniEntry* const networkChara = findIniEntry(dataIni, "paletteslots", "networkcharacter");
-	const IniEntry* const networkFile = findIniEntry(dataIni, "paletteslots", "networkfile");
-	int networkCharaNumber = -1;
-	if (networkChara != nullptr)
-		parseDecimalInt(networkChara->value, networkCharaNumber);
-
 	for (int chara = 0; chara < 28; ++chara)
 	{
 		const std::string id = uni2::characterIdForNumber(chara);
@@ -550,29 +629,18 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 		if (display.empty())
 			continue;
 
-		// [PaletteChoice] <DisplayName> — present even when empty (stock).
-		const IniEntry* const remembered = findIniEntry(dataIni, "palettechoice", display);
-		if (remembered != nullptr)
-		{
-			out[id] = trim(remembered->value);
-			continue;
-		}
-
-		// [PaletteSlots] NetworkPick for this character.
-		if (networkFile != nullptr && networkCharaNumber == chara && !trim(networkFile->value).empty())
-		{
-			out[id] = trim(networkFile->value);
-			continue;
-		}
-
-		// [PaletteSlots] LastP1.<Char> / LastP2.<Char>.
+		// [PaletteSlots] LastP1.<Char> / LastP2.<Char>: this is what
+		// ColourSlotMemory::Recall feeds to PaletteChoice::SlotFile when the
+		// next match starts. An empty/missing key means the side plays the
+		// picked game colour (stock); it must not fall through to a stale
+		// [PaletteChoice] value, so only non-empty entries are considered.
 		const IniEntry* const last1 = findIniEntry(dataIni, "paletteslots", "lastp1." + display);
-		const IniEntry* const last2 = findIniEntry(dataIni, "paletteslots", "lastp2." + display);
 		if (last1 != nullptr && !trim(last1->value).empty())
 		{
 			out[id] = trim(last1->value);
 			continue;
 		}
+		const IniEntry* const last2 = findIniEntry(dataIni, "paletteslots", "lastp2." + display);
 		if (last2 != nullptr && !trim(last2->value).empty())
 		{
 			out[id] = trim(last2->value);
@@ -605,11 +673,29 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 			continue;
 		}
 
+		// [PaletteChoice] <DisplayName> — non-empty remembered palette used
+		// only when no colour-slot selection exists. Empty entries are stock
+		// and deliberately ignored instead of hiding the slot keys above.
+		const IniEntry* const remembered = findIniEntry(dataIni, "palettechoice", display);
+		if (remembered != nullptr && !trim(remembered->value).empty())
+		{
+			out[id] = trim(remembered->value);
+			continue;
+		}
+
 		// Legacy [Palette] Chosen stores the palette trailer display name.
 		const std::string legacy = legacyChosenFor(configIni, chara);
 		if (!legacy.empty())
 			out[id] = legacy;
 	}
+
+	// 3. Pending picks recorded by the colour picker hook (or by a LastP1/
+	// LastP2 INI change since startup). They win over both stale live `worn`
+	// values and persistent INI preferences, including explicit stock picks
+	// (empty string) that must remove a previously installed .cg.
+	const std::map<std::string, std::string> picks = effectivePickOverrides(runtime);
+	for (const auto& pair : picks)
+		out[pair.first] = pair.second;
 
 	return out;
 }
@@ -753,11 +839,13 @@ void writeStatus(Runtime& runtime)
 	writer.field("apply", statusHookText(runtime.applyHook));
 	writer.field("remember", statusHookText(runtime.rememberHook));
 	writer.field("forget", statusHookText(runtime.forgetHook));
+	writer.field("slotRemember", statusHookText(runtime.slotRememberHook));
 	writer.field("buildLocal", statusHookText(runtime.buildLocalHook));
 	writer.field("publish", statusHookText(runtime.publishHook));
 	writer.field("applyCalls", static_cast<int>(runtime.applyHookCalls));
 	writer.field("rememberCalls", static_cast<int>(runtime.rememberHookCalls));
 	writer.field("forgetCalls", static_cast<int>(runtime.forgetHookCalls));
+	writer.field("slotRememberCalls", static_cast<int>(runtime.slotRememberHookCalls));
 	writer.field("suppressedPackets", static_cast<int>(runtime.suppressedPackets));
 	writer.field("suppressedLobbyPublishes", static_cast<int>(runtime.suppressedLobbyPublishes));
 	writer.endObject();
@@ -839,11 +927,12 @@ bool applyCurrent(Runtime& runtime, const std::map<std::string, std::string>& se
 }
 
 // ---------------------------------------------------------------------------
-// Selection hooks. PaletteChoice::Apply, RememberFor and ForgetFor all use
-// the x86 fastcall convention: ecx=player, edx=chara, and (for Apply and
-// RememberFor) the palette file name at [esp+4]. The original trampolines are
-// called with the exact same arguments; the helpers only record the latest
-// selection per player and raise a reconciliation signal.
+// Selection hooks. PaletteChoice::Apply, RememberFor, ForgetFor and
+// ColourSlotMemory::Remember all use the same x86 convention observed in
+// UNI2-IM 1.1.4: ecx=player/side, edx=chara, the palette file name at
+// [esp+4] (when present), and the caller cleans the stack argument. The
+// naked detours call the original trampoline with the exact same arguments,
+// record the latest selection and raise a reconciliation signal.
 // ---------------------------------------------------------------------------
 void recordSelectionEvent(Runtime* runtime, int player, int chara, const char* file)
 {
@@ -865,6 +954,97 @@ void recordSelectionEvent(Runtime* runtime, int player, int chara, const char* f
 	event.file[length] = '\0';
 	LeaveCriticalSection(&runtime->applyEventLock);
 	InterlockedExchange(&runtime->applySignal, 1);
+}
+
+void recordPickEvent(Runtime* runtime, int side, int chara, const char* file)
+{
+	if (runtime == nullptr || side < 0 || side > 1 || chara < 0 || chara >= 28)
+		return;
+	char value[128] = {};
+	if (file != nullptr)
+	{
+		size_t length = 0;
+		while (length + 1 < sizeof(value) && file[length] != '\0')
+		{
+			value[length] = file[length];
+			++length;
+		}
+		value[length] = '\0';
+	}
+	EnterCriticalSection(&runtime->applyEventLock);
+	PendingPick& pick = runtime->pickEvents[side][chara];
+	if (!pick.valid || std::strcmp(pick.file, value) != 0)
+	{
+		pick.valid = true;
+		pick.sequence = ++runtime->pickSequence;
+		std::memcpy(pick.file, value, sizeof(pick.file));
+	}
+	LeaveCriticalSection(&runtime->applyEventLock);
+	InterlockedExchange(&runtime->applySignal, 1);
+}
+
+// Cheap fallback for builds where slotRemember hook is unavailable: snapshot
+// LastP1.<Display>/LastP2.<Display> from Data/Palettes.ini and turn any
+// change (including a removed key, which is a stock pick) into a pick event.
+bool readSlotIniValues(Runtime& runtime, std::string out[2][28])
+{
+	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr || runtime.host->modRootDir[0] == '\0')
+		return false;
+	std::vector<IniEntry> dataIni;
+	if (!readIniFile(joinPath(joinPath(runtime.host->modRootDir, "Data"), "Palettes.ini"), dataIni))
+		return false;
+	for (int chara = 0; chara < 28; ++chara)
+	{
+		const std::string display = characterDisplayName(chara);
+		for (int side = 0; side < 2; ++side)
+		{
+			out[side][chara].clear();
+			if (display.empty())
+				continue;
+			const std::string key = std::string(side == 0 ? "lastp1." : "lastp2.") + display;
+			const IniEntry* const entry = findIniEntry(dataIni, "paletteslots", key);
+			if (entry != nullptr)
+				out[side][chara] = trim(entry->value);
+		}
+	}
+	return true;
+}
+
+void baselineIniSlotSnapshot(Runtime& runtime)
+{
+	std::string values[2][28];
+	if (!readSlotIniValues(runtime, values))
+		return;
+	for (int side = 0; side < 2; ++side)
+		for (int chara = 0; chara < 28; ++chara)
+			runtime.iniSlots.values[side][chara] = values[side][chara];
+	runtime.iniSlots.ready = true;
+}
+
+void updateIniSlotSnapshot(Runtime& runtime)
+{
+	std::string values[2][28];
+	if (!readSlotIniValues(runtime, values))
+		return;
+	if (!runtime.iniSlots.ready)
+	{
+		for (int side = 0; side < 2; ++side)
+			for (int chara = 0; chara < 28; ++chara)
+				runtime.iniSlots.values[side][chara] = values[side][chara];
+		runtime.iniSlots.ready = true;
+		return;
+	}
+	for (int side = 0; side < 2; ++side)
+	{
+		for (int chara = 0; chara < 28; ++chara)
+		{
+			if (values[side][chara] == runtime.iniSlots.values[side][chara])
+				continue;
+			runtime.iniSlots.values[side][chara] = values[side][chara];
+			recordPickEvent(&runtime, side, chara,
+				values[side][chara].empty() ? nullptr : values[side][chara].c_str());
+		}
+	}
 }
 
 extern "C" void OnApplyReturned(int player, int chara, const char* file, int ok)
@@ -893,6 +1073,8 @@ extern "C" void OnRememberRemembered(int player, int chara, const char* file)
 	{
 		InterlockedIncrement(&runtime->rememberHookCalls);
 		recordSelectionEvent(runtime, player, chara, file);
+		if (!hostIsOnline(*runtime))
+			recordPickEvent(runtime, player, chara, file);
 	}
 	catch (...)
 	{
@@ -908,6 +1090,24 @@ extern "C" void OnSelectionForgotten(int player, int chara)
 	{
 		InterlockedIncrement(&runtime->forgetHookCalls);
 		recordSelectionEvent(runtime, player, chara, "");
+		if (!hostIsOnline(*runtime))
+			recordPickEvent(runtime, player, chara, "");
+	}
+	catch (...)
+	{
+	}
+}
+
+extern "C" void OnSlotRemembered(int side, int chara, const char* file)
+{
+	Runtime* const runtime = g_runtime;
+	if (runtime == nullptr || side < 0 || side > 1 || chara < 0 || chara >= 28)
+		return;
+	try
+	{
+		InterlockedIncrement(&runtime->slotRememberHookCalls);
+		if (!hostIsOnline(*runtime))
+			recordPickEvent(runtime, side, chara, file);
 	}
 	catch (...)
 	{
@@ -958,13 +1158,13 @@ extern "C" __declspec(naked) void ApplyDetour()
 		mov [esp], edi
 		mov ecx, ebx
 		mov edx, esi
-		call dword ptr [_g_applyOriginal]
+		call dword ptr [g_applyOriginal]
 		movzx eax, al
 		mov [esp], ebx
 		mov [esp + 4], esi
 		mov [esp + 8], edi
 		mov [esp + 12], eax
-		call _OnApplyReturned
+		call OnApplyReturned
 		mov eax, [esp + 12]
 		add esp, 16
 		pop edi
@@ -1024,6 +1224,32 @@ extern "C" __attribute__((naked)) void ForgetDetour()
 		"ret\n\t"
 	);
 }
+
+extern "C" __attribute__((naked)) void SlotRememberDetour()
+{
+	__asm__ volatile(
+		"pushl %ebx\n\t"
+		"pushl %esi\n\t"
+		"pushl %edi\n\t"
+		"movl %ecx, %ebx\n\t"
+		"movl %edx, %esi\n\t"
+		"movl 16(%esp), %edi\n\t"
+		"subl $16, %esp\n\t"
+		"movl %edi, 0(%esp)\n\t"
+		"movl %ebx, %ecx\n\t"
+		"movl %esi, %edx\n\t"
+		"call *_g_slotRememberOriginal\n\t"
+		"movl %ebx, 0(%esp)\n\t"
+		"movl %esi, 4(%esp)\n\t"
+		"movl %edi, 8(%esp)\n\t"
+		"call _OnSlotRemembered\n\t"
+		"addl $16, %esp\n\t"
+		"popl %edi\n\t"
+		"popl %esi\n\t"
+		"popl %ebx\n\t"
+		"ret\n\t"
+	);
+}
 #elif defined(_MSC_VER) && defined(_M_IX86)
 extern "C" __declspec(naked) void RememberDetour()
 {
@@ -1039,11 +1265,11 @@ extern "C" __declspec(naked) void RememberDetour()
 		mov [esp], edi
 		mov ecx, ebx
 		mov edx, esi
-		call dword ptr [_g_rememberOriginal]
+		call dword ptr [g_rememberOriginal]
 		mov [esp], ebx
 		mov [esp + 4], esi
 		mov [esp + 8], edi
-		call _OnRememberRemembered
+		call OnRememberRemembered
 		add esp, 16
 		pop edi
 		pop esi
@@ -1063,12 +1289,39 @@ extern "C" __declspec(naked) void ForgetDetour()
 		mov esi, edx
 		mov ecx, ebx
 		mov edx, esi
-		call dword ptr [_g_forgetOriginal]
+		call dword ptr [g_forgetOriginal]
 		sub esp, 8
 		mov [esp], ebx
 		mov [esp + 4], esi
-		call _OnSelectionForgotten
+		call OnSelectionForgotten
 		add esp, 8
+		pop edi
+		pop esi
+		pop ebx
+		ret
+	}
+}
+
+extern "C" __declspec(naked) void SlotRememberDetour()
+{
+	__asm
+	{
+		push ebx
+		push esi
+		push edi
+		mov ebx, ecx
+		mov esi, edx
+		mov edi, [esp + 16]
+		sub esp, 16
+		mov [esp], edi
+		mov ecx, ebx
+		mov edx, esi
+		call dword ptr [g_slotRememberOriginal]
+		mov [esp], ebx
+		mov [esp + 4], esi
+		mov [esp + 8], edi
+		call OnSlotRemembered
+		add esp, 16
 		pop edi
 		pop esi
 		pop ebx
@@ -1389,6 +1642,7 @@ void installHooks(Runtime& runtime)
 		runtime.applyHook.detail = "dinput8.dll not loaded";
 		runtime.rememberHook.detail = runtime.applyHook.detail;
 		runtime.forgetHook.detail = runtime.applyHook.detail;
+		runtime.slotRememberHook.detail = runtime.applyHook.detail;
 		runtime.buildLocalHook.detail = runtime.applyHook.detail;
 		runtime.publishHook.detail = runtime.applyHook.detail;
 		HostLog(addon::LogLevel::Warn, "dinput8.dll not loaded; in-game palette bridge disabled");
@@ -1401,6 +1655,7 @@ void installHooks(Runtime& runtime)
 		runtime.applyHook.detail = "cannot parse dinput8.dll PE headers";
 		runtime.rememberHook.detail = runtime.applyHook.detail;
 		runtime.forgetHook.detail = runtime.applyHook.detail;
+		runtime.slotRememberHook.detail = runtime.applyHook.detail;
 		runtime.buildLocalHook.detail = runtime.applyHook.detail;
 		runtime.publishHook.detail = runtime.applyHook.detail;
 		HostLog(addon::LogLevel::Warn, runtime.applyHook.detail + "; in-game palette bridge disabled");
@@ -1410,6 +1665,7 @@ void installHooks(Runtime& runtime)
 	const std::vector<int> applySignature = parseSignature(kApplyPattern);
 	const std::vector<int> rememberSignature = parseSignature(kRememberPattern);
 	const std::vector<int> forgetSignature = parseSignature(kForgetPattern);
+	const std::vector<int> slotRememberSignature = parseSignature(kSlotRememberPattern);
 	const std::vector<int> buildLocalSignature = parseSignature(kBuildLocalPattern);
 	const std::vector<int> publishSignature = parseSignature(kPublishPattern);
 
@@ -1417,6 +1673,7 @@ void installHooks(Runtime& runtime)
 	static const uint8_t kRememberPrologue[9] = { 0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8, 0x51, 0x53,
 		0x56 };
 	static const uint8_t kForgetPrologue[9] = { 0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8, 0x56, 0x8b, 0xf2 };
+	static const uint8_t kSlotRememberPrologue[6] = { 0x53, 0x8b, 0xdc, 0x83, 0xec, 0x08 };
 	static const uint8_t kBuildLocalPrologue[9] = { 0x55, 0x8b, 0xec, 0x81, 0xec, 0x6c, 0x0c, 0x00,
 		0x00 };
 	static const uint8_t kPublishPrologue[8] = { 0x55, 0x8b, 0xec, 0xb8, 0x9c, 0x11, 0x00, 0x00 };
@@ -1505,6 +1762,34 @@ void installHooks(Runtime& runtime)
 		}
 	}
 
+	// --- ColourSlotMemory::Remember ------------------------------------------
+	runtime.slotRememberHook.attempted = true;
+	int slotRememberHits = 0;
+	const uintptr_t slotRememberAddress =
+		findSignature(sections, slotRememberSignature, slotRememberHits);
+	if (slotRememberHits != 1)
+	{
+		runtime.slotRememberHook.detail = slotRememberHits == 0 ?
+			"slot remember signature not found" : "slot remember signature ambiguous";
+		HostLog(addon::LogLevel::Warn,
+			"SlotRemember hook unavailable (" + runtime.slotRememberHook.detail +
+			"); relying on Palettes.ini polling for colour picks");
+	}
+	else
+	{
+		runtime.slotRememberTarget = reinterpret_cast<void*>(slotRememberAddress);
+		if (!installInlineHook(runtime.slotRememberInlineHook, runtime.slotRememberHook,
+				slotRememberAddress, reinterpret_cast<void*>(&SlotRememberDetour),
+				sizeof(kSlotRememberPrologue), kSlotRememberPrologue,
+				reinterpret_cast<void**>(&g_slotRememberOriginal)))
+		{
+			runtime.slotRememberTarget = nullptr;
+			HostLog(addon::LogLevel::Warn,
+				"SlotRemember hook unavailable (" + runtime.slotRememberHook.detail +
+				"); relying on Palettes.ini polling for colour picks");
+		}
+	}
+
 	// --- PaletteShare::BuildLocal -------------------------------------------
 	runtime.buildLocalHook.attempted = true;
 	int buildLocalHits = 0;
@@ -1570,7 +1855,8 @@ void installHooks(Runtime& runtime)
 	HostLog(addon::LogLevel::Info,
 		"bridge hooks: apply=" + statusHookText(runtime.applyHook) + ", remember=" +
 		statusHookText(runtime.rememberHook) + ", forget=" + statusHookText(runtime.forgetHook) +
-		", buildLocal=" + statusHookText(runtime.buildLocalHook) + ", publish=" +
+		", slotRemember=" + statusHookText(runtime.slotRememberHook) + ", buildLocal=" +
+		statusHookText(runtime.buildLocalHook) + ", publish=" +
 		statusHookText(runtime.publishHook));
 }
 
@@ -1579,6 +1865,7 @@ void disableHooks(Runtime& runtime)
 	removeInlineHook(runtime.publishInlineHook);
 	removeInlineHook(runtime.buildLocalInlineHook);
 	removeInlineHook(runtime.forgetInlineHook);
+	removeInlineHook(runtime.slotRememberInlineHook);
 	removeInlineHook(runtime.rememberInlineHook);
 	removeInlineHook(runtime.applyInlineHook);
 }
@@ -1771,6 +2058,8 @@ void __stdcall OnFrame(void* user)
 			runtime->lastPollMs = now;
 			askedApply = DeleteFileA(joinPath(runtime->addonDir, "apply.request").c_str()) != 0;
 			askedRescan = DeleteFileA(joinPath(runtime->addonDir, "rescan.request").c_str()) != 0;
+			if (!hostIsOnline(*runtime))
+				updateIniSlotSnapshot(*runtime);
 
 			uni2::addon::DiagnosticsRequest diagnosticsRequest;
 			std::string diagnosticsError;
@@ -1789,7 +2078,12 @@ void __stdcall OnFrame(void* user)
 		const std::map<std::string, std::string> selection = computeSelection(*runtime);
 		const bool selectionChanged = selection != runtime->lastSelection;
 		const bool enabledChanged = enabled != runtime->lastEnabled;
-		const bool needApply = askedApply || askedRescan || selectionChanged || enabledChanged || hookSignaled;
+		// A hook signal wakes the frame callback so selection can be recomputed
+		// immediately, but it must not by itself force a re-apply (the signal
+		// can be raised by an unchanged duplicate event, and re-running apply
+		// on every hook call would stall the game). Apply only when a request
+		// or the reconciled selection/enabled state actually changed.
+		const bool needApply = askedApply || askedRescan || selectionChanged || enabledChanged;
 		if (!needApply)
 			return;
 
@@ -1858,6 +2152,7 @@ extern "C" UNI2_ADDON_EXPORT bool __stdcall UNI2_AddonInit(const Uni2AddonHost* 
 
 		runtime->lastEnabled = readEnabled(*runtime);
 		installHooks(*runtime);
+		baselineIniSlotSnapshot(*runtime);
 
 		const std::map<std::string, std::string> selection = computeSelection(*runtime);
 		runtime->lastSelection = selection;

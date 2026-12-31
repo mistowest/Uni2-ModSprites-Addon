@@ -45,6 +45,8 @@ JsonValue projectSummary(const Project& project)
 	put(source, "pal", originalJson(project, project.pal));
 	put(source, "pat", originalJson(project, project.pat));
 	put(source, "ha6", originalJson(project, project.ha6));
+	put(source, "csel", originalJson(project, project.csel));
+	put(source, "ava", originalJson(project, project.ava));
 	put(out, "source", source);
 
 	JsonValue palette = jObj();
@@ -93,6 +95,8 @@ ToolResult projectCreate(const JsonValue& args, ToolContext&)
 	options.palPath = optString(args, "pal_path");
 	options.patPath = optString(args, "pat_path");
 	options.ha6Path = optString(args, "ha6_path");
+	options.cselCgPath = optString(args, "csel_path");
+	options.avaCgPath = optString(args, "ava_path");
 	options.palettePath = optString(args, "palette_path");
 	const bool extract = optBool(args, "extract", true);
 
@@ -245,11 +249,12 @@ void registerProjectTools(ToolRegistry& registry)
 		tool.domain = "projects";
 		tool.readOnly = false;
 		tool.idempotent = false;
-		tool.writes = "Creates project.json, copies originals into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/";
+		tool.writes = "Creates project.json, copies originals (including optional csel/ava templates) into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/";
 		tool.description =
-			"Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files. The project folder must be "
-			"empty or absent. Originals are copied and hashed; extraction is performed immediately by default. "
-			"Read-only with respect to the supplied source files.";
+			"Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files and optional original "
+			"csel/ava .cg templates (data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg). The "
+			"project folder must be empty or absent. Originals are copied and hashed; extraction is performed "
+			"immediately by default. Read-only with respect to the supplied source files.";
 		tool.inputSchema = parseSchema(R"JSON(
 {
   "type": "object",
@@ -260,6 +265,8 @@ void registerProjectTools(ToolRegistry& registry)
     "pal_path": {"type": "string", "description": "Optional stock .pal path; inferred from the .cg sibling when omitted"},
     "pat_path": {"type": "string", "description": "Optional .pat path; inferred from the .cg sibling when omitted"},
     "ha6_path": {"type": "string", "description": "Optional .ha6 path; inferred from the .cg sibling when omitted"},
+    "csel_path": {"type": "string", "description": "Optional original data/_csel/csel_chrNNN.cg template; inferred when the game folder layout is present"},
+    "ava_path": {"type": "string", "description": "Optional original grpdat/Network/new/avater/ava_chrNNN.cg template; inferred when the game folder layout is present"},
     "palette_path": {"type": "string", "description": "Optional custom UNI2-IM .pal to use as the project palette"},
     "extract": {"type": "boolean", "description": "Extract all supported sprites immediately (default true)"}
   },

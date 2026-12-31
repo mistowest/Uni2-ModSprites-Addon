@@ -9,17 +9,19 @@
 
 ## Description
 
-Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files. The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.
+Create a UNI2 sprite editing project from original .cg/.pal/.pat/.ha6 files and optional original csel/ava .cg templates (data/_csel/csel_chrNNN.cg and grpdat/Network/new/avater/ava_chrNNN.cg). The project folder must be empty or absent. Originals are copied and hashed; extraction is performed immediately by default. Read-only with respect to the supplied source files.
 
 ## Writes
 
-Creates project.json, copies originals into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/
+Creates project.json, copies originals (including optional csel/ava templates) into <project_dir>/original/, and optionally extracts PNGs/metadata into <project_dir>/extracted/
 
 ## Inputs
 
 | Input | Type | Required | Description |
 |---|---|---|---|
+| `ava_path` | `string` | no | Optional original grpdat/Network/new/avater/ava_chrNNN.cg template; inferred when the game folder layout is present |
 | `cg_path` | `string` | yes | Path to the character's original .cg file |
+| `csel_path` | `string` | no | Optional original data/_csel/csel_chrNNN.cg template; inferred when the game folder layout is present |
 | `extract` | `boolean` | no | Extract all supported sprites immediately (default true) |
 | `ha6_path` | `string` | no | Optional .ha6 path; inferred from the .cg sibling when omitted |
 | `name` | `string` | yes | Display name of the project |
