@@ -2475,8 +2475,12 @@ TEST(addon_palette_collisions_and_adoption)
 	CHECK(adoptReport.removed == 1);
 	CHECK(!fs::exists(adoptPalette));
 
+#ifndef _WIN32
 	// Two packages whose palette targets collide case-insensitively block both
 	// and clean up the stale generated palette owned from before the collision.
+	// Windows filesystems are case-insensitive, so two sibling directories that
+	// differ only by case cannot coexist there; the case-collision path is
+	// covered on Linux/macOS instead.
 	TempDir& collidingTmp = tempDir("addon_case_collision");
 	const std::string collideRoot = collidingTmp.sub("UNI2-IM");
 	REQUIRE(fs::createDirectories(fs::join(collideRoot, "Mods"), &error));
@@ -2506,6 +2510,9 @@ TEST(addon_palette_collisions_and_adoption)
 	CHECK(!fs::exists(collidePalette));
 	CHECK(!fs::exists(fs::join(collideRoot, "Mods/data/chr000/chr000.cg")));
 	CHECK(g_addonErrors == 0);
+#else
+	CHECK(g_addonErrors == 0);
+#endif
 }
 
 TEST(addon_legacy_state_migration_and_cleanup)
