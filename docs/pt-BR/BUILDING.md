@@ -105,8 +105,10 @@ build\Release\uni2-sprite-editor.exe
 ```
 
 Isso produz `uni2-sprite-editor.exe` (GUI Win32/GDI, `file name` `uni2-sprite-editor.exe`), `uni2-sprite.exe`,
-`uni2-sprite-audit.exe`, `uni2-mcp.exe` e os onze servidores `uni2-mcp-<domain>.exe`. O workflow
-`Release` do GitHub Actions empacota tudo em `Uni2-ModSprites-Addon-<version>-windows-x64.zip`.
+`uni2-sprite-audit.exe`, `uni2-mcp.exe` e os onze servidores `uni2-mcp-<domain>.exe`. A configuração x64 ignora o
+alvo `uni2_modsprites_addon` porque o add-on do UNI2-IM é uma DLL PE32 exclusiva de x86; compile-o separadamente com
+`-A Win32` (veja [MOD_BUILDING.md](MOD_BUILDING.md)). O workflow `Release` do GitHub Actions empacota tudo em
+`Uni2-ModSprites-Addon-<version>-windows-x64.zip`.
 
 ### Compilação cruzada para Windows com MinGW i686
 
@@ -129,8 +131,8 @@ tempo de execução. O caminho Win32 também funciona com MSVC.
 Veja [MOD_BUILDING.md](MOD_BUILDING.md):
 
 - `cmake --build build --target uni2-mod` compila o add-on híbrido quando o alvo `uni2_modsprites_addon` está
-  disponível (Windows) ou usa `-DUNI2_MOD_ADDON_DIR=<staged dir>`, e então monta pacotes a partir de `inbox/` com
-  `tools/assemble_mod.py`.
+  disponível (configuração Windows/x86 de 32 bits) ou usa `-DUNI2_MOD_ADDON_DIR=<staged dir>`, e então monta pacotes
+  a partir de `inbox/` com `tools/assemble_mod.py`.
 - `tools/build_mod.ps1` compila a DLL do add-on Win32 (`addon.ini`, `menu.lua`, DLL), verifica-a com
   `tools/verify_addon.py` e monta o Mod completo no Windows.
 - `.github/workflows/release.yml` compila o pacote `.exe` do Windows, o AppImage do Linux e o Mod, e os publica

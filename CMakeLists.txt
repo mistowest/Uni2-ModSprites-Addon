@@ -132,7 +132,10 @@ target_include_directories(sprite_addon_core PUBLIC src/addon)
 target_link_libraries(sprite_addon_core PUBLIC sprite_integration sprite_diagnostics)
 sprite_enable_warnings(sprite_addon_core)
 
-if(WIN32)
+# The add-on is a 32-bit x86 DLL (PE32 i386) because its hooks target the
+# 32-bit game module. Skip the target on 64-bit Windows configurations; build
+# it with -A Win32 (or the MinGW i686 toolchain) instead.
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4)
 	add_library(uni2_modsprites_addon SHARED src/addon/AddonEntry.cpp)
 	set_target_properties(uni2_modsprites_addon PROPERTIES
 		PREFIX ""
@@ -146,11 +149,8 @@ if(WIN32)
 	target_link_libraries(uni2_modsprites_addon PRIVATE sprite_addon_core)
 	if(MSVC)
 		# The .def maps stdcall-decorated x86 symbols (_UNI2_AddonInit@8)
-		# to the undecorated names UNI2-IM imports. x64 has no stdcall
-		# decoration and exports the same names through __declspec(dllexport).
-		if(CMAKE_SIZEOF_VOID_P EQUAL 4)
-			target_sources(uni2_modsprites_addon PRIVATE src/addon/Uni2ModSpritesAddon.def)
-		endif()
+		# to the undecorated names UNI2-IM imports.
+		target_sources(uni2_modsprites_addon PRIVATE src/addon/Uni2ModSpritesAddon.def)
 	elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 		# --kill-at exports UNI2_AddonInit / UNI2_AddonShutdown undecorated
 		# (without the x86 stdcall @8/@0 suffixes).
@@ -359,8 +359,8 @@ endif()
 # ---------------------------------------------------------------------------
 # Mod assembly: stage the native UNI2-IM add-on (API v7) and validated Type B
 # packages from inbox/ into a Mod folder / zip. The add-on DLL is built by the
-# uni2_modsprites_addon target on Windows; tools/build_mod.ps1 automates the
-# Windows build, verification and assembly.
+# uni2_modsprites_addon target on 32-bit Windows (x86); tools/build_mod.ps1
+# automates the Windows build, verification and assembly.
 # ---------------------------------------------------------------------------
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_FOUND)
