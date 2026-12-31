@@ -1,5 +1,5 @@
 {
-  "description": "Enumerate installed variations under <uni2_im_root>/Palettes/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.",
+  "description": "Enumerate installed variations under <uni2_im_root>/Packs/ModSprites/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.",
   "destructive": false,
   "domain": "variations",
   "idempotent": true,
@@ -17,7 +17,7 @@
         "type": "integer"
       },
       "uni2_im_root": {
-        "description": "UNI2-IM installation root (contains Palettes/)",
+        "description": "UNI2-IM installation root (contains Packs/ModSprites/)",
         "minLength": 1,
         "type": "string"
       }

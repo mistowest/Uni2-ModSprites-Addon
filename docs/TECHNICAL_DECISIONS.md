@@ -46,47 +46,56 @@ external dependency. The UI must work on both target families.
 **Consequence.** Frontends are platform-specific files (`GtkEditor.cpp`, `Win32Editor.cpp`) with no feature parity
 claims beyond what each implements.
 
-## TD-07: Variation package (Type B) layout
-**Decision.** `<outputRoot>/<CharacterFolder>/<VariantName>/` containing `manifest.json`, `sprites/chrNNN.cg` and
-optional `palette.pal`. Manifest format 2, kind `uni2-sprite-variant`, with SHA-256/size for every asset, edited
-sprites as metadata only (`{id, width, height}`), palette info and safety flags. Format 1 packages (with edited
-`sprites/NNNN.png` previews) remain readable for legacy validation and migration.
-**Why.** The folder can be dropped directly under `UNI2-IM/Palettes/<Character>/` and listed next to `.pal` files; it
-keeps the full rebuilt `.cg` plus a human-reviewable manifest without duplicating sprite previews (hundreds of PNGs
-per variation) inside `UNI2-IM/Palettes/`, where UNI2-IM does not need them. `tools/assemble_mod.py` compiles
-format 1 or 2 input into format 2 so existing packages can be migrated.
-**Consequence.** `.cg` is ~30–143 MB per package; that is the cost of a self-contained installable variant.
-Format 2 packages remove the per-variation PNG payload (up to ~3.7 MB / 600–620 PNGs in the inspected legacy samples) and
-keep validation strict: format 2 rejects `.png` files and unknown sprite fields, while legacy format 1 retains the
-PNG hash/decode/pixel round-trip.
+## TD-07: Variation package layout and separate generated palettes
+**Decision.** Build packages as `<outputRoot>/<CharacterFolder>/<VariantName>/` containing `manifest.json`,
+`sprites/chrNNN.cg` and optional `palette.pal` (manifest format 2, kind `uni2-sprite-variant`, SHA-256/size per
+asset, edited sprites as metadata `{id, width, height}`, palette info and safety flags; legacy format 1 PNG
+previews remain readable). Installed packages live under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, while
+each valid variation gets a generated selectable palette at `UNI2-IM/Palettes/<Character>/<Variation>.pal`.
+**Why.** Top-level `Packs/` folders are file-override packs indexed by UNI2-IM (`ModPacks::IndexPack` /
+`FileIndex::Walk`) and never loaded as sprite data unless the add-on materialises the active `.cg` into `Mods/data`;
+indexing is metadata-only. Keeping packages in `Packs/ModSprites` avoids mixing variation folders into the palette
+list UNI2-IM reads from `Palettes/`, while a generated 1176-byte counted `.pal` (trailer name = variation folder,
+colour row from package `palette.pal` or the `.cg` embedded palette with index 0 normalized) is directly selectable
+in the normal in-game palette menu. The assembler never emits PNGs under either root and rejects duplicate
+destinations case-insensitively.
+**Consequence.** `.cg` is ~30–143 MB per package; that is the cost of a self-contained installable variation. Format
+2 removes the per-variation PNG payload (up to ~3.7 MB / 600–620 PNGs in inspected legacy samples) and keeps
+validation strict: format 2 rejects `.png` files and unknown sprite fields, while legacy format 1 retains the PNG
+hash/decode/pixel round-trip. The add-on never overwrites unrelated `.pal` files: identical bytes are adopted,
+previously managed palettes are refreshed only when their hash still matches `state.json`, and any other collision
+blocks that package and preserves the file.
 
-## TD-08: UNI2-IM integration via a hybrid add-on (API v7 + Lua UI)
+## TD-08: UNI2-IM integration via a hybrid add-on (API v7 + Lua UI) and local selection hooks
 **Decision.** Ship `addon.ini` + `menu.lua` + `Uni2ModSpritesAddon.dll` as a hybrid add-on under
 `UNI2-IM/Addons/Uni2-ModSprites-Addon/`, targeting the public UNI2-IM add-on API v7 (`UNI2_AddonInit` /
-`UNI2_AddonShutdown`) and Lua UI API. No UNI2-IM source tree, binary patch or hook is used.
-**Why.** The requirement is a functional add-on with an in-game selector, not a modified UNI2-IM build or
-hand-edited settings. The native API gives the host's `modRootDir`, logging, toasts, settings (`Addon.<Id>`) and
-frame callback; the Lua API renders the **Sprite Variations** window in the `F1 -> Mod` launcher cards using
-`catalog.json` and `state.json` written by the DLL. Keeping validation and `.cg` materialisation in native code
-preserves the testable core and avoids exposing file writes to the script.
-**Consequence.** At startup the native add-on scans `UNI2-IM/Palettes/<Character>/<Variation>/`, validates Type B
-manifests and SHA-256 hashes, writes `catalog.json` (including invalid candidates and their problem), and copies
-each selected `sprites/chrNNN.cg` to `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` where UNI2-IM's file watcher picks it up.
-Selection uses settings `Enabled` and `Variation` (empty auto-applies when exactly one valid package exists for a
-character; `none` applies nothing; otherwise comma/semicolon/pipe-separated selectors). The menu writes those
-settings and `apply.request` / `rescan.request`; the native `OnFrame` callback polls them (~400 ms) so changes apply
-live without restarting the game. It consumes `diagnostics.request` and dispatches the export to a low-priority
-background worker thread, draining the completion back on the game thread for logging/toasts so image encoding
-never blocks the frame loop. When a selected package declares
-`palette.pal`, the add-on validates its declaration (path, size, SHA-256, parse) and synthesizes a 130-row
-game-counted palette (133136 bytes) installed atomically together with the `.cg` as
-`UNI2-IM/Mods/data/chrNNN/chrNNN.pal` (only the battle palette; `_csel` and `_coloredit` palettes are never
-touched). Managed `.cg` and `.pal` targets are tracked in `state.json`; disabling/deselecting removes only
-previously managed, unchanged overrides, and a pre-existing unmanaged `.cg` or `.pal` blocks the pair without
-overwriting anything. The add-on does not add entries to UNI2-IM's in-game Palettes list. Because
-`Entry = menu.lua` is loaded before the DLL, the Lua script is covered by a host-stub contract test, `luac -p` and
-repository checks. Unit/smoke tests and static MinGW PE verification pass; loading inside the real host/game is
-pending.
+`UNI2_AddonShutdown`) and Lua UI API. The Lua window is a read-only status/diagnostics view, not a selector; sprite
+activation is bridged from the local in-game palette selection through runtime inline hooks plus polling fallback.
+**Why.** The requirement is a functional add-on with in-game palette selection across menus, character select, lobby
+and matches, not a modified UNI2-IM build or hand-edited settings. The native API gives the host's `modRootDir`,
+logging, toasts, settings (`Addon.<Id>`) and frame callback; the Lua API renders the **Sprite Variations — Status**
+window in the `F1 -> Mod` launcher cards using `catalog.json` and `status.json`. Keeping validation, palette
+generation and `.cg` materialisation in native code preserves the testable core and avoids exposing file writes to
+the script.
+**Consequence.** At startup/apply the native add-on scans `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`,
+validates Type B manifests and SHA-256 hashes, writes `catalog.json` (format 2, including invalid candidates and
+their problem) and generates/refreshes selectable palettes under `UNI2-IM/Palettes/<Character>/`. Runtime hooks on
+`PaletteChoice::Apply`, `RememberFor` and `ForgetFor` (fastcall per-player `PendingApply{valid,chara,file}`; the
+`PaletteWindow::Load` path calls `RememberFor`) plus an INI/worn polling fallback capture the local palette choice;
+only when it matches a ready generated palette (by file/stem, variation folder/name/id or label) is the matching
+`sprites/chrNNN.cg` materialised at `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` for UNI2-IM's override layer. Stock,
+foreign, empty or cleared choices remove the managed `.cg`; installing a package alone never activates it, and the
+legacy `Variation` setting is ignored (`variationSelector` remains for tooling/tests). Online safety: only the local
+side (0/1) may activate a `.cg`; unknown/spectating side returns no selection and there is no INI fallback online;
+`BuildLocal` and lobby `Publish` hooks suppress generated palettes from outgoing palette/lobby sharing. State format
+2 tracks managed `.cg` files and generated palette records; format 1 state is migrated with hash-verified removal of
+legacy managed `Mods` `.cg`/`.pal` overrides. Unmanaged `.cg` files or colliding palettes are never overwritten or
+removed. The menu writes `Enabled`, `apply.request`, `rescan.request` and `diagnostics.request`; the native
+`OnFrame` callback polls them (~400 ms) so changes apply live, and diagnostics exports run on a low-priority
+background worker thread (one at a time, joined at shutdown, completion drained on the game thread). Because
+`Entry = menu.lua` is loaded before the DLL, the script is covered by a host-stub contract test, `luac -p` and
+repository checks. Unit/contract/smoke tests and static MinGW PE verification pass; hook behaviour, palette pickup,
+online suppression and Diagnostics inside the real game remain pending manual verification.
 
 ## TD-09: MCP implemented in C++ over stdio, no shell tool
 **Decision.** MCP servers are C++ binaries using the same core and a JSON-RPC 2.0 stdio transport supporting both

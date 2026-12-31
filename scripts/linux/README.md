@@ -41,7 +41,7 @@ If the executable bit was lost while extracting, run `chmod +x *.sh`.
 | `export-diagnostics.sh` | `diagnostics export` | Export the AI-oriented palette-index diagnostics package |
 | `build-variation.sh` | `build` | Build a validated Type B variation package |
 | `validate-package.sh` | `package validate` | Validate a Type B package (read-only) |
-| `install-variation.sh` | `package install` | Install a package under `UNI2-IM/Palettes/<Character>/<Variation>/` |
+| `install-variation.sh` | `package install` | Install a package under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` |
 | `list-packages.sh` | `package list` | List installed packages under a UNI2-IM root |
 | `run-lua.sh` | `lua run` | Run a sandboxed, read-only Lua inspection script |
 

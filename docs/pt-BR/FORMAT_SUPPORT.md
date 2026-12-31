@@ -8,7 +8,7 @@ apenas para informação; **Não suportado** = catalogado/bloqueado.
 | Formato | Leitura | Escrita | Observações |
 |---|---|---|---|
 | `.cg` (banco de sprites de batalha BMP Cutter3) | Completo | Completo para imagens 8bpp `typeId == 0` com spans inline | apenas gravação de píxeis no local; idêntico em bytes quando não há edições |
-| `.pal` (paleta original, ex.: `chrNNN.pal`) | Completo | Somente leitura no núcleo; add-on sintetiza um `.pal` contado a partir da paleta do pacote | cabeçalho de 16 bytes + 130 linhas × 1024 bytes |
+| `.pal` (paleta original, ex.: `chrNNN.pal`) | Completo | Somente leitura no núcleo; add-on gera `.pal` selecionáveis do UNI2-IM em `Palettes/` a partir da paleta do pacote ou do fallback embutido do `.cg` | cabeçalho de 16 bytes + 130 linhas × 1024 bytes |
 | `.pal` (paleta personalizada UNI2-IM) | Completo | Via paleta do pacote (1024 bytes) | criada com `palette_write_custom` / `palette set` |
 | `.pat` | Estrutural/estatísticas | Nunca | atlas em camadas true-colour DXT5; somente leitura |
 | `.ha6` | Sequências/quadros/referências de camadas | Nunca | nomes mantêm apenas uma prévia ASCII (Shift-JIS não decodificado) |
@@ -18,7 +18,7 @@ apenas para informação; **Não suportado** = catalogado/bloqueado.
 
 ## Detalhes de `.cg`
 
-- Cabeçalho: paletas embutidas em `0x14` (oito paletas de 1024 bytes, B,G,R,A), tabela de imagens em `0x2014`.
+- Cabeçalho: paletas embutidas em `0x14` (oito paletas de 1024 bytes, R,G,B,A), tabela de imagens em `0x2014`.
 - Cada imagem: nome, tamanho do canvas, retângulo de limites, id de tipo, bpp, lista de alinhamento (spans).
 - Píxeis dentro dos spans são índices brutos de paleta; píxeis fora dos spans são implicitamente transparentes (índice 0)
   e não têm armazenamento. O índice 0 é sempre transparente.
@@ -50,29 +50,38 @@ manter UTF-8 válido).
 <outputRoot>/<CharacterFolder>/<VariantName>/
   manifest.json
   sprites/<chrNNN>.cg
-  palette.pal             (optional, 1024-byte UNI2-IM palette)
+  palette.pal             (opcional, paleta UNI2-IM)
 ```
 
 Os pacotes atuais usam manifesto formato 2 (`manifest.json`, `sprites/<chrNNN>.cg` e `palette.pal` opcional).
 Pacotes legados formato 1 (com pré-visualizações `sprites/<NNNN>.png` editadas) continuam legíveis pela validação
-e `tools/assemble_mod.py` os compila para o formato 2 antes de preparar em `UNI2-IM/Palettes/`.
+e `tools/assemble_mod.py` os compila para o formato 2 antes de preparar em
+`UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`. Nenhum arquivo `.png` é aceito em `Packs/ModSprites` ou
+`Palettes` na saída.
 
 Layout instalado do UNI2-IM (quando o usuário confirma a instalação):
 
 ```
-<UNI2-IM>/Palettes/<CharacterFolder>/<VariantName>/{manifest.json,sprites/...,palette.pal?}
+<UNI2-IM>/Packs/ModSprites/<CharacterFolder>/<VariantName>/{manifest.json,sprites/...,palette.pal?}
+<UNI2-IM>/Palettes/<CharacterFolder>/<VariantName>.pal    (paleta selecionável gerada, 1176 bytes)
 ```
 
-O `palette.pal` do pacote é validado pelo add-on e, quando o pacote é selecionado, sintetizado em um `.pal`
-contado do jogo com 130 linhas (133136 bytes, alpha 255) instalado atomicamente com o `.cg` em
-`Mods/data/<chrNNN>/<chrNNN>.pal`. Apenas a paleta de batalha é sobrescrita; `_csel/<chrNNN>.pal` e
-`_coloredit/<chrNNN>.pal` nunca são gravadas, e um `.cg` ou `.pal` não gerenciado pré-existente bloqueia o par.
+Para cada pacote válido o add-on híbrido gera uma paleta contada selecionável do UNI2-IM em
+`Palettes/<CharacterFolder>/<VariantName>.pal` (cabeçalho de 16 bytes `{0x0000ffff,1,0,1}`, uma linha RGBA de 1024
+bytes, trailer `UNI2IMPL` com nome = pasta da variação). A linha vem do `palette.pal` do pacote quando presente;
+senão, da paleta embutida do `.cg` com índice 0 normalizado para `(0,140,74,255)` e alpha forçado opaco. Paletas
+existentes idênticas são adotadas, paletas gerenciadas anteriormente são atualizadas somente se inalteradas, e
+qualquer colisão com `.pal` não relacionado ou modificado bloqueia aquele pacote e preserva o arquivo. O add-on
+atual nunca instala `Mods/data/<chrNNN>/<chrNNN>.pal`; overrides `.pal` legados gerenciados em `Mods` do estado
+formato 1 são removidos hash-verificados na migração.
 
 O add-on híbrido do UNI2-IM (`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`)
-copia o `sprites/<chrNNN>.cg` selecionado (e o `.pal` sintetizado quando declarado) para
-`Mods/data/<chrNNN>/<chrNNN>.cg` / `.pal`, grava `catalog.json` para a janela **Sprite Variations** em `F1 -> Mod`
-e registra os overrides gerenciados em `UNI2-IM/Addons/Uni2-ModSprites-Addon/state.json`; arquivos não gerenciados
-pré-existentes nunca são sobrescritos. Mudanças de seleção pelo menu ou configurações são aplicadas ao vivo sem
-reiniciar o jogo, e cada variação válida tem um botão **Diagnostics** que exporta uma pasta de diagnósticos sob o
-diretório do add-on (veja [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)). Veja
-[PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md).
+captura a seleção local de paleta no jogo (hooks em `PaletteChoice::Apply`/`RememberFor`/`ForgetFor` mais polling de
+INI/worn) e copia o `sprites/<chrNNN>.cg` correspondente para `Mods/data/<chrNNN>/<chrNNN>.cg` somente enquanto uma
+paleta gerada pronta estiver selecionada; seleções stock, estrangeiras ou vazias removem o `.cg` gerenciado. Ele
+grava `catalog.json` e `status.json` para a janela somente leitura **Sprite Variations — Status** em `F1 -> Mod` e
+rastreia arquivos `.cg` gerenciados e paletas geradas em `UNI2-IM/Addons/Uni2-ModSprites-Addon/state.json` formato 2;
+arquivos `.cg` não gerenciados pré-existentes nunca são sobrescritos. Paletas geradas são suprimidas do
+compartilhamento online de paleta/lobby e somente o lado local pode ativar um `.cg` online. Cada variação válida tem
+um botão **Diagnostics** exportando uma pasta de diagnósticos sob o diretório do add-on (veja
+[DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)). Veja [PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md).

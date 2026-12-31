@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -23,10 +24,21 @@ using ToastFn = void (*)(int kind, const std::string& title, const std::string& 
 
 struct ApplyOptions
 {
-	std::string modRoot;     // UNI2-IM folder (contains Palettes/, Mods/, Addons/, ...)
+	std::string modRoot;     // UNI2-IM folder (contains Packs/, Palettes/, Mods/, Addons/, ...)
 	std::string addonDir;    // installed add-on folder (stores state.json)
 	bool enabled = true;
-	std::string variationSelector; // optional comma/semicolon/pipe-separated selectors
+
+	// Local in-game palette selection per character. Keys may be canonical
+	// character ids ("chr014") or character folders ("Akatsuki"); values are
+	// the selected `.pal` file name (for example "Akatsuki Manto v5.pal"),
+	// or empty/"none"/"original" when the character uses a stock palette.
+	// Only a generated variation palette activates that variation's `.cg`.
+	std::map<std::string, std::string> selectedPalettes;
+
+	// Optional explicit compatibility selector (Character/Variation or
+	// variation id/name, comma/semicolon/pipe separated). Used by tooling and
+	// tests; an empty value never auto-activates packages.
+	std::string variationSelector;
 };
 
 struct ApplyReport
@@ -36,21 +48,62 @@ struct ApplyReport
 	size_t removed = 0;
 	size_t skipped = 0;
 	bool touchedMods = false;
-	std::vector<std::string> activeVariations;
+	bool touchedPalettes = false;
+	std::vector<std::string> activeVariations;   // labels whose .cg is active
+	std::vector<std::string> generatedPalettes;  // relative palette targets ready to select
+	std::vector<std::string> paletteCollisions;  // labels blocked by an unrelated palette
 };
 
-// Scans UNI2-IM/Palettes/<Character>/<Variation>/ for validated Type B
-// variation packages and materialises the selected .cg assets into
-// UNI2-IM/Mods/data/<chrNNN>/<chrNNN>.cg, where UNI2-IM's own override layer
-// picks them up. Only .cg files previously installed by this add-on are ever
-// replaced or removed; pre-existing files and gameplay data are untouched.
+// Scans UNI2-IM/Packs/ModSprites/<Character>/<Variation>/ for validated
+// variation packages, generates a selectable single-row UNI2-IM palette at
+// UNI2-IM/Palettes/<Character>/<VariationFolder>.pal for every valid package
+// (never overwriting unrelated palettes), and materialises the matching .cg
+// into UNI2-IM/Mods/data/<chrNNN>/<chrNNN>.cg only when that generated palette
+// is selected locally for the character. Files previously managed by the
+// add-on are verified by SHA-256 before removal or replacement; legacy format
+// 1 state entries (including 130-row Mods .pal overrides) are migrated and
+// cleaned safely.
 bool applyVariations(const ApplyOptions& options, LogFn log, ToastFn toast,
 	ApplyReport* report = nullptr, std::string* error = nullptr);
 
-// Scans the installed Type B packages under UNI2-IM/Palettes/ (including
-// invalid candidates, with their validation problem) and writes catalog.json
-// into the add-on folder so the bundled menu.lua interface can list every
-// character and variation available to choose from.
+// One generated selectable palette currently owned by the add-on, with its
+// colour rows parsed from the generated `.pal` file. The native entry point
+// uses this snapshot to match in-game palette selections (PaletteShare and the
+// lobby avatar) without touching files from inside game hooks.
+struct GeneratedPaletteInfo
+{
+	std::string target;          // Palettes/<Character>/<Variation>.pal
+	std::string character;       // character folder (e.g. "Akatsuki")
+	std::string characterId;     // canonical id (e.g. "chr014")
+	std::string characterName;   // in-game display name (e.g. "Akatsuki")
+	int characterNumber = -1;
+	std::string variation;       // variation folder name
+	std::string fileName;        // <Variation>.pal
+	std::string stem;            // <Variation>
+	std::string sha256;
+	uint64_t size = 0;
+	std::string source;          // "palette.pal" or "embedded"
+	std::vector<uint8_t> colors; // 256 RGBA rows (1024 bytes)
+};
+
+// Lists generated palettes recorded in state.json whose files still match the
+// recorded SHA-256. Returns true with an empty list when no state exists.
+bool listGeneratedPalettes(const std::string& modRoot, const std::string& addonDir,
+	std::vector<GeneratedPaletteInfo>& out, LogFn log = nullptr, std::string* error = nullptr);
+
+// Reads state.json and removes only hash-verified .cg overrides managed by
+// this add-on from Mods/ (and any legacy managed .pal override). Generated
+// selectable palettes and state palette records are kept. Intended for clean
+// add-on shutdown so a disabled/removed add-on never leaves a sprite override
+// paired with a stock palette.
+bool removeManagedOverrides(const std::string& modRoot, const std::string& addonDir,
+	LogFn log = nullptr, std::string* error = nullptr);
+
+// Scans the installed Type B packages under UNI2-IM/Packs/ModSprites/
+// (including invalid candidates, with their validation problem) and writes
+// catalog.json format 2 into the add-on folder so the bundled status menu can
+// show packages, generated selectable palettes, collisions and active .cg
+// overrides.
 bool writeVariationCatalog(const std::string& modRoot, const std::string& addonDir,
 	LogFn log = nullptr, std::string* error = nullptr);
 

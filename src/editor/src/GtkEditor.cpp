@@ -761,7 +761,7 @@ struct GtkEditor
 		gtk_grid_attach(GTK_GRID(grid), rootEntry, 1, 1, 1, 1);
 		GtkWidget* const overwrite = gtk_check_button_new_with_label(ui("Overwrite variation already installed with the same name"));
 		gtk_grid_attach(GTK_GRID(grid), overwrite, 0, 2, 2, 1);
-		GtkWidget* const note = gtk_label_new(ui("Target: <UNI2-IM>/Palettes/<Character>/<Variation name>/. In-game loading is handled by the Uni2-ModSprites-Addon UNI2-IM add-on."));
+		GtkWidget* const note = gtk_label_new(ui("Target: <UNI2-IM>/Packs/ModSprites/<Character>/<Variation name>/. The add-on reads it and generates Palettes/<Character>/<Variation name>.pal. In-game loading is handled by the Uni2-ModSprites-Addon UNI2-IM add-on."));
 		gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
 		gtk_label_set_xalign(GTK_LABEL(note), 0.0f);
 		gtk_grid_attach(GTK_GRID(grid), note, 0, 3, 2, 1);

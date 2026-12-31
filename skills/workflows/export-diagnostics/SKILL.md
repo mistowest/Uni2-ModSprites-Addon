@@ -48,8 +48,9 @@ Variations** window per valid variation.
   - `custom`: requires `palette_file` / `--palette-file`, read with the `.pal` parser.
 - Source modes (`source` / `--source`): project sprites default to `working` (saved edits) and
   accept `original`; package sprites come from the validated rebuilt `.cg`.
-- The add-on menu exposes a **Diagnostics** / **Diagnósticos** / **Diagnósticos** button on each
-  valid variation, writing `<selector>|<language>` to `diagnostics.request`. The native `OnFrame`
+- The add-on status window (`F1 -> Mod -> Sprite Variations — Status`) exposes a **Diagnostics** /
+  **Diagnósticos** / **Diagnósticos** button on each valid variation, writing `<Character>/<id>` and the
+  language to `diagnostics.request`. The native `OnFrame`
   handler consumes the request (`takeDiagnosticsRequest`), starts a low-priority Win32 background
   worker thread running `exportVariationDiagnostics` with `paletteMode: "original"`, and drains the
   completion on the game thread for the log line and toast, so the game frame loop is not blocked

@@ -75,8 +75,8 @@ validate before claiming success.
 
 - The sandbox cannot prevent a user with filesystem access from editing project files outside the tools.
 - Backup/restore covers installed variation folders, not arbitrary files.
-- In-game behavior (hybrid add-on loading, `menu.lua` selector, live apply, `Mods/data` override pickup, reload
-  timing, P1/P2 conflict) is not verified in this environment.
+- In-game behavior (hybrid add-on loading, local palette selection hooks, in-game palette pickup, online
+  suppression, `Mods/data` override pickup, reload timing, P1/P2 conflict) is not verified in this environment.
 
 ## Error Handling
 

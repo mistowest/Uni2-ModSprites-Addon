@@ -19,14 +19,14 @@ executed in this environment).
 | CLI (`uni2-sprite`, `uni2-sprite-audit`) | Implemented, Validated | integration tests + audit run |
 | Lua sandbox automation | Implemented, Validated | unit + MCP tests (sandbox escapes rejected, budget enforced) |
 | Game-folder import + editable sprite bundles (directory/ZIP/TAR/TGZ) | Implemented, Validated | unit, integration and MCP tests for discovery, export, read-only bundle validation, inspect, transactional import, palette capture and archive safety |
-| Bundle palette capture + add-on `.pal` override + diagnostics export | Implemented, Validated (automated) | palette pre-pass/`palette_mismatch`/`palette_inconsistent`, synthesized 130-row `.pal` pair in `Mods/data`, CLI/MCP/add-on diagnostics export; in-game `.pal` pickup and menu button pending |
+| Bundle palette capture + generated selectable palettes + diagnostics export | Implemented, Validated (automated) | palette pre-pass/`palette_mismatch`/`palette_inconsistent`, generated 1176-byte `Palettes/<Character>/<Variation>.pal` per valid package with collision protection, CLI/MCP/add-on diagnostics export; in-game palette pickup and hooks pending manual verification |
 | MCP servers (11 domains, 51 tools) | Implemented, Validated | MCP integration checks in the Linux test run |
 | Windows build (MSVC workflow / MinGW cross) | Workflow prepared; MinGW PE32 cross-build links | MinGW binaries not executed; MSVC job runs on GitHub Actions |
 | GitHub Actions CI/release (Linux + Windows + AppImage + Mod) | Implemented (workflow) | Not yet executed on GitHub from this environment; tag `v*` publishes release assets |
 | AppImage packaging | Implemented (script) | `packaging/build_appimage.sh`; built by CI/release workflow |
 | Mod build (`uni2-mod`, `tools/build_mod.ps1`, `inbox/`) | Implemented, Partially validated | local assembly tested with a validated variation package + staged add-on; hybrid add-on built by Windows workflow |
-| Hybrid UNI2-IM add-on (`src/addon/`, API v7 + Lua UI) | Implemented, Experimental | `addon_apply_variation`, `addon_catalog_and_none_selector`, `addon_palette_override`, `addon_diagnostics_export`, `addon_menu_lua_contract` unit checks, Lua 5.4 syntax check, disposable-layout smoke test, MinGW i686 PE/export verification; real host/game load pending |
-| In-game validation (add-on loading, `Mods/data` `.cg`/`.pal` override pickup, rendering, reload, Diagnostics button) | Pending manual test | checklist in `MOD_BUILDING.md`; no game instance exercised here |
+| Hybrid UNI2-IM add-on (`src/addon/`, API v7 + Lua UI) | Implemented, Experimental | `addon_apply_variation`, `addon_catalog_and_none_selector`, `addon_palette_override`, `addon_palette_collisions_and_adoption`, `addon_legacy_state_migration_and_cleanup`, `addon_diagnostics_export`, `addon_menu_lua_contract` unit checks, Lua 5.4 syntax check, disposable-layout smoke test, MinGW i686 PE/export verification; palette hooks, online suppression and real host/game load pending |
+| In-game validation (add-on loading, palette hooks, `Mods/data` `.cg` override pickup, online suppression, rendering, reload, Diagnostics button) | Pending manual test | checklist in `MOD_BUILDING.md`; no game instance exercised here |
 
 ## Phase 2 — compatibility, AI layer and collaboration
 

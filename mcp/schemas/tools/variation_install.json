@@ -1,5 +1,5 @@
 {
-  "description": "Install a validated multi-file variation package into a UNI2-IM installation's Palettes folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.",
+  "description": "Install a validated multi-file variation package into a UNI2-IM installation's Packs/ModSprites folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.",
   "destructive": true,
   "domain": "variations",
   "idempotent": false,
@@ -19,7 +19,7 @@
         "type": "string"
       },
       "uni2_im_root": {
-        "description": "UNI2-IM installation root (contains Palettes/)",
+        "description": "UNI2-IM installation root (contains Packs/ModSprites/)",
         "minLength": 1,
         "type": "string"
       }
@@ -118,5 +118,5 @@
   },
   "read_only": false,
   "title": "Install variation into UNI2-IM",
-  "writes": "Copies a validated package into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files"
+  "writes": "Copies a validated package into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files"
 }

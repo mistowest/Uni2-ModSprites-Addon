@@ -453,7 +453,8 @@ int main()
 	std::string installedPath;
 	IT_REQUIRE(installVariantPackage(build.packageDir, uniRoot, false, installedPath, &error));
 	IT_CHECK(fs::exists(fs::join(installedPath, "manifest.json")));
-	IT_CHECK(installedPath.find("Palettes") != std::string::npos);
+	IT_CHECK(installedPath.find("Packs") != std::string::npos);
+	IT_CHECK(installedPath.find("ModSprites") != std::string::npos);
 	std::vector<InstalledVariantInfo> installed;
 	IT_REQUIRE(listInstalledVariants(uniRoot, installed, &error));
 	IT_REQUIRE(installed.size() == 1);

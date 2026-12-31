@@ -21,8 +21,11 @@ the existing project-palette primitives and describe the rest as planned.
   `UI2E` effect block parsing, `UNI2IMPL` trailer), writing a deterministic 1176-byte custom container;
   CLI `palette set|reset|info`; MCP `format_inspect_palette`, `palette_project_info`, `palette_set_project`,
   `palette_clear_project`, `palette_write_custom`; editor Palette menu choose/reset; optional `palette.pal` in
-  Type B packages carrying `palette.pal` (the native UNI2-IM add-on installs only the `.cg` sprite override, not
-  the palette).
+  Type B packages. For every valid package under `Packs/ModSprites/<Character>/<Variation>/` the native UNI2-IM
+  add-on generates a selectable 1176-byte `Palettes/<Character>/<Variation>.pal` (from `palette.pal`, or the
+  `.cg` embedded palette with index 0 normalized) without overwriting unrelated `.pal` files, and bridges the
+  local in-game palette choice to the matching `.cg` override. Automated tests cover palette generation,
+  adoption/collision handling, legacy state migration and status serialization; in-game pickup is pending.
 - **Planned (not implemented)**: PAL Color Studio UI area with palette library, 256-colour editor, swatches,
   live preview, variations, history/undo; byte-exact preservation of unknown `.pal` data; CLI palette
   list/inspect/create/import/export/compare/validate/preview/build; ~15 expanded palette MCP tools;

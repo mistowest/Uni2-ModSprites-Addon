@@ -77,7 +77,7 @@ bool buildVariantPackage(const Project& project, const VariantPackageOptions& op
 bool validateVariantPackage(const std::string& packageDir, VariantValidation& out,
 	std::string* error = nullptr);
 
-// Copies a validated package to <uni2ImRoot>/Palettes/<Character>/<Name>/.
+// Copies a validated package to <uni2ImRoot>/Packs/ModSprites/<Character>/<Name>/.
 // Existing destination is never modified unless overwrite is true (then the
 // old variation directory is replaced only after the new package validated).
 bool installVariantPackage(const std::string& packageDir, const std::string& uni2ImRoot,
@@ -95,7 +95,7 @@ struct InstalledVariantInfo
 	std::string problem;
 };
 
-// Enumerates candidate Palettes/<Character>/<Variation>/manifest.json
+// Enumerates candidate Packs/ModSprites/<Character>/<Variation>/manifest.json
 // packages under a UNI2-IM root. Entries that fail validation are returned
 // with valid=false and a reason instead of being hidden.
 bool listInstalledVariants(const std::string& uni2ImRoot, std::vector<InstalledVariantInfo>& out,

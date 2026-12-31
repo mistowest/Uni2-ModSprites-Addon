@@ -96,7 +96,7 @@ public:
 	std::vector<uint8_t> takeBytes() { return std::move(m_data); }
 
 	// First 256-entry palette stored in the embedded palette region at 0x14
-	// (byte layout B,G,R,A; alpha is 1 in stock files and must not be used as
+	// (byte layout R,G,B,A; alpha is 1 in stock files and must not be used as
 	// real transparency). The region holds eight 1024-byte palettes.
 	const std::array<uint8_t, 1024>& embeddedPalette() const { return m_embeddedPalette; }
 

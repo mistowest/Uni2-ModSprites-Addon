@@ -43,7 +43,7 @@ Directories:
 | `src/reconstruction` | `Reconstructor`: rebuild a `.cg` from edits, validate, verify round-trip | |
 | `src/project` | project creation/open/save, extraction, import, revert, palette attachment, validation | central domain API |
 | `src/integration` | Type B variation package build/validate/install/list | manifest + hashes + safety flags, `.cg`-only target |
-| `src/addon` | Hybrid UNI2-IM API v7 add-on: `addon.ini`, Lua UI `menu.lua`, native `Uni2ModSpritesAddon.dll` | scans `UNI2-IM/Palettes/`, writes `catalog.json`, validates packages, materialises selected `chrNNN.cg` under `UNI2-IM/Mods/data/` with managed-file tracking, switches selections live from menu/config requests |
+| `src/addon` | Hybrid UNI2-IM API v7 add-on: `addon.ini`, Lua UI `menu.lua`, native `Uni2ModSpritesAddon.dll` | scans `UNI2-IM/Packs/ModSprites/`, writes `catalog.json`/`status.json`, validates packages, generates selectable `Palettes/<Character>/<Variation>.pal` files, hooks local palette choice to the matching `chrNNN.cg` under `UNI2-IM/Mods/data/` with managed-file tracking and online palette/lobby suppression |
 | `src/bundles` | Editable PNG bundle export/inspect/import (`directory`, `.zip`, `.tar`, `.tar.gz`/`.tgz`), read-only game-folder discovery/project import and palette capture/validation | safe archive parsing with entry/size limits, manifest hashes, transactional edits |
 | `src/diagnostics` | Generic AI-oriented palette-index diagnostics export for any character (project or validated package) | counted diagnostic `.pal`, charts, per-index 1-bit masks, CSV, layout/manifest/README |
 | `src/editor` | `EditorModel` (UI-independent editing state) and two frontends | GTK 3 (Linux), Win32/GDI (Windows) |
@@ -70,17 +70,22 @@ Directories:
    `validate` re-checks all hashes, safe paths, targets, `.cg` parse and sprite metadata (legacy format 1 also
    checks PNG hash/decode/pixel round-trip).
 6. **Integrate** (optional): install into a UNI2-IM root (`install`) copies `manifest.json`, package `.cg` and
-   optional `palette.pal` into `Palettes/<Character>/<Variant>/` (`tools/assemble_mod.py` compiles legacy format 1
-   inputs to format 2 and refuses PNG files under `Palettes`). The hybrid add-on (`src/addon/`,
-   `menu.lua` + `Uni2ModSpritesAddon.dll`, add-on API v7 + Lua UI API) scans valid packages, writes `catalog.json`
-   for the F1 -> Mod **Sprite Variations** window and copies each selected `sprites/chrNNN.cg` to
-   `Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's existing file-override layer loads it; when the package declares
-   `palette.pal`, the add-on also synthesizes a 130-row game palette and installs it as an atomic pair at
-   `Mods/data/chrNNN/chrNNN.pal`. The Lua menu writes `Enabled` / `Variation` and `apply.request` /
-   `rescan.request` / `diagnostics.request` files; the native `OnFrame` callback applies them live without a
-   restart and dispatches diagnostics exports for valid variations to a low-priority background worker thread
-   (completion is logged/toasted from `OnFrame`, one export at a time). Managed overrides are recorded in
-   `state.json`; unmanaged `.cg` or `.pal` files are never overwritten.
+   optional `palette.pal` into `Packs/ModSprites/<Character>/<Variant>/` (`tools/assemble_mod.py` compiles legacy
+   format 1 inputs to format 2, refuses PNG files under `Packs/ModSprites` and `Palettes`, and never overwrites
+   unrelated `.pal` files). The hybrid add-on (`src/addon/`, `menu.lua` + `Uni2ModSpritesAddon.dll`, add-on API v7
+   + Lua UI API) scans valid packages, writes `catalog.json`/`status.json` and generates one selectable
+   `Palettes/<Character>/<Variant>.pal` per valid package (from the package `palette.pal`, else from the `.cg`
+   embedded palette; 1176-byte UNI2-IM counted palette; collisions preserve unrelated files). Hooks on
+   `PaletteChoice::Apply`/`RememberFor`/`ForgetFor` (plus INI/worn polling) bridge the local in-game palette
+   selection to the matching `sprites/chrNNN.cg` copied to `Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's existing
+   file-override layer loads it; stock/foreign/empty selections remove the managed `.cg`. `BuildLocal`/lobby
+   hooks suppress generated palettes from online palette/lobby sharing and only the local side may activate a
+   `.cg` online. The Lua menu (`F1 -> Mod -> Sprite Variations — Status`) is a status/diagnostics view that writes
+   `Enabled`, `apply.request` / `rescan.request` / `diagnostics.request`; the native `OnFrame` callback applies them
+   live without a restart and dispatches diagnostics exports for valid variations to a low-priority background
+   worker thread (completion is logged/toasted from `OnFrame`, one export at a time). Managed overrides and
+   generated palette records are recorded in `state.json` format 2 (format 1 state migrates with hash-verified
+   legacy `Mods` `.cg`/`.pal` cleanup); unmanaged `.cg`/`.pal` files are never overwritten.
 
 ## Data flow: editable bundles
 

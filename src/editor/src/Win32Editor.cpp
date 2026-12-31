@@ -1827,7 +1827,7 @@ struct Win32Editor
 		fields.push_back(FormField{ ui("Package folder:"), "", FieldFolder, "", false });
 		fields.push_back(FormField{ ui("UNI2-IM folder:"), "", FieldFolder, "", false });
 		fields.push_back(FormField{ ui("Overwrite variation already installed with the same name"), "", FieldCheckbox, "", false });
-		const std::string note = ui("Target: <UNI2-IM>/Palettes/<Character>/<Variation name>/. In-game loading is handled by the Uni2-ModSprites-Addon UNI2-IM add-on.");
+		const std::string note = ui("Target: <UNI2-IM>/Packs/ModSprites/<Character>/<Variation name>/. The add-on reads it and generates Palettes/<Character>/<Variation name>.pal. In-game loading is handled by the Uni2-ModSprites-Addon UNI2-IM add-on.");
 		const std::vector<int> required = { 0, 1 };
 		std::string installed;
 		for (;;)

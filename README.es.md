@@ -63,16 +63,17 @@ No se incluyen archivos del juego, sprites extraídos ni binarios propietarios e
 - **Automatización Lua**: Lua 5.4 de solo lectura en sandbox (`app.*`, `log`, `fail`, límites; sin
   `os`/`io`/`package`/`debug`).
 - **Add-on híbrido de UNI2-IM**: `addon.ini` + `menu.lua` (UI Lua) + `Uni2ModSpritesAddon.dll` (API de add-ons v7)
-  escanean `UNI2-IM/Palettes/<Personaje>/<Variación>/`, validan paquetes Tipo B, escriben `catalog.json` y
-  materializan el `chrNNN.cg` seleccionado en `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` y, cuando el paquete declara
-  `palette.pal`, una paleta de juego sintetizada de 130 filas en `UNI2-IM/Mods/data/chrNNN/chrNNN.pal` como par
-  atómico, con seguimiento de archivos gestionados y protección de archivos no gestionados. La ventana **Sprite
-  Variations** (`F1 -> Mod`) lista los paquetes por personaje desde `catalog.json`, cambia selecciones en vivo
-  mediante `Enabled`/`Variation` + `apply.request`/`rescan.request` consultados cada ~400 ms y tiene un botón
-  **Diagnostics** por variación (`diagnostics.request`) que exporta a la carpeta `diagnostics/` del add-on en un
-  hilo de trabajo en segundo plano de baja prioridad sin congelar el juego; sin reiniciar el juego. Probado por
-  unidad/contrato/smoke y verificado por PE; carga dentro del juego real y comportamiento del clic en Diagnostics
-  pendientes de verificación manual.
+  escanean `UNI2-IM/Packs/ModSprites/<Personaje>/<Variación>/`, validan paquetes Tipo B y generan una
+  `<Variación>.pal` seleccionable por paquete válido en `UNI2-IM/Palettes/<Personaje>/` sin sobrescribir paletas no
+  relacionadas. Elegir esa paleta generada en el menú normal de paletas del juego se enlaza con el `chrNNN.cg`
+  correspondiente materializado en `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`; las paletas stock/ajenas eliminan el
+  override gestionado, y las paletas generadas se suprimen del intercambio online de paleta/lobby. La ventana
+  **Sprite Variations — Status** (`F1 -> Mod`) es una vista de solo lectura de estado/diagnósticos de paquetes,
+  estado/colisiones de paletas, contadores de hooks, selección local y último informe de aplicación; tiene toggle
+  **Enabled**, **Refresh packages** y un botón **Diagnostics** por variación (`diagnostics.request`) exportado en un
+  hilo de trabajo en segundo plano de baja prioridad. Las solicitudes se sondean (~400 ms) y se aplican en vivo sin
+  reiniciar el juego. Probado por unidad/contrato/smoke y verificado por PE; carga dentro del juego real, hooks de
+  paleta y supresión online pendientes de verificación manual.
 - **Build del Mod**: `tools/assemble_mod.py`, objetivo CMake `uni2-mod`, `tools/build_mod.ps1` y flujo `inbox/`:
   coloque paquetes de personaje validados en `inbox/` y construya la carpeta/zip del Mod con el add-on híbrido en
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/` sin tocar `data/` del juego.

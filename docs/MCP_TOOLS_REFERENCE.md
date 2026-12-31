@@ -656,40 +656,40 @@ Build and validate a compiled Type B sprite variation package from a project wit
 ### `variation_install` — Install variation into UNI2-IM
 
 - Kind: **writes**, not idempotent, destructive
-- Writes: Copies a validated package into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files
+- Writes: Copies a validated package into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files
 
-Install a validated multi-file variation package into a UNI2-IM installation's Palettes folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.
+Install a validated multi-file variation package into a UNI2-IM installation's Packs/ModSprites folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.
 
 | Input | Type | Required | Description |
 |---|---|---|---|
 | `confirm` | `boolean` | yes | Must be true: explicit authorization to install into UNI2-IM |
 | `overwrite` | `boolean` | no | Replace an existing variation folder after backing it up (default false) |
 | `package_dir` | `string` | yes |  |
-| `uni2_im_root` | `string` | yes | UNI2-IM installation root (contains Palettes/) |
+| `uni2_im_root` | `string` | yes | UNI2-IM installation root (contains Packs/ModSprites/) |
 
 ### `variation_list` — List installed variations and backups
 
 - Kind: **read-only**
 
-Enumerate installed variations under <uni2_im_root>/Palettes/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.
+Enumerate installed variations under <uni2_im_root>/Packs/ModSprites/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.
 
 | Input | Type | Required | Description |
 |---|---|---|---|
 | `include_backups` | `boolean` | no | Include backup packages created before overwrites (default true) |
 | `max_backups` | `integer` | no | Maximum backup entries to list (default 20) |
-| `uni2_im_root` | `string` | yes | UNI2-IM installation root (contains Palettes/) |
+| `uni2_im_root` | `string` | yes | UNI2-IM installation root (contains Packs/ModSprites/) |
 
 ### `variation_restore_backup` — Restore variation backup
 
 - Kind: **writes**, not idempotent, destructive
-- Writes: Copies a validated backup package back into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first
+- Writes: Copies a validated backup package back into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first
 
-Restore a previously backed-up variation package (for example backup_path returned by variation_install) back into UNI2-IM Palettes. Requires explicit confirm=true; if the destination already exists, overwrite=true is required and the current variation is backed up first. Never modifies game data/chrNNN.
+Restore a previously backed-up variation package (for example backup_path returned by variation_install) back into UNI2-IM Packs/ModSprites. Requires explicit confirm=true; if the destination already exists, overwrite=true is required and the current variation is backed up first. Never modifies game data/chrNNN.
 
 | Input | Type | Required | Description |
 |---|---|---|---|
 | `backup_dir` | `string` | yes | Backup package directory to restore |
-| `confirm` | `boolean` | yes | Must be true: explicit authorization to modify UNI2-IM Palettes |
+| `confirm` | `boolean` | yes | Must be true: explicit authorization to modify UNI2-IM Packs/ModSprites |
 | `overwrite` | `boolean` | no | Replace an existing variation folder after backing it up (default false) |
 | `uni2_im_root` | `string` | yes |  |
 

@@ -8,6 +8,48 @@ real), planificado.
 
 ## Sin publicar
 
+### Diseño `Packs/ModSprites`, paletas seleccionables generadas y hooks locales de selección de paleta (implementado)
+
+- Los paquetes Tipo B instalados viven ahora en `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` (formato 2:
+  `manifest.json` + `sprites/chrNNN.cg` + `palette.pal` opcional); `tools/assemble_mod.py`, `variation_install`, la
+  acción de instalación del editor y las salidas MCP usan este diseño y rechazan archivos `.png` en `Packs/ModSprites`
+  y `Palettes`. Las carpetas de nivel superior en `Packs/` siguen siendo paquetes de override de archivos de UNI2-IM
+  (solo indexación de metadatos); el add-on nunca carga paquetes directamente desde `Packs/ModSprites`.
+- Para cada paquete válido el add-on nativo genera una paleta contada seleccionable de UNI2-IM en
+  `UNI2-IM/Palettes/<Character>/<Variation>.pal` (1176 bytes: cabecera `{0x0000ffff,1,0,1}`, una fila RGBA de 1024
+  bytes, tráiler `UNI2IMPL` con nombre = carpeta de la variación). La fila proviene de la `palette.pal` del paquete
+  cuando está presente; si no, de la paleta incrustada del `.cg` en `0x14` con índice 0 normalizado a stock
+  `(0,140,74,255)` y alfa forzado opaco. Las paletas existentes idénticas se adoptan; las paletas gestionadas
+  anteriormente se actualizan solo mientras su hash coincide con `state.json`; cualquier colisión con `.pal` no
+  relacionada o modificada bloquea ese paquete y preserva el archivo. Las paletas generadas nunca se instalan en
+  `Mods/data/chrNNN/chrNNN.pal`; los overrides `.pal` heredados gestionados en `Mods` del estado formato 1 se eliminan
+  verificados por hash durante la migración.
+- El estado del add-on pasa a formato 2 (`files` con `.cg` gestionados más `palettes` con registros de paletas
+  generadas) y migra el estado formato 1. `catalog.json` formato 2 registra rutas de paquete/paleta, preparación,
+  generación, bloqueo y problemas; `status.json` añade estado/contadores de hooks, selección local, variaciones
+  activas, paletas generadas, colisiones de paleta y el último informe de aplicación.
+- El menú Lua es ahora una ventana de solo lectura **Sprite Variations — Status** (`uni2_modsprites_status`) guiada
+  por `catalog.json` (formato 2) y `status.json`, con toggle `Enabled`, **Refresh packages**, **Diagnostics** por
+  variación, vista de hooks/selección/informe/colisiones y textos en en/pt-BR/es; escribe `Enabled`, `apply.request`,
+  `rescan.request` y `diagnostics.request` (`Character/id|lang`).
+- La selección local de paleta en el juego se enlaza con el `.cg` de la variación correspondiente: hooks inline sin
+  solapamiento en `PaletteChoice::Apply`, `RememberFor` y `ForgetFor` capturan selecciones por jugador, con respaldo
+  de sondeo de INI/worn. Solo una paleta generada lista seleccionada activa el `Mods/data/chrNNN/chrNNN.cg`
+  correspondiente; las selecciones stock, ajenas, vacías o limpiadas eliminan el `.cg` gestionado. Instalar un paquete
+  solo nunca lo activa; el ajuste heredado `Variation` se ignora (`variationSelector` permanece para
+  herramientas/pruebas).
+- Seguridad online: solo el lado local (0/1) puede activar un `.cg` online; lado desconocido/espectador no devuelve
+  selección y no hay respaldo de INI online. Hooks en `BuildLocal` y `Publish` del lobby suprimen paletas generadas
+  de paquetes salientes de paleta y publicaciones de avatar de lobby, manteniendo paletas/sprites estrictamente
+  locales y los clientes sin modificar ven paletas/sprites stock. Desactivar el add-on elimina paletas generadas y
+  overrides `.cg` gestionados (verificados por hash); el cierre elimina los overrides gestionados.
+- Documentación (en, pt-BR, es), descripciones/esquemas/referencia de herramientas MCP, Skills, informes de validación
+  de personajes, base de conocimiento, cadenas de instalación del editor y scripts auxiliares se actualizaron al
+  nuevo diseño y flujo. Las pruebas unitarias cubren diseño del paquete, generación/adopción/colisión de paletas,
+  migración y limpieza de estado heredado, catálogo/estado y el contrato de `menu.lua`. El comportamiento de los
+  hooks, la captura de paleta en el juego, la supresión online y el botón Diagnostics dentro del juego real siguen en
+  investigación hasta su verificación manual.
+
 ### Paquetes de variación Tipo B con manifiesto formato 2 (implementado)
 
 - `uni2-sprite build` / MCP `variation_build` / el editor ahora emiten **manifiesto formato 2**: `manifest.json` +

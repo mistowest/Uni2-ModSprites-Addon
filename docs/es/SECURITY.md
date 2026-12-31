@@ -25,7 +25,7 @@ MCP y el ensamblaje del Mod, no solo por la disciplina del usuario.
    tamaño/SHA-256 declarados y analizarse como `.pal`.
 4. **Guardas de escritura en MCP.** `reconstruct_build` se niega ante rutas de salida `original/`, `data/chrNNN` y `.ha6`/`.pat`,
    exige sobrescritura explícita y confirmación. `variation_install` y `variation_restore_backup` exigen
-   `confirm=true` y solo operan bajo `<UNI2-IM>/Palettes/`; la sobrescritura crea primero una copia de seguridad en
+   `confirm=true` y solo operan bajo `<UNI2-IM>/Packs/ModSprites/`; la sobrescritura crea primero una copia de seguridad en
    `<stateDir>/backups/<timestamp>/<Character>/<Name>`. `variation_restore_backup` restaura solo esas
    copias de seguridad. `game_import_character` crea un proyecto nuevo/vacío fuera de la raíz del juego y nunca escribe
    archivos del juego; `bundle_validate` comprueba archivos, manifiestos, paletas y cada sprite en modo solo lectura
@@ -43,18 +43,29 @@ MCP y el ensamblaje del Mod, no solo por la disciplina del usuario.
    `package`, `debug`, `require`, `load`, `dofile`, etc.; aplica un límite de memoria y un presupuesto de instrucciones; es
    de solo lectura (sin escrituras, sin lanzamiento de procesos, sin red). Los errores de tiempo de ejecución/sandbox se convierten en resultados estructurados, no en
    fallos.
-6. **Sin inyección de procesos del juego ni parcheo de memoria.** La cadena de herramientas produce archivos (variantes `.cg` y
-   paletas `.pal`) y un add-on híbrido de UNI2-IM compilado desde `src/addon/` contra la API pública de add-on v7 y la
-   API de UI Lua (`addon.ini`, `menu.lua`, `Uni2ModSpritesAddon.dll`). Nunca aplica parches a binarios de UNI2-IM ni
-   inyecta en el proceso del juego. La DLL nativa valida paquetes, escribe `catalog.json`, copia el `.cg` de un paquete
-   validado a `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` y, cuando el paquete declara una paleta válida, sintetiza e
-   instala `UNI2-IM/Mods/data/chrNNN/chrNNN.pal` atómicamente con él (nunca paletas `_csel`/`_coloredit`), y
-   registra los overrides `.cg`/`.pal` gestionados en `state.json`, para nunca sobrescribir ni eliminar archivos no
-   gestionados preexistentes (un `.cg` o `.pal` no gestionado bloquea el par). También consume `diagnostics.request`
-   y escribe diagnósticos solo bajo su propia carpeta `diagnostics/`, generándolos en un hilo de trabajo en segundo
-   plano de baja prioridad (sin callbacks del host en el hilo; una exportación a la vez). El script Lua solo lee
-   `catalog.json`/`state.json`, escribe la configuración del add-on mediante la API del host y crea archivos de
-   señal `apply.request`/`rescan.request`/`diagnostics.request`; no escribe archivos `.cg`/`.pal` ni ejecuta comandos
+6. **Sin parcheo en disco de UNI2-IM ni inyector externo.** La cadena de herramientas produce archivos (variantes
+   `.cg` y paletas `.pal`) y un add-on híbrido de UNI2-IM compilado desde `src/addon/` contra la API pública de
+   add-on v7 y la API de UI Lua (`addon.ini`, `menu.lua`, `Uni2ModSpritesAddon.dll`), cargado por el propio host de
+   add-ons de UNI2-IM. Nunca modifica binarios de UNI2-IM en disco ni lanza un inyector externo. En tiempo de
+   ejecución la DLL nativa instala hooks inline dentro del proceso, verificados por firma, en la ruta de selección
+   de paleta (`PaletteChoice::Apply`, `RememberFor`, `ForgetFor`) y en las rutas de publicación online de
+   paleta/lobby (`BuildLocal`, `Publish` del lobby), con respaldo de sondeo de INI/worn; los fallos de hook se
+   informan y nunca derriban al host. Escanea y valida `UNI2-IM/Packs/ModSprites/`, escribe
+   `catalog.json`/`status.json`, genera archivos seleccionables `UNI2-IM/Palettes/<Character>/<Variation>.pal` a
+   partir de paletas de paquetes validadas o del respaldo incrustado del `.cg` (formato contado de 1176 bytes; los
+   archivos idénticos se adoptan, las colisiones con `.pal` no relacionadas/modificadas bloquean ese paquete y se
+   preservan), y copia el `.cg` validado correspondiente a `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` solo mientras esté
+   seleccionada una paleta generada lista. Nunca escribe paletas `_csel`/`_coloredit` ni
+   `Mods/data/chrNNN/chrNNN.pal`, rastrea archivos `.cg` gestionados y registros de paletas generadas en
+   `state.json` formato 2 (el estado formato 1 migra con limpieza verificada por hash de `.cg`/`.pal` heredados en
+   `Mods`), y nunca sobrescribe ni elimina archivos no gestionados preexistentes (un `.cg` no gestionado bloquea ese
+   paquete). Seguridad online: solo el lado local (0/1) puede activar un `.cg`; las paletas generadas se suprimen
+   de paquetes salientes de paleta y publicaciones de avatar de lobby, así que paletas/sprites permanecen locales.
+   También consume `diagnostics.request` y escribe diagnósticos solo bajo su propia carpeta `diagnostics/`,
+   generándolos en un hilo de trabajo en segundo plano de baja prioridad (sin callbacks del host en el hilo; una
+   exportación a la vez). El script Lua solo lee `catalog.json`/`status.json` y el estado de selección local,
+   escribe el ajuste `Enabled` del add-on mediante la API del host y crea archivos de señal
+   `apply.request`/`rescan.request`/`diagnostics.request`; no escribe archivos `.cg`/`.pal` ni ejecuta comandos
    externos.
 
 ## Qué todavía puede fallar

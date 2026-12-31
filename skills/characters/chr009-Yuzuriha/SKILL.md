@@ -74,8 +74,9 @@ Fact `limitation-chr009-ingame` documents the pending manual in-game checks.
 6. `sprite_compare` to review; `animation_check` to see whether the edited sprite is referenced by `.ha6`.
 7. `reconstruct_validate` then `reconstruct_verify` (round-trip must pass).
 8. `variation_build` into an output root with a unique variation `id`/`name` and optional `palette_override`
-   (writes manifest format 2); run `variation_validate` on the produced package. The add-on installs
-   the rebuilt `.cg` and, when the package declares `palette.pal`, the synthesized `Mods/data/chrNNN/chrNNN.pal`.
+   (writes manifest format 2); run `variation_validate` on the produced package. The add-on generates a
+   selectable `Palettes/<Character>/<Variation>.pal` palette and installs the rebuilt `.cg` at
+   `Mods/data/chrNNN/chrNNN.cg` only while that palette is selected locally in-game.
 9. Only with explicit user confirmation, `variation_install` with `confirm=true` into the UNI2-IM root.
    Otherwise drop the package into the Mod `inbox/` (see [MOD_BUILDING.md](../../../docs/MOD_BUILDING.md)).
 
@@ -111,8 +112,9 @@ Fact `limitation-chr009-ingame` documents the pending manual in-game checks.
   `original/` folder; never edit `.ha6`, `.pat` or gameplay files.
 - Keep the 8-bit indexed PNG palette intact. Import rejects non-zero pixels outside stored spans and
   dimension changes; do not rasterize to RGBA unless you intentionally use `accept_rgba`.
-- `variation_install` writes into UNI2-IM's `Palettes/` folder and requires `confirm=true`; ask the user
-  first, and let the tool create its backup when overwriting.
+- `variation_install` writes into UNI2-IM's `Packs/ModSprites/` folder and requires `confirm=true`; ask the
+  user first, and let the tool create its backup when overwriting. The add-on generates the matching
+  selectable palette under `UNI2-IM/Palettes/<Character>/<Variation>.pal` and never overwrites unrelated palettes.
 - `bundle_export` and `bundle_import` refuse game/original paths; replacing existing output or existing edits
   needs explicit overwrite + confirmation flags. Bundle import validates every entry before writing, reports
   warnings for PNGs modified outside the manifest hashes, and switches the project palette when a declared

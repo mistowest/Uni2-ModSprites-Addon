@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File .\tool-info.ps1
 | `export-diagnostics.ps1` | `diagnostics export` | Export the AI-oriented palette-index diagnostics package |
 | `build-variation.ps1` | `build` | Build a validated Type B variation package |
 | `validate-package.ps1` | `package validate` | Validate a Type B package (read-only) |
-| `install-variation.ps1` | `package install` | Install a package under `UNI2-IM/Palettes/<Character>/<Variation>/` |
+| `install-variation.ps1` | `package install` | Install a package under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` |
 | `list-packages.ps1` | `package list` | List installed packages under a UNI2-IM root |
 | `run-lua.ps1` | `lua run` | Run a sandboxed, read-only Lua inspection script |
 

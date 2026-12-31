@@ -31,38 +31,60 @@
 **Motivo.** Os headers de desenvolvimento do Qt 6 Widgets não estavam disponíveis no ambiente; o GTK 3 estava presente e o Win32 não precisa de dependência externa. A UI deve funcionar nas duas famílias de alvo.
 **Consequência.** Os frontends são arquivos específicos de plataforma (`GtkEditor.cpp`, `Win32Editor.cpp`) sem alegações de paridade de recursos além do que cada um implementa.
 
-## TD-07: Layout do pacote de variação (Tipo B)
-**Decisão.** `<outputRoot>/<CharacterFolder>/<VariantName>/` contendo `manifest.json`, `sprites/chrNNN.cg` e `palette.pal` opcional. Manifesto formato 2, tipo `uni2-sprite-variant`, com SHA-256/tamanho para cada ativo, sprites editados somente como metadados (`{id, width, height}`), informações de paleta e flags de segurança. Pacotes formato 1 (com pré-visualizações `sprites/NNNN.png` editadas) continuam legíveis para validação e migração legadas.
-**Motivo.** A pasta pode ser colocada diretamente sob `UNI2-IM/Palettes/<Character>/` e listada ao lado dos arquivos `.pal`; mantém o `.cg` reconstruído completo mais um manifesto revisável por humanos sem duplicar pré-visualizações de sprites (centenas de PNGs por variação) dentro de `UNI2-IM/Palettes/`, onde o UNI2-IM não precisa delas. `tools/assemble_mod.py` compila entradas formato 1 ou 2 para o formato 2, permitindo migrar pacotes existentes.
-**Consequência.** O `.cg` tem ~30–143 MB por pacote; esse é o custo de uma variação instalável autocontida. O formato 2 remove a carga de PNGs por variação (até ~3,7 MB / 600–620 PNGs nas amostras legadas inspecionadas) e mantém a validação estrita: rejeita arquivos `.png` e campos desconhecidos de sprites, enquanto o formato legado 1 preserva o hash/decode/round-trip de píxeis dos PNGs.
+## TD-07: Layout do pacote de variação e paletas geradas separadas
+**Decisão.** Construir pacotes como `<outputRoot>/<CharacterFolder>/<VariantName>/` contendo `manifest.json`,
+`sprites/chrNNN.cg` e `palette.pal` opcional (manifesto formato 2, tipo `uni2-sprite-variant`, SHA-256/tamanho por
+ativo, sprites editados como metadados `{id, width, height}`, informações de paleta e flags de segurança;
+pré-visualizações PNG legadas formato 1 continuam legíveis). Pacotes instalados ficam em
+`UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, enquanto cada variação válida recebe uma paleta selecionável
+gerada em `UNI2-IM/Palettes/<Character>/<Variation>.pal`.
+**Motivo.** Pastas de topo em `Packs/` são packs de override de arquivos indexados pelo UNI2-IM
+(`ModPacks::IndexPack` / `FileIndex::Walk`) e nunca carregados como dados de sprite a menos que o add-on materialize
+o `.cg` ativo em `Mods/data`; a indexação é apenas de metadados. Manter pacotes em `Packs/ModSprites` evita misturar
+pastas de variação na lista de paletas que o UNI2-IM lê de `Palettes/`, enquanto um `.pal` contado gerado de 1176
+bytes (nome no trailer = pasta da variação, linha de cor vinda do `palette.pal` do pacote ou da paleta embutida do
+`.cg` com índice 0 normalizado) é diretamente selecionável no menu normal de paletas do jogo. O montador nunca emite
+PNGs sob nenhuma das raízes e rejeita destinos duplicados sem diferenciar maiúsculas/minúsculas.
+**Consequência.** O `.cg` tem ~30–143 MB por pacote; esse é o custo de uma variação instalável autocontida. O
+formato 2 remove a carga de PNGs por variação (até ~3,7 MB / 600–620 PNGs nas amostras legadas inspecionadas) e
+mantém a validação estrita: rejeita arquivos `.png` e campos desconhecidos de sprites, enquanto o formato legado 1
+preserva o hash/decode/round-trip de píxeis dos PNGs. O add-on nunca sobrescreve `.pal` não relacionados: bytes
+idênticos são adotados, paletas gerenciadas anteriormente são atualizadas somente se o hash ainda coincide com
+`state.json`, e qualquer outra colisão bloqueia aquele pacote e preserva o arquivo.
 
-## TD-08: Integração com o UNI2-IM por meio de um add-on híbrido (API v7 + UI Lua)
-**Decisão.** Distribuir `addon.ini` + `menu.lua` + `Uni2ModSpritesAddon.dll` como um add-on híbrido em
+## TD-08: Integração com o UNI2-IM por add-on híbrido (API v7 + UI Lua) e hooks locais de seleção
+**Decisão.** Distribuir `addon.ini` + `menu.lua` + `Uni2ModSpritesAddon.dll` como add-on híbrido em
 `UNI2-IM/Addons/Uni2-ModSprites-Addon/`, usando a API pública de add-on v7 do UNI2-IM (`UNI2_AddonInit` /
-`UNI2_AddonShutdown`) e a API de UI Lua. Nenhuma árvore de código, patch de binário ou hook do UNI2-IM é usado.
-**Motivo.** O requisito é um add-on funcional com seletor no jogo, não uma build modificada do UNI2-IM nem
-configuração editada à mão. A API nativa fornece `modRootDir`, log, toasts, configurações (`Addon.<Id>`) e callback
-de frame do host; a API Lua desenha a janela **Sprite Variations** nos cartões do launcher `F1 -> Mod` usando
-`catalog.json` e `state.json` gravados pela DLL. Manter validação e materialização de `.cg` no código nativo preserva
-o núcleo testável e evita expor escritas de arquivo ao script.
-**Consequência.** Na inicialização o add-on nativo varre `UNI2-IM/Palettes/<Character>/<Variation>/`, valida
-manifestos Type B e hashes SHA-256, grava `catalog.json` (incluindo candidatos inválidos e o problema deles), e copia
-cada `sprites/chrNNN.cg` selecionado para `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`, onde o watcher de arquivos do
-UNI2-IM o detecta. A seleção usa as configurações `Enabled` e `Variation` (vazio aplica automaticamente quando existe
-exatamente um pacote válido para um personagem; `none` não aplica nada; caso contrário, seletores separados por
-vírgula/ponto e vírgula/pipe). O menu grava essas configurações e `apply.request` / `rescan.request`; o callback
-nativo `OnFrame` os consulta (~400 ms), então as mudanças são aplicadas ao vivo sem reiniciar o jogo. Ele consome
-`diagnostics.request` e despacha a exportação para uma thread de trabalho em segundo plano de baixa prioridade,
-recolhendo a conclusão na thread do jogo para log/toasts, de modo que a codificação das imagens nunca bloqueia o
-loop de frames. Quando um pacote selecionado declara `palette.pal`, o add-on valida a declaração (caminho,
-tamanho, SHA-256, parse) e sintetiza uma paleta de jogo contada com 130 linhas (133136 bytes) instalada
-atomicamente junto com o `.cg` em `UNI2-IM/Mods/data/chrNNN/chrNNN.pal` (somente a paleta de batalha; paletas
-`_csel` e `_coloredit` nunca são tocadas). Alvos `.cg` e `.pal` gerenciados são registrados em `state.json`;
-desativar/desmarcar remove apenas overrides gerenciados anteriormente e inalterados, e um `.cg` ou `.pal` não
-gerenciado pré-existente bloqueia o par sem sobrescrever nada. O add-on não adiciona entradas à lista Palettes do
-jogo do UNI2-IM. Como `Entry = menu.lua` é carregado antes da DLL, o script Lua é coberto por teste de contrato
-com stub de host, `luac -p` e checagens do repositório. Testes unitários/smoke e verificação estática PE com
-MinGW passam; o carregamento no host/jogo real está pendente.
+`UNI2_AddonShutdown`) e a API de UI Lua. A janela Lua é uma visão somente leitura de status/diagnósticos, não um
+seletor; a ativação de sprites é ligada à seleção local de paleta no jogo por hooks inline em runtime mais fallback
+de polling.
+**Motivo.** O requisito é um add-on funcional com seleção de paleta no jogo em menus, seleção de personagem, lobby e
+partidas, não uma build modificada do UNI2-IM nem configuração editada à mão. A API nativa fornece `modRootDir`,
+log, toasts, configurações (`Addon.<Id>`) e callback de frame do host; a API Lua desenha a janela **Sprite
+Variations — Status** nos cartões do launcher `F1 -> Mod` usando `catalog.json` e `status.json`. Manter validação,
+geração de paletas e materialização de `.cg` no código nativo preserva o núcleo testável e evita expor escritas de
+arquivo ao script.
+**Consequência.** Na inicialização/aplicação o add-on nativo varre
+`UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, valida manifestos Type B e hashes SHA-256, grava
+`catalog.json` (formato 2, incluindo candidatos inválidos e o problema deles) e gera/atualiza paletas selecionáveis
+em `UNI2-IM/Palettes/<Character>/`. Hooks em runtime em `PaletteChoice::Apply`, `RememberFor` e `ForgetFor`
+(`PendingApply{valid,chara,file}` por jogador via fastcall; o caminho `PaletteWindow::Load` chama `RememberFor`) mais
+um fallback de polling de INI/worn capturam a escolha local de paleta; somente quando ela coincide com uma paleta
+gerada pronta (por arquivo/raiz, pasta/nome/id da variação ou rótulo) o `sprites/chrNNN.cg` correspondente é
+materializado em `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` para a camada de overrides do UNI2-IM. Escolhas stock,
+estrangeiras, vazias ou limpas removem o `.cg` gerenciado; instalar um pacote sozinho nunca o ativa, e a
+configuração legada `Variation` é ignorada (`variationSelector` permanece para ferramentas/testes). Segurança online:
+somente o lado local (0/1) pode ativar um `.cg`; lado desconhecido/espectador não retorna seleção e não há fallback
+de INI online; hooks em `BuildLocal` e `Publish` do lobby suprimem paletas geradas do compartilhamento de
+paleta/lobby de saída. O estado formato 2 rastreia arquivos `.cg` gerenciados e registros de paletas geradas; o
+estado formato 1 é migrado com remoção hash-verificada de overrides `.cg`/`.pal` legados gerenciados em `Mods`.
+Arquivos `.cg` não gerenciados ou paletas em colisão nunca são sobrescritos nem removidos. O menu grava `Enabled`,
+`apply.request`, `rescan.request` e `diagnostics.request`; o callback nativo `OnFrame` os consulta (~400 ms) para
+aplicar ao vivo, e exportações de diagnósticos rodam em uma thread de trabalho em segundo plano de baixa prioridade
+(uma por vez, aguardada no shutdown, conclusão drenada na thread do jogo). Como `Entry = menu.lua` é carregado antes
+da DLL, o script é coberto por teste de contrato com stub de host, `luac -p` e checagens do repositório. Testes
+unitários/contrato/smoke e verificação estática PE com MinGW passam; comportamento dos hooks, captura de paleta,
+supressão online e Diagnostics dentro do jogo real continuam pendentes de verificação manual.
 
 ## TD-09: MCP implementado em C++ sobre stdio, sem ferramenta de shell
 **Decisão.** Os servidores MCP são binários C++ usando o mesmo núcleo e um transporte JSON-RPC 2.0 sobre stdio que suporta JSON delimitado por quebras de linha e enquadramento `Content-Length`, com validação de schema na entrada e na saída e um log de auditoria.

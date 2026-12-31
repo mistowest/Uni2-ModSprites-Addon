@@ -14,10 +14,14 @@
 - Palette resolution order: project custom `palette/palette.pal` → stock `.pal` row 0 → `.cg` embedded palette
   (alpha forced opaque). Index 0 is always transparent (palette alpha is never sprite transparency).
 - Optional `palette.pal` inside Type B variation packages for project/palette workflows and the UNI2-IM add-on
-  (native DLL + `menu.lua` selector). When a selected package declares a valid palette, the add-on synthesizes a
-  130-row game-counted palette and installs it atomically with the `.cg` at `Mods/data/chrNNN/chrNNN.pal` (battle
-  palette only; `_csel`/`_coloredit` palettes stay untouched). The selector also offers a **Diagnostics** export
-  per valid variation (see [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
+  (native DLL + `menu.lua` status/diagnostics window). For each valid package under
+  `Packs/ModSprites/<Character>/<Variation>/`, the add-on generates one selectable 1176-byte counted UNI2-IM
+  palette at `Palettes/<Character>/<Variation>.pal` from `palette.pal` (preferred) or the `.cg` embedded palette
+  (index 0 normalized to stock, alpha forced opaque); unrelated or modified `.pal` collisions block that package
+  and are preserved. Selecting the generated palette in the normal in-game palette menu activates the matching
+  `Mods/data/chrNNN/chrNNN.cg` override through local selection hooks; stock/foreign/empty selections remove the
+  managed `.cg`. Generated palettes are suppressed from online palette/lobby sharing. The status window also offers
+  a **Diagnostics** export per valid variation (see [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
 
 ## Known gaps (not yet implemented)
 

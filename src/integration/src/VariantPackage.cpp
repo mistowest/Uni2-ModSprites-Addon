@@ -866,8 +866,8 @@ bool installVariantPackage(const std::string& packageDir, const std::string& uni
 		setError(error, "UNI2-IM root is required");
 		return false;
 	}
-	const std::string palettes = fs::join(uni2ImRoot, "Palettes");
-	const std::string destination = fs::join(fs::join(palettes, validation.characterFolder), validation.variantName);
+	const std::string packages = fs::join(fs::join(uni2ImRoot, "Packs"), "ModSprites");
+	const std::string destination = fs::join(fs::join(packages, validation.characterFolder), validation.variantName);
 	if (fs::absolute(destination) == fs::absolute(packageDir))
 	{
 		installedPath = fs::absolute(destination);
@@ -910,20 +910,20 @@ bool listInstalledVariants(const std::string& uni2ImRoot, std::vector<InstalledV
 	std::string* error)
 {
 	out.clear();
-	const std::string palettes = fs::join(uni2ImRoot, "Palettes");
-	if (!fs::exists(palettes))
+	const std::string packages = fs::join(fs::join(uni2ImRoot, "Packs"), "ModSprites");
+	if (!fs::exists(packages))
 		return true;
-	if (!fs::isDirectory(palettes))
+	if (!fs::isDirectory(packages))
 	{
-		setError(error, "Palettes path is not a directory: " + palettes);
+		setError(error, "Packs/ModSprites path is not a directory: " + packages);
 		return false;
 	}
 	std::vector<std::string> characterDirs;
-	if (!fs::listSubdirectories(palettes, characterDirs, error))
+	if (!fs::listSubdirectories(packages, characterDirs, error))
 		return false;
 	for (const std::string& characterDir : characterDirs)
 	{
-		const std::string characterPath = fs::join(palettes, characterDir);
+		const std::string characterPath = fs::join(packages, characterDir);
 		std::vector<std::string> variationDirs;
 		std::string detail;
 		if (!fs::listSubdirectories(characterPath, variationDirs, &detail))

@@ -19,7 +19,7 @@ std::string defaultInstructions(const std::string& domain)
 		"Write tools operate only on project folders and explicit non-game output paths: they never overwrite "
 		"original game files under data/chrNNN and refuse .ha6/.pat targets. "
 		"variation_install and variation_restore_backup require confirm=true and only copy validated packages "
-		"into <uni2_im_root>/Palettes/<Character>/<Name>/, backing up any replaced variation first. "
+		"into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/, backing up any replaced variation first. "
 		"Workflow: character_inspect or game_list_characters/game_import_character -> project_create -> "
 		"project_extract -> sprite_list/sprite_info -> sprite_edit_pixels, sprite_import_png or bundle_export/"
 		"bundle_import -> animation_check -> reconstruct_verify -> variation_build -> variation_validate -> "

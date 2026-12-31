@@ -1,7 +1,7 @@
 # scripts/
 
 Scripts for using and verifying Uni2-ModSprites-Addon. None of them touch game files unless a CLI command
-explicitly writes to a project or `UNI2-IM/Palettes/` target; the Lua examples are read-only.
+explicitly writes to a project or `UNI2-IM/Packs/ModSprites/` target; the Lua examples are read-only.
 
 ## Standalone script packs (release assets)
 

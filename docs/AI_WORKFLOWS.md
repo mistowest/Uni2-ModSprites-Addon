@@ -44,11 +44,12 @@ only schema-validated tools from the shared core. Write and install steps requir
    an existing folder after making a backup). `variation_restore_backup` needs `backup_dir`, `uni2_im_root` and
    `confirm=true`.
 6. For in-game use with the add-on, confirm `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`
-   is installed. Open the `F1 -> Mod` **Sprite Variations** window and press **Use** for the package (or set
-   `Enabled` / `Variation` under `Addon.uni2-modsprites-addon`); the native callback applies it live and
-   materialises `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` plus, when the package declares `palette.pal`, the
-   synthesized `UNI2-IM/Mods/data/chrNNN/chrNNN.pal`, so no game restart is needed. Reload the character if it
-   was already loaded. In the same menu, **Diagnostics** exports a diagnostics folder for a valid variation.
+   is installed. The add-on generates a selectable `<Variation>.pal` under `UNI2-IM/Palettes/<CharacterFolder>/` for
+   each valid package; choose that palette in the normal in-game palette menu to activate the matching
+   `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` live (stock/foreign/empty selections remove the managed `.cg`). Open
+   `F1 -> Mod -> Sprite Variations — Status` for the read-only package/palette/hook/collision status view, the
+   `Enabled` toggle and **Refresh packages**; no game restart is needed. Reload the character if it was already
+   loaded. In the same menu, **Diagnostics** exports a diagnostics folder for a valid variation.
 7. For local distribution, drop the package (or a zip of it) into `inbox/` and run the Mod assembly
    (`tools/assemble_mod.py` / `uni2-mod` target); see [MOD_BUILDING.md](MOD_BUILDING.md).
 

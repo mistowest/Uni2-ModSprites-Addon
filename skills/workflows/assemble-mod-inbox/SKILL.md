@@ -8,7 +8,8 @@ description: Collect validated character packages from inbox/ and assemble the n
 ## Objective
 
 Combine the hybrid UNI2-IM add-on with any number of modified character packages dropped into `inbox/`,
-producing a staged `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Palettes/...` folder and optional zip.
+producing a staged `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Packs/ModSprites/...` folder, generated
+selectable `UNI2-IM/Palettes/<Character>/<Variation>.pal` files and optional zip.
 
 ## Prerequisites
 
@@ -24,16 +25,22 @@ producing a staged `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Palettes/.
   `data/chrNNN/chrNNN.cg` only, relative paths, sizes, SHA-256, sprite metadata against `.cg` bounds; format 2
   rejects PNG files and unknown sprite fields; plus `uni2-sprite package validate` when `--cli` is given), refuses
   invalid input without creating output, compiles valid input to format 2, stages
-  `<out>/UNI2-IM/Palettes/<Character>/<Variation>/` (`manifest.json`, `sprites/chrNNN.cg`, optional `palette.pal`),
-  and copies the staged add-on files into `<out>/UNI2-IM/Addons/Uni2-ModSprites-Addon/`.
+  `<out>/UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` (`manifest.json`, `sprites/chrNNN.cg`, optional
+  `palette.pal`), generates `<out>/UNI2-IM/Palettes/<Character>/<Variation>.pal` (1176-byte counted UNI2-IM
+  palette from `palette.pal` or the `.cg` embedded palette; identical existing palettes adopted, unrelated or
+  modified `.pal` collisions block the package and are preserved), and copies the staged add-on files into
+  `<out>/UNI2-IM/Addons/Uni2-ModSprites-Addon/`.
 - It writes `BUILD_INFO.json` with add-on file hashes and package metadata. It ships no UNI2-IM runtime binaries
   and never replaces or patches UNI2-IM files.
-- Existing staged folders are skipped unless `--overwrite` is passed. `--allow-empty` creates a base Mod with
+- Existing staged folders are skipped unless `--overwrite` is passed; `--overwrite` refreshes only generated
+  palettes carrying the add-on marker/name, never unrelated `.pal` files. `--allow-empty` creates a base Mod with
   no packages; `--require-packages` fails if none are found.
 - Package `.cg` files are never copied over the game's `data/` folder by the build; the add-on scans
-  `Palettes/`, writes `catalog.json`, and installs the selected `chrNNN.cg` into
-  `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` with live switching from the `F1 -> Mod` **Sprite Variations** menu
-  (`menu.lua`). Fact `workflow-mod-assembly`.
+  `Packs/ModSprites/`, writes `catalog.json`/`status.json`, generates/refreshes selectable palettes under
+  `Palettes/<Character>/`, and materialises the matching `chrNNN.cg` into
+  `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` when its generated palette is selected locally in the normal in-game
+  palette menu. The `F1 -> Mod` **Sprite Variations — Status** window (`menu.lua`) is a status/diagnostics view
+  plus **Enabled**/**Refresh packages** controls. Fact `workflow-mod-assembly`.
 
 ## MCP Tools
 
@@ -52,7 +59,9 @@ producing a staged `UNI2-IM/Addons/Uni2-ModSprites-Addon/` + `UNI2-IM/Palettes/.
    `python3 tools/assemble_mod.py --addon-dir build-addon/dist/Uni2-ModSprites-Addon --inbox inbox --out dist/Uni2-ModSprites-Addon --cli build/uni2-sprite --zip dist/Uni2-ModSprites-Addon.zip`
    (Windows full Mod: `tools/build_mod.ps1` builds the Win32 add-on, verifies it and calls the assembler).
 5. Read the summary: number of packages staged, skipped, warnings (empty output, missing add-on).
-6. Verify with `uni2-sprite package list --root dist/Uni2-ModSprites-Addon/UNI2-IM` and inspect `BUILD_INFO.json`.
+6. Verify with `uni2-sprite package list --root dist/Uni2-ModSprites-Addon/UNI2-IM` (older CLI builds scan
+   `Palettes/`; check the staged `Packs/ModSprites/` tree and `BUILD_INFO.json` when using the new layout) and
+   inspect `BUILD_INFO.json`.
 7. To remove a variation, delete its folder from `inbox/`, delete the output folder (or use a fresh `--out`),
    and rebuild.
 
@@ -85,7 +94,7 @@ powershell -ExecutionPolicy Bypass -File tools\build_mod.ps1 -Uni2SpriteCli buil
   job, or MinGW i686 for a verified cross-build).
 - A `.pat` asset in a package is rejected by `tools/assemble_mod.py`; only `.cg` sprite targets are accepted.
 - Legacy format 1 packages (with edited PNGs) are accepted as input and compiled to format 2; the assembler
-  refuses `.png` files under `UNI2-IM/Palettes/`.
+  refuses `.png` files under `UNI2-IM/Packs/ModSprites/` and `UNI2-IM/Palettes/`.
 - The Mod does not include variation packages from the repository (no game assets); it ships only the hybrid
   add-on and whatever valid packages are in `inbox/` at build time.
 
@@ -98,15 +107,17 @@ powershell -ExecutionPolicy Bypass -File tools\build_mod.ps1 -Uni2SpriteCli buil
 
 ## Validation
 
-- Assembler exits 0 and prints the staged count; `BUILD_INFO.json` lists every package with source and hash and
-  the add-on manifest/PE info.
-- `uni2-sprite package list --root <out>/UNI2-IM` reports all staged variations valid with manifest format 2.
-- No `.png` exists under `<out>/UNI2-IM/Palettes/`; every staged `manifest.json` has `"format": 2`.
+- Assembler exits 0 and prints the staged count; `BUILD_INFO.json` lists every package with source and hash,
+  generated palette records and the add-on manifest/PE info.
+- Every staged `manifest.json` has `"format": 2`; each valid package has one generated `.pal` under
+  `<out>/UNI2-IM/Palettes/<Character>/`; no `.png` exists under `<out>/UNI2-IM/Packs/ModSprites/` or
+  `<out>/UNI2-IM/Palettes/`.
 - Unzip to a scratch folder and confirm
-  `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}` and
-  `UNI2-IM/Palettes/...` layout.
-- Manual load check (pending): UNI2-IM log shows the add-on initialized; `F1 -> Mod -> Sprite Variations` lists
-  packages from `catalog.json` and selection installs `Mods/data/chrNNN/chrNNN.cg` live.
+  `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`,
+  `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/...` and `UNI2-IM/Palettes/<Character>/<Variation>.pal`.
+- Manual load check (pending): UNI2-IM log shows the add-on initialized; `F1 -> Mod -> Sprite Variations — Status`
+  lists packages/palettes from `catalog.json`/`status.json`; selecting the generated palette in the normal
+  in-game palette menu installs `Mods/data/chrNNN/chrNNN.cg` live.
 
 ## References
 

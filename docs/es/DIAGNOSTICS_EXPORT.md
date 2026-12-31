@@ -16,7 +16,7 @@ nunca modifican el proyecto, el paquete, archivos del juego ni datos de gameplay
   unificado `uni2-mcp`). Entradas: `output_dir` (obligatoria), exactamente uno de `project_dir` o
   `package_dir`, y opcionales `source`, `palette_mode`, `palette_file`, `label`, `language`,
   `create_zip`, `zip_path`, `overwrite`, `confirm_overwrite`.
-- **Menú del add-on**: cada variación válida en la ventana **Sprite Variations** tiene un botón
+- **Menú del add-on**: cada variación válida en la ventana **Sprite Variations — Status** tiene un botón
   **Diagnostics** (etiqueta localizada). El botón escribe `<selector>|<language>` en
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; el handler nativo en `OnFrame` consume el
   archivo e inicia un hilo de trabajo en segundo plano de baja prioridad, así que el bucle de frames del

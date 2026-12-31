@@ -20,11 +20,15 @@
   paleta incrustada en `.cg` (alfa forzado opaco). El índice 0 siempre es transparente (el alfa de la paleta nunca
   es la transparencia del sprite).
 - `palette.pal` opcional dentro de paquetes de variación Tipo B para flujos de proyecto/paleta y para el add-on de
-  UNI2-IM (DLL nativa + selector `menu.lua`). Cuando un paquete seleccionado declara una paleta válida, el add-on
-  sintetiza una paleta de juego contada de 130 filas y la instala atómicamente con el `.cg` en
-  `Mods/data/chrNNN/chrNNN.pal` (solo la paleta de batalla; las paletas `_csel`/`_coloredit` quedan intactas). El
-  selector también ofrece una exportación **Diagnostics** por variación válida (consulte
-  [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
+  UNI2-IM (DLL nativa + ventana de estado/diagnósticos `menu.lua`). Para cada paquete válido en
+  `Packs/ModSprites/<Character>/<Variation>/`, el add-on genera una paleta contada seleccionable de UNI2-IM de 1176
+  bytes en `Palettes/<Character>/<Variation>.pal` a partir de la `palette.pal` (preferida) o de la paleta incrustada
+  del `.cg` (índice 0 normalizado a stock, alfa forzado opaco); las colisiones con `.pal` no relacionadas o
+  modificadas bloquean ese paquete y se preservan. Seleccionar la paleta generada en el menú normal de paletas del
+  juego activa el override `Mods/data/chrNNN/chrNNN.cg` correspondiente mediante hooks locales de selección; las
+  selecciones stock/ajenas/vacías eliminan el `.cg` gestionado. Las paletas generadas se suprimen del intercambio
+  online de paleta/lobby. La ventana de estado también ofrece una exportación **Diagnostics** por variación válida
+  (consulte [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
 
 ## Brechas conocidas (aún no implementadas)
 

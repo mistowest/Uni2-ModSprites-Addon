@@ -47,7 +47,7 @@ A lista *Background* na barra de ferramentas é separada: ela só muda o fundo d
 5. **Salvar sprite** (`Ctrl+S` no Win32) grava o PNG indexado editado em `edits/sprites/NNNN.png` e atualiza `edits/edits.json`. O salvamento valida o bitmap contra os intervalos do `.cg` original primeiro; edições não representáveis são rejeitadas e nunca registradas.
 6. **Validar** verifica a integridade do projeto, reconstrói o `.cg` em memória, reinterpreta-o e verifica dados não editados e round-trip.
 7. **Construir pacote** grava um pacote de variação Tipo B (manifesto formato 2: `manifest.json`, `.cg` reconstruído, `palette.pal` opcional) para o UNI2-IM.
-8. **Instalar pacote** (diálogo de confirmação) copia um pacote validado para `<UNI2-IM>/Palettes/<CharacterFolder>/<VariationName>/`; nunca grava na pasta `data/` do jogo.
+8. **Instalar pacote** (diálogo de confirmação) copia um pacote validado para `<UNI2-IM>/Packs/ModSprites/<CharacterFolder>/<VariationName>/`; nunca grava na pasta `data/` do jogo (o add-on gera a `Palettes/<CharacterFolder>/<VariationName>.pal` selecionável).
 
 ## Controles da tela
 

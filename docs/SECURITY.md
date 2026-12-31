@@ -22,7 +22,7 @@ servers and the Mod assembly rather than by user discipline alone.
    palette must be exactly `palette.pal`, match its declared size/SHA-256 and parse as `.pal`.
 4. **Write guards in MCP.** `reconstruct_build` refuses `original/`, `data/chrNNN` and `.ha6`/`.pat` output
    paths, requires explicit overwrite and confirmation. `variation_install` and `variation_restore_backup` require
-   `confirm=true` and only operate under `<UNI2-IM>/Palettes/`; overwriting creates a backup under
+   `confirm=true` and only operate under `<UNI2-IM>/Packs/ModSprites/`; overwriting creates a backup under
    `<stateDir>/backups/<timestamp>/<Character>/<Name>` first. `variation_restore_backup` restores only those
    backups. `game_import_character` creates a new/empty project outside the game root and never writes game files;
    `bundle_validate` checks archives, manifests, palettes and every sprite read-only (`writes_performed=false`);
@@ -39,18 +39,28 @@ servers and the Mod assembly rather than by user discipline alone.
    `package`, `debug`, `require`, `load`, `dofile`, etc.; enforces a memory cap and instruction budget; is
    read-only (no writes, no process launch, no network). Runtime/sandbox errors become structured results, not
    crashes.
-6. **No game process injection or memory patching.** The toolchain produces files (`.cg` variants and
+6. **No on-disk UNI2-IM patching or external injector.** The toolchain produces files (`.cg` variants and
    `.pal` palettes) and one hybrid UNI2-IM add-on built from `src/addon/` against the public add-on API v7 and
-   Lua UI API (`addon.ini`, `menu.lua`, `Uni2ModSpritesAddon.dll`). It never patches UNI2-IM binaries or injects
-   into the game process. The native DLL validates packages, writes `catalog.json`, copies a validated package's
-   `.cg` into `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` and, when the package declares a valid palette, synthesizes and
-   installs `UNI2-IM/Mods/data/chrNNN/chrNNN.pal` atomically with it (never `_csel`/`_coloredit` palettes), and
-   tracks managed `.cg`/`.pal` overrides in `state.json` so it never overwrites or removes pre-existing unmanaged
-   files (an unmanaged `.cg` or `.pal` blocks the pair). It also consumes `diagnostics.request` and writes
+   Lua UI API (`addon.ini`, `menu.lua`, `Uni2ModSpritesAddon.dll`), loaded by UNI2-IM's own add-on host. It never
+   modifies UNI2-IM binaries on disk or launches an external injector. At runtime the native DLL installs
+   signature-verified in-process inline hooks on the palette selection path (`PaletteChoice::Apply`,
+   `RememberFor`, `ForgetFor`) and on online palette/lobby publish paths (`BuildLocal`, lobby `Publish`), with an
+   INI/worn polling fallback; hook failures are reported and never crash the host. It scans and validates
+   `UNI2-IM/Packs/ModSprites/`, writes `catalog.json`/`status.json`, generates selectable
+   `UNI2-IM/Palettes/<Character>/<Variation>.pal` files from validated package palettes or the `.cg` embedded
+   fallback (1176-byte counted format; identical files adopted, unrelated/modified `.pal` collisions block that
+   package and are preserved), and copies the matching validated `.cg` to `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`
+   only while a ready generated palette is selected. It never writes `_csel`/`_coloredit` palettes or
+   `Mods/data/chrNNN/chrNNN.pal`, tracks managed `.cg` files and generated palette records in `state.json` format
+   2 (format 1 state migrates with hash-verified legacy `Mods` `.cg`/`.pal` cleanup), and never overwrites or
+   removes pre-existing unmanaged files (an unmanaged `.cg` blocks that package). Online safety: only the local
+   side (0/1) may activate a `.cg`; generated palettes are suppressed from outgoing palette packets and lobby
+   avatar publishes so palettes/sprites remain local. It also consumes `diagnostics.request` and writes
    diagnostics only under its own `diagnostics/` folder, generating them on a low-priority background worker
-   thread (no host callbacks from the worker; one export at a time). The Lua script only reads `catalog.json`/`state.json`,
-   writes the add-on settings through the host API and creates `apply.request`/`rescan.request`/
-   `diagnostics.request` signal files; it does not write `.cg`/`.pal` files or execute external commands.
+   thread (no host callbacks from the worker; one export at a time). The Lua script only reads
+   `catalog.json`/`status.json` and local selection state, writes the add-on `Enabled` setting through the host API
+   and creates `apply.request`/`rescan.request`/`diagnostics.request` signal files; it does not write `.cg`/`.pal`
+   files or execute external commands.
 
 ## What can still go wrong
 

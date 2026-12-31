@@ -61,7 +61,8 @@ The *Background* combo in the toolbar is separate: it only changes the sprite ca
 7. **Build package** writes a Type B variation package (manifest format 2: `manifest.json`, rebuilt `.cg`,
    optional `palette.pal`) for UNI2-IM.
 8. **Install package** (confirm dialog) copies a validated package to
-   `<UNI2-IM>/Palettes/<CharacterFolder>/<VariationName>/`; it never writes to the game's `data/` folder.
+   `<UNI2-IM>/Packs/ModSprites/<CharacterFolder>/<VariationName>/`; it never writes to the game's `data/` folder
+   (the add-on generates the selectable `Palettes/<CharacterFolder>/<VariationName>.pal`).
 
 ## Canvas controls
 

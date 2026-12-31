@@ -11,9 +11,10 @@
      UNI2_AddonInit / UNI2_AddonShutdown, no runtime dependencies beyond
      KERNEL32.dll and msvcrt.dll).
   3. Runs tools/assemble_mod.py to stage the add-on under
-     UNI2-IM/Addons/Uni2-ModSprites-Addon/ and validated packages under
-     UNI2-IM/Palettes/<Character>/<Variation>/, writes BUILD_INFO.json and
-     optionally zips the result.
+     UNI2-IM/Addons/Uni2-ModSprites-Addon/, validated compiled packages under
+     UNI2-IM/Packs/ModSprites/<Character>/<Variation>/ and generated selectable
+     palettes under UNI2-IM/Palettes/<Character>/<Variation>.pal, writes
+     BUILD_INFO.json and optionally zips the result.
 
   No UNI2-IM source tree is cloned, patched or rebuilt. No game files are
   modified by this script.

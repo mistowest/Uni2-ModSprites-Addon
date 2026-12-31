@@ -16,7 +16,7 @@ diagnósticos nunca modificam o projeto, o pacote, arquivos do jogo ou dados de 
   `uni2-mcp`). Entradas: `output_dir` (obrigatória), exatamente um entre `project_dir` ou
   `package_dir`, e opcionais `source`, `palette_mode`, `palette_file`, `label`, `language`,
   `create_zip`, `zip_path`, `overwrite`, `confirm_overwrite`.
-- **Menu do add-on**: cada variação válida na janela **Sprite Variations** tem um botão
+- **Menu do add-on**: cada variação válida na janela **Sprite Variations — Status** tem um botão
   **Diagnostics** (rótulo localizado). O botão grava `<selector>|<language>` em
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; o handler nativo em `OnFrame` consome o
   arquivo e inicia uma thread de trabalho em segundo plano de baixa prioridade, então o loop de frames do

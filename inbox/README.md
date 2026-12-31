@@ -37,16 +37,24 @@ added at any time.
    verifies the PNG hash/decode/pixel round-trip).
 3. Valid inputs are compiled to manifest format 2 (`manifest.json`, `sprites/chrNNN.cg` and
    optional `palette.pal`), and the compiled package is re-validated.
-4. Anything invalid is reported and the Mod build stops before writing the output folder.
+4. The assembler generates the selectable `.pal` for every valid package, refuses any `.png`
+   under `UNI2-IM/Packs/ModSprites` or `UNI2-IM/Palettes`, rejects case-insensitive duplicate
+   destinations and never overwrites an unrelated `.pal`.
+5. Anything invalid is reported and the Mod build stops before writing the output folder.
 
-The Mod build copies compiled packages to `UNI2-IM/Palettes/<Character>/<Variation>/` and stages the
-hybrid add-on at `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`.
-The native side scans those packages, writes `catalog.json` and materialises the selected
-`sprites/chrNNN.cg` into `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's own
-file-override layer loads it. `menu.lua` adds the **Sprite Variations** window under
-UNI2-IM's `F1 -> Mod` launcher cards so users can pick the active variation per character;
-selection changes are applied live (no game restart). No `.cg` is copied over the game's own
-`data/` folder by the build.
+The Mod build copies compiled packages to `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`,
+generates one selectable `<Variation>.pal` palette per valid package under
+`UNI2-IM/Palettes/<Character>/` (from `palette.pal`, or from the `.cg` embedded palette when
+the package has no palette), and stages the hybrid add-on at
+`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`.
+The native side scans `Packs/ModSprites/`, writes `catalog.json`, keeps generated palettes
+current without overwriting unrelated `.pal` files, and bridges the local in-game palette
+choice to the matching `sprites/chrNNN.cg` materialised at
+`UNI2-IM/Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's own file-override layer loads it.
+Choose the generated `<Variation>.pal` in the in-game palette menu; `menu.lua` adds a
+read-only **Sprite Variations — Status** window under UNI2-IM's `F1 -> Mod` launcher cards
+showing hooks, selection, generated palettes, palette collisions and diagnostics. No `.cg`
+is copied over the game's own `data/` folder by the build.
 
 ## Build the Mod
 

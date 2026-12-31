@@ -296,7 +296,7 @@ ToolResult variationInstall(const JsonValue& args, ToolContext&)
 	const bool confirm = optBool(args, "confirm", false);
 	if (!confirm)
 		throw ToolFailure("variation_install requires explicit confirm=true; no files were written. Installation copies the "
-			"package into <uni2_im_root>/Palettes/<Character>/<Name>/ and never touches game data/chrNNN files.");
+			"package into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/ and never touches game data/chrNNN files.");
 	if (!fs::isDirectory(root))
 		throw ToolFailure("variation_install: uni2_im_root is not a directory: " + root);
 	if (!fs::isDirectory(packageDir))
@@ -307,7 +307,8 @@ ToolResult variationInstall(const JsonValue& args, ToolContext&)
 	if (!validateVariantPackage(packageDir, validation, &error))
 		throw ToolFailure("variation_install: package validation failed: " + error);
 
-	const std::string destination = fs::join(fs::join(fs::join(root, "Palettes"), validation.characterFolder), validation.variantName);
+	const std::string destination = fs::join(fs::join(fs::join(fs::join(root, "Packs"), "ModSprites"),
+		validation.characterFolder), validation.variantName);
 	const bool samePath = fs::absolute(destination) == fs::absolute(packageDir);
 	if (!samePath && fs::exists(destination) && !overwrite)
 		throw ToolFailure("variation_install: a variation named '" + validation.variantName + "' is already installed at " +
@@ -354,8 +355,9 @@ ToolResult variationInstall(const JsonValue& args, ToolContext&)
 	put(out, "target_paths", targetPathsJson(validation.targetPaths));
 	put(out, "game_data_modified", jBool(false));
 	put(out, "writes_performed", jBool(true));
-	put(out, "note", jStr("Installed into UNI2-IM Palettes only. Select the variation in the in-game Palettes list; "
-		"the override applies on the next match/character load, not retroactively."));
+	put(out, "note", jStr("Installed under UNI2-IM Packs/ModSprites only. The native add-on generates the selectable "
+		"<Variation>.pal palette under UNI2-IM/Palettes/<Character>/ and bridges the local in-game palette choice "
+		"to the matching .cg; reload/refresh after installing."));
 	ToolResult result;
 	result.structured = out;
 	result.text = "installed '" + validation.variantName + "' into " + absoluteNormalized(installedPath) +
@@ -380,7 +382,8 @@ ToolResult variationRestoreBackup(const JsonValue& args, ToolContext&)
 	std::string error;
 	if (!validateVariantPackage(backupDir, validation, &error))
 		throw ToolFailure("variation_restore_backup: backup is not a valid variation package: " + error);
-	const std::string destination = fs::join(fs::join(fs::join(root, "Palettes"), validation.characterFolder), validation.variantName);
+	const std::string destination = fs::join(fs::join(fs::join(fs::join(root, "Packs"), "ModSprites"),
+		validation.characterFolder), validation.variantName);
 	if (fs::exists(destination) && !overwrite)
 		throw ToolFailure("variation_restore_backup: destination already exists at " + destination +
 			"; pass overwrite=true (and confirm=true) to replace it (a backup of the current variation is created first)");
@@ -529,13 +532,13 @@ void registerVariationTools(ToolRegistry& registry)
 		tool.title = "List installed variations and backups";
 		tool.domain = "variations";
 		tool.description =
-			"Enumerate installed variations under <uni2_im_root>/Palettes/<Character>/<Variation>/manifest.json with "
+			"Enumerate installed variations under <uni2_im_root>/Packs/ModSprites/<Character>/<Variation>/manifest.json with "
 			"validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.";
 		tool.inputSchema = parseSchema(R"JSON(
 {
   "type": "object",
   "properties": {
-    "uni2_im_root": {"type": "string", "minLength": 1, "description": "UNI2-IM installation root (contains Palettes/)"},
+    "uni2_im_root": {"type": "string", "minLength": 1, "description": "UNI2-IM installation root (contains Packs/ModSprites/)"},
     "include_backups": {"type": "boolean", "description": "Include backup packages created before overwrites (default true)"},
     "max_backups": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Maximum backup entries to list (default 20)"}
   },
@@ -568,9 +571,9 @@ void registerVariationTools(ToolRegistry& registry)
 		tool.readOnly = false;
 		tool.idempotent = false;
 		tool.destructive = true;
-		tool.writes = "Copies a validated package into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files";
+		tool.writes = "Copies a validated package into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files";
 		tool.description =
-			"Install a validated multi-file variation package into a UNI2-IM installation's Palettes folder. "
+			"Install a validated multi-file variation package into a UNI2-IM installation's Packs/ModSprites folder. "
 			"Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true "
 			"is required and the existing folder is backed up first so variation_restore_backup can recover it. "
 			"Never modifies original game files under data/chrNNN.";
@@ -579,7 +582,7 @@ void registerVariationTools(ToolRegistry& registry)
   "type": "object",
   "properties": {
     "package_dir": {"type": "string", "minLength": 1},
-    "uni2_im_root": {"type": "string", "minLength": 1, "description": "UNI2-IM installation root (contains Palettes/)"},
+    "uni2_im_root": {"type": "string", "minLength": 1, "description": "UNI2-IM installation root (contains Packs/ModSprites/)"},
     "overwrite": {"type": "boolean", "description": "Replace an existing variation folder after backing it up (default false)"},
     "confirm": {"type": "boolean", "description": "Must be true: explicit authorization to install into UNI2-IM"}
   },
@@ -615,10 +618,10 @@ void registerVariationTools(ToolRegistry& registry)
 		tool.readOnly = false;
 		tool.idempotent = false;
 		tool.destructive = true;
-		tool.writes = "Copies a validated backup package back into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first";
+		tool.writes = "Copies a validated backup package back into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first";
 		tool.description =
 			"Restore a previously backed-up variation package (for example backup_path returned by "
-			"variation_install) back into UNI2-IM Palettes. Requires explicit confirm=true; if the destination "
+			"variation_install) back into UNI2-IM Packs/ModSprites. Requires explicit confirm=true; if the destination "
 			"already exists, overwrite=true is required and the current variation is backed up first. "
 			"Never modifies game data/chrNNN.";
 		tool.inputSchema = parseSchema(R"JSON(
@@ -628,7 +631,7 @@ void registerVariationTools(ToolRegistry& registry)
     "backup_dir": {"type": "string", "minLength": 1, "description": "Backup package directory to restore"},
     "uni2_im_root": {"type": "string", "minLength": 1},
     "overwrite": {"type": "boolean", "description": "Replace an existing variation folder after backing it up (default false)"},
-    "confirm": {"type": "boolean", "description": "Must be true: explicit authorization to modify UNI2-IM Palettes"}
+    "confirm": {"type": "boolean", "description": "Must be true: explicit authorization to modify UNI2-IM Packs/ModSprites"}
   },
   "required": ["backup_dir", "uni2_im_root", "confirm"],
   "additionalProperties": false

@@ -274,7 +274,7 @@
       "writes": ""
     },
     {
-      "description": "Enumerate installed variations under <uni2_im_root>/Palettes/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.",
+      "description": "Enumerate installed variations under <uni2_im_root>/Packs/ModSprites/<Character>/<Variation>/manifest.json with validation status, and optionally recent overwrite backups stored in the MCP state directory. Read-only.",
       "destructive": false,
       "domain": "variations",
       "idempotent": true,
@@ -284,24 +284,24 @@
       "writes": ""
     },
     {
-      "description": "Install a validated multi-file variation package into a UNI2-IM installation's Palettes folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.",
+      "description": "Install a validated multi-file variation package into a UNI2-IM installation's Packs/ModSprites folder. Requires explicit confirm=true. If a variation with the same folder already exists, overwrite=true is required and the existing folder is backed up first so variation_restore_backup can recover it. Never modifies original game files under data/chrNNN.",
       "destructive": true,
       "domain": "variations",
       "idempotent": false,
       "name": "variation_install",
       "read_only": false,
       "title": "Install variation into UNI2-IM",
-      "writes": "Copies a validated package into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files"
+      "writes": "Copies a validated package into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first; never writes game data/chrNNN files"
     },
     {
-      "description": "Restore a previously backed-up variation package (for example backup_path returned by variation_install) back into UNI2-IM Palettes. Requires explicit confirm=true; if the destination already exists, overwrite=true is required and the current variation is backed up first. Never modifies game data/chrNNN.",
+      "description": "Restore a previously backed-up variation package (for example backup_path returned by variation_install) back into UNI2-IM Packs/ModSprites. Requires explicit confirm=true; if the destination already exists, overwrite=true is required and the current variation is backed up first. Never modifies game data/chrNNN.",
       "destructive": true,
       "domain": "variations",
       "idempotent": false,
       "name": "variation_restore_backup",
       "read_only": false,
       "title": "Restore variation backup",
-      "writes": "Copies a validated backup package back into <uni2_im_root>/Palettes/<Character>/<Name>/; backs up any replaced variation first"
+      "writes": "Copies a validated backup package back into <uni2_im_root>/Packs/ModSprites/<Character>/<Name>/; backs up any replaced variation first"
     },
     {
       "description": "Export editable sprites of a project as a portable bundle (directory, zip, tar, tar.gz/tgz) with raw indexed PNGs, manifest.json and optional custom palette. Sprites can be edited in any external image editor and re-imported with bundle_import. Never writes inside game data/chrNNN paths. Existing files or non-empty directories require overwrite=true and confirm_overwrite=true; directory bundles only replace empty folders or previous sprite bundles.",

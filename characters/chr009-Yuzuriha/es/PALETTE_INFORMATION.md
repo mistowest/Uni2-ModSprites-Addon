@@ -5,6 +5,6 @@
 - El `.cg` contiene ocho paletas incrustadas de 1024 bytes en `0x14`; la primera se lee como referencia.
 - La transparencia es siempre el índice 0, nunca el byte alpha de la paleta.
 - Paleta personalizada: `uni2-sprite palette set --project DIR --pal FILE.pal` (`.pal` personalizada de UNI2-IM) o MCP `palette_write_custom` + `palette_set_project`.
-- Un paquete de variación puede incluir `palette.pal` (opcional). El add-on nativo lo valida, sintetiza la `.pal` de juego de 130 filas y la instala de forma atómica con el `.cg` en `Mods/data/chrNNN/chrNNN.pal`; archivos `.cg`/`.pal` no gestionados bloquean el par. La captura de la `.pal` dentro del juego aún no se ha verificado aquí.
+- Un paquete de variación puede incluir `palette.pal` (opcional). Para cada paquete válido en `Packs/ModSprites/<Character>/<Variation>/`, el add-on nativo genera una paleta seleccionable de una sola fila de 1176 bytes en `Palettes/<Character>/<Variation>.pal` a partir de `palette.pal` (preferida) o de la paleta incrustada del `.cg` (índice 0 normalizado al stock, alpha opaco); los archivos `.pal` existentes no relacionados nunca se sobrescriben. Seleccionar esa paleta en el juego activa el `.cg` correspondiente en `Mods/data/chrNNN/chrNNN.cg`. La captura de la `.pal` dentro del juego aún no se ha verificado aquí.
 
 La autoría detallada de paletas pertenece a PAL Color Studio; vea `docs/PALETTE_STUDIO.md`.

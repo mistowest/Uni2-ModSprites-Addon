@@ -14,8 +14,8 @@ modify the project, package, game files or gameplay data.
   `uni2-mcp` binary). Inputs: `output_dir` (required), exactly one of `project_dir` or
   `package_dir`, and optional `source`, `palette_mode`, `palette_file`, `label`, `language`,
   `create_zip`, `zip_path`, `overwrite`, `confirm_overwrite`.
-- **Add-on menu**: each valid variation in the **Sprite Variations** window has a **Diagnostics**
-  button (localized label). The button writes `<selector>|<language>` to
+- **Add-on menu**: each valid variation in the **Sprite Variations — Status** window has a
+  **Diagnostics** button (localized label). The button writes `<selector>|<language>` to
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; the native `OnFrame` handler consumes
   the file and starts a low-priority background worker thread, so the game frame loop is never
   blocked while artifacts are generated. The worker exports folder-only with `paletteMode=original`
