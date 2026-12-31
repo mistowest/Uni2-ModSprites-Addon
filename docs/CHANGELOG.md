@@ -3,6 +3,71 @@
 All notable changes to **Uni2-ModSprites-Addon** (author: **MrWest**). Status vocabulary: implemented
 (validated by automated tests unless noted), experimental (needs manual/real-game verification), planned.
 
+## 0.3.0 — 2026-12-31 (pre-release)
+
+### Battle-only sprite swap via in-memory shadow palette owners (implemented, in-game verification under investigation)
+
+- The add-on no longer copies variation `.cg` archives into `UNI2-IM/Mods/data/`. Instead, in battle it detours
+  the game's palette-owner wrapper at RVA `0xbf1b0` through the UNI2-IM host hook API. When the request owner
+  belongs to player slot 0/1 (resolved through the character array at `0xc65280`, stride `0xbc0`, palette table
+  `+0x660`, current owner `table+4`, side character `+0x434`, cached per owner and cleared on scene change) and
+  that side wears a ready generated palette, the add-on substitutes a **shadow palette owner** created from the
+  validated package battle `.cg` in memory with the game's own loader (`0xa90d0`) and initializer (`0xa9aa0`),
+  repeating the generated palette row for all 16 descriptor rows and verifying texture fields
+  `+0x15048`/`+0x15054` via host `readMemory`. The request owner and a synthetic cache key (`>= 0x80000000`,
+  allocated per variant/request and kept across variant refreshes) are substituted only for the duration of the
+  original call and restored with `PaletteRequestSave`; non-player owners, unknown/spectating sides and the
+  non-local online side call the original untouched. Failures are caught, logged and reported, falling back to
+  the original owner.
+- Shadow owners are pre-created one per frame during scene 15 (`kSceneRoomBattleStart`, the VS/loading
+  transition) and re-armed after each creation, with lazy creation in the hook as fallback. P1 and P2 use separate
+  character slots and palette owners, so each side can wear a different variation of the same character.
+  Selection, character select, lobby and palette-picker previews always render the original sprites; the
+  modification exists only in battle while the generated palette is active for that side. Stock/foreign
+  selections keep the original archive.
+- `state.json` remains format 2: generated palette records now carry optional battle metadata `battleTarget`,
+  `battleSource`, `battleSha256`, `battleSize` and `active`; `files[]` only lists legacy managed `Mods/` overrides
+  awaiting hash-verified cleanup. `catalog.json` format 2 marks a variation `active` only when the state record is
+  `active` and still matches the generated palette hash with valid battle metadata. `status.json` format 1 gains
+  `hooks.battleOwner`, `battle.calls`/`swapped`/`unmatched`, `battle.shadowOwners` and `battle.variants[]`
+  (`label`, `characterId`, `characterNumber`, `preloaded`, `bytes`, `shadowOwner`, `error`). `menu.lua` shows the
+  `battleOwner` hook, battle counters and per-variant preload/shadow/error state with updated active-battle wording
+  in en/pt-BR/es.
+- Optional derived character-select/avatar assets: a project created with original `csel`/`ava` templates
+  (`--csel`/`--ava`, MCP `csel_path`/`ava_path`, inferred from the game folder layout) builds and validates
+  `sprites/csel_chrNNN.cg` (`data/_csel/csel_chrNNN.cg`) and `sprites/ava_chrNNN.cg`
+  (`grpdat/Network/new/avater/ava_chrNNN.cg`) by applying matching battle edits by image name and preserving
+  unmatched template images. Up to three assets are validated with hashes/sizes/targets/sprite metadata; the
+  add-on does not materialize `csel`/`ava` (or any `.cg`) so selection/lobby stay original; legacy format 1 stays
+  battle-only. New unit test `variant_csel_ava_assets`.
+
+### Background worker thread and non-blocking add-on runtime (implemented, in-game verification under investigation)
+
+- All add-on file I/O and heavy CPU work moved to a single background worker thread (`WorkerThreadProc`, started
+  in `UNI2_AddonInit` at `THREAD_PRIORITY_BELOW_NORMAL`, event-driven with a 250 ms wait, woken by hooks/scene
+  changes): `apply.request`/`rescan.request`, INI reads (`Data/Palettes.ini`, `Config/Palettes.ini`,
+  `Config/Mod.ini`), offline INI slot-change detection, selection computation, `applyVariations`, battle archive
+  preload and SHA-256 verification, and `status.json` writes. `OnFrame` on the game thread only drains queued
+  log/toast messages and diagnostics results, publishes a lightweight `LiveSnapshot` (online, in-match, scene,
+  local side, per-side character and worn palette) under a lock, clears the owner cache and arms the pre-create
+  pass on scene changes, and runs the scene-15 pre-create pass. Host log/toast APIs stay on the game thread via a
+  message queue.
+- `UNI2_AddonInit` performs no heavy synchronous scan/hash; `UNI2_AddonShutdown` stops/joins the worker before
+  disabling hooks, drains messages, waits for the diagnostics thread and removes hash-verified legacy managed
+  overrides while generated palette files/records are kept. Diagnostics requests are picked up by the worker and
+  executed on a separate low-priority thread (one export at a time, joined at shutdown).
+- Version bumped to `0.3.0` across CMake, CLI, add-on manifest (`src/addon/addon.ini` description updated),
+  packaging scripts, MCP schema index and docs.
+
+### Verification status
+
+- `./scripts/verify.sh` (Linux build, `ctest` incl. add-on/unit/MCP/integration suites, `tools/check_repo.py`,
+  `tools/validate_skills.py`) passes; the Win32 add-on cross-builds with MinGW i686 and passes
+  `tools/verify_addon.py` (PE32 i386, exports `UNI2_AddonInit`/`UNI2_AddonShutdown`, imports only
+  `KERNEL32.dll`/`msvcrt.dll`). Real-game loading, worker responsiveness, hook behaviour, shadow palette owner
+  creation/rendering, per-side P1/P2 swap, selection/lobby original rendering, online suppression and Diagnostics
+  remain **Under investigation** pending manual verification. The MSVC Windows build is performed by CI.
+
 ## 0.2.0 — 2026-12-30 (pre-release)
 
 ### Packs/ModSprites layout, generated selectable palettes and local palette-selection hooks (implemented)

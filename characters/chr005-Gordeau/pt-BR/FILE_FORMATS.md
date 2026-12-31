@@ -7,4 +7,4 @@
 | `.pat` | `chr005.pat` | estrutural/estatística | nunca | atlas true-colour DXT5; 556 usos de camada |
 | `.ha6` | `chr005.ha6` | sequências, quadros, durações, referências | nunca | 1000 sequências; nomes Shift-JIS não decodificados |
 
-Formatos de saída: PNG indexado de 8 bits (sprites de trabalho) e pacote de variação Tipo B (`manifest.json` + `sprites/chr005.cg` + PNGs + `palette.pal` opcional).
+Formatos de saída: PNG indexado de 8 bits (sprites de trabalho) e pacote de variação Tipo B com manifesto formato 2 (`manifest.json` + `sprites/chr005.cg` + `sprites/csel_chr005.cg`/`sprites/ava_chr005.cg` derivados opcionais + `palette.pal` opcional).

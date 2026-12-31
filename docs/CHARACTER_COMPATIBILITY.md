@@ -84,7 +84,7 @@ The matrix uses these states: `Not investigated`, `Under investigation`, `Partia
 ## What each state means here
 
 - **Extraction / Editing-Import / Reconstruction / Type B package = Reconstruction validated**: proven by the automated audit (project creation + hashes, extraction, unchanged import, representative 2-pixel edit, reconstruction validated by re-parsing and round-trip, dimension change rejected, revert, variation package built and validated).
-- **UNI2-IM add-on integration = Under investigation**: the hybrid add-on (`menu.lua` + `Uni2ModSpritesAddon.dll`) is covered by automated unit tests (including a Lua host-stub menu contract), a disposable-layout smoke test and a MinGW i686 PE/export verification; it has not been loaded inside the real UNI2-IM host and game in this environment.
+- **UNI2-IM add-on integration = Under investigation**: the hybrid add-on (`menu.lua` + `Uni2ModSpritesAddon.dll`) is covered by automated unit tests (including a Lua host-stub menu contract and csel/ava asset tests), a disposable-layout smoke test and a MinGW i686 PE/export verification; its background worker, palette hooks and in-memory battle shadow palette owners have not been loaded inside the real UNI2-IM host and game in this environment.
 - **Validated inside the game = Under investigation**: requires the manual checklist with the real game.
 
 ## Limitations applying to all characters
@@ -92,6 +92,6 @@ The matrix uses these states: `Not investigated`, `Under investigation`, `Partia
 - Pixels outside the stored alignment spans are implicitly transparent and cannot be edited in place.
 - Image dimensions cannot be changed; new art must fit existing spans.
 - Only 8bpp `typeId == 0` inline-span images are written; `.ha6`/`.pat` are read-only.
-- One sprite variant `.cg` is installed per character in UNI2-IM; P1 and P2 cannot wear different sprite variants of the same character at the same time.
-- The `.cg` is loaded at character selection; switching a variant takes effect on the next load.
+- The modified sprites are shown only in battle, through an in-memory shadow palette owner, and only for each side whose generated palette is active (P1 and P2 can wear different variations of the same character); selection, character select, lobby and picker previews stay original.
+- Switching a variation takes effect when the battle palette owner is rebuilt; leave and re-enter the match after changing the selection if it was already loaded.
 

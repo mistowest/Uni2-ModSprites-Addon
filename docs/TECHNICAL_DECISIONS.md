@@ -50,19 +50,25 @@ claims beyond what each implements.
 **Decision.** Build packages as `<outputRoot>/<CharacterFolder>/<VariantName>/` containing `manifest.json`,
 `sprites/chrNNN.cg` and optional `palette.pal` (manifest format 2, kind `uni2-sprite-variant`, SHA-256/size per
 asset, edited sprites as metadata `{id, width, height}`, palette info and safety flags; legacy format 1 PNG
-previews remain readable). Installed packages live under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, while
-each valid variation gets a generated selectable palette at `UNI2-IM/Palettes/<Character>/<Variation>.pal`.
+previews remain readable). If the project carries optional original `csel`/`ava` templates, matching edits are
+also derived into `sprites/csel_chrNNN.cg` (`data/_csel/csel_chrNNN.cg`) and `sprites/ava_chrNNN.cg`
+(`grpdat/Network/new/avater/ava_chrNNN.cg`), preserving template images without matching battle edits; the first
+asset is always the battle archive, each target kind may appear at most once, and legacy format 1 remains
+battle-only. Installed packages live under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, while each valid
+variation gets a generated selectable palette at `UNI2-IM/Palettes/<Character>/<Variation>.pal`.
 **Why.** Top-level `Packs/` folders are file-override packs indexed by UNI2-IM (`ModPacks::IndexPack` /
-`FileIndex::Walk`) and never loaded as sprite data unless the add-on materialises the active `.cg` into `Mods/data`;
-indexing is metadata-only. Keeping packages in `Packs/ModSprites` avoids mixing variation folders into the palette
-list UNI2-IM reads from `Palettes/`, while a generated 1176-byte counted `.pal` (trailer name = variation folder,
-colour row from package `palette.pal` or the `.cg` embedded palette with index 0 normalized) is directly selectable
-in the normal in-game palette menu. The assembler never emits PNGs under either root and rejects duplicate
-destinations case-insensitively.
+`FileIndex::Walk`) and are metadata-only; the add-on loads validated package archives directly in memory for
+battle rather than installing them into `Mods/`. Keeping packages in `Packs/ModSprites` avoids mixing variation
+folders into the palette list UNI2-IM reads from `Palettes/`, while a generated 1176-byte counted `.pal` (trailer
+name = variation folder, colour row from package `palette.pal` or the `.cg` embedded palette with index 0
+normalized) is directly selectable in the normal in-game palette menu. The assembler never emits PNGs under either
+root and rejects duplicate destinations case-insensitively.
 **Consequence.** `.cg` is ~30–143 MB per package; that is the cost of a self-contained installable variation. Format
 2 removes the per-variation PNG payload (up to ~3.7 MB / 600–620 PNGs in inspected legacy samples) and keeps
 validation strict: format 2 rejects `.png` files and unknown sprite fields, while legacy format 1 retains the PNG
-hash/decode/pixel round-trip. The add-on never overwrites unrelated `.pal` files: identical bytes are adopted,
+hash/decode/pixel round-trip. Optional `csel`/`ava` archives are validated with the same hash/size/target/sprite
+metadata checks; the current add-on never materializes them (or any `.cg`) into `Mods/`, so character-select and
+lobby previews stay original. The add-on never overwrites unrelated `.pal` files: identical bytes are adopted,
 previously managed palettes are refreshed only when their hash still matches `state.json`, and any other collision
 blocks that package and preserves the file.
 
@@ -70,32 +76,38 @@ blocks that package and preserves the file.
 **Decision.** Ship `addon.ini` + `menu.lua` + `Uni2ModSpritesAddon.dll` as a hybrid add-on under
 `UNI2-IM/Addons/Uni2-ModSprites-Addon/`, targeting the public UNI2-IM add-on API v7 (`UNI2_AddonInit` /
 `UNI2_AddonShutdown`) and Lua UI API. The Lua window is a read-only status/diagnostics view, not a selector; sprite
-activation is bridged from the local in-game palette selection through runtime inline hooks plus polling fallback.
+activation is bridged from the local in-game palette selection through runtime inline hooks plus polling fallback,
+and the selected variation is rendered only in battle by swapping the palette owner in memory (see TD-18/TD-19).
 **Why.** The requirement is a functional add-on with in-game palette selection across menus, character select, lobby
 and matches, not a modified UNI2-IM build or hand-edited settings. The native API gives the host's `modRootDir`,
 logging, toasts, settings (`Addon.<Id>`) and frame callback; the Lua API renders the **Sprite Variations — Status**
 window in the `F1 -> Mod` launcher cards using `catalog.json` and `status.json`. Keeping validation, palette
-generation and `.cg` materialisation in native code preserves the testable core and avoids exposing file writes to
+generation and battle archive loading in native code preserves the testable core and avoids exposing file writes to
 the script.
 **Consequence.** At startup/apply the native add-on scans `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`,
 validates Type B manifests and SHA-256 hashes, writes `catalog.json` (format 2, including invalid candidates and
 their problem) and generates/refreshes selectable palettes under `UNI2-IM/Palettes/<Character>/`. Runtime hooks on
-`PaletteChoice::Apply`, `RememberFor` and `ForgetFor` (fastcall per-player `PendingApply{valid,chara,file}`; the
-`PaletteWindow::Load` path calls `RememberFor`) plus an INI/worn polling fallback capture the local palette choice;
-only when it matches a ready generated palette (by file/stem, variation folder/name/id or label) is the matching
-`sprites/chrNNN.cg` materialised at `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` for UNI2-IM's override layer. Stock,
-foreign, empty or cleared choices remove the managed `.cg`; installing a package alone never activates it, and the
-legacy `Variation` setting is ignored (`variationSelector` remains for tooling/tests). Online safety: only the local
-side (0/1) may activate a `.cg`; unknown/spectating side returns no selection and there is no INI fallback online;
-`BuildLocal` and lobby `Publish` hooks suppress generated palettes from outgoing palette/lobby sharing. State format
-2 tracks managed `.cg` files and generated palette records; format 1 state is migrated with hash-verified removal of
-legacy managed `Mods` `.cg`/`.pal` overrides. Unmanaged `.cg` files or colliding palettes are never overwritten or
-removed. The menu writes `Enabled`, `apply.request`, `rescan.request` and `diagnostics.request`; the native
-`OnFrame` callback polls them (~400 ms) so changes apply live, and diagnostics exports run on a low-priority
-background worker thread (one at a time, joined at shutdown, completion drained on the game thread). Because
-`Entry = menu.lua` is loaded before the DLL, the script is covered by a host-stub contract test, `luac -p` and
-repository checks. Unit/contract/smoke tests and static MinGW PE verification pass; hook behaviour, palette pickup,
-online suppression and Diagnostics inside the real game remain pending manual verification.
+`PaletteChoice::Apply`, `RememberFor`, `ForgetFor` and `ColourSlotMemory::Remember` (fastcall per-player
+`PendingApply{valid,chara,file}` / per-side pick) plus an INI/worn polling fallback capture the local palette
+choice. Only when it matches a ready generated palette (by file/stem, variation folder/name/id or label) does the
+variation become active for that side; installing a package alone never activates it, and the legacy `Variation`
+setting is ignored (`variationSelector` remains for tooling/tests). No `.cg` override is installed under
+`UNI2-IM/Mods/`: selected battle archives are preloaded and hash-checked by the worker, and in battle the
+palette-owner hook substitutes a shadow owner for the matching side (see TD-18). Stock, foreign, empty or cleared
+choices keep the original archive. Online safety: only the local side (0/1) may activate a variation; unknown or
+spectating sides activate nothing and there is no INI fallback online; `BuildLocal` and lobby `Publish` hooks
+suppress generated palettes from outgoing palette/lobby sharing. State format 2 keeps its shape: `files[]` only
+lists legacy managed `Mods` overrides awaiting hash-verified cleanup, and `palettes[]` records generated palettes
+plus optional battle metadata (`battleTarget`, `battleSource`, `battleSha256`, `battleSize`, `active`). Format 1
+state and older format 2 state are migrated with hash-verified removal of legacy managed `Mods` `.cg`/`.pal`
+overrides. Unmanaged files and colliding palettes are never overwritten or removed. The menu writes `Enabled`,
+`apply.request`, `rescan.request` and `diagnostics.request`; the native worker thread handles requests, INI reads,
+apply, catalog/status updates and battle preloading (~250 ms wait, woken by hooks/scene changes), while `OnFrame`
+publishes a lightweight snapshot and drains messages/diagnostics on the game thread. Because `Entry = menu.lua` is
+loaded before the DLL, the script is covered by a host-stub contract test, `luac -p` and repository checks.
+Unit/contract/smoke tests and static MinGW PE verification pass; hook behaviour, in-game palette pickup, shadow
+palette owner rendering, online suppression and Diagnostics inside the real game remain pending manual
+verification.
 
 ## TD-09: MCP implemented in C++ over stdio, no shell tool
 **Decision.** MCP servers are C++ binaries using the same core and a JSON-RPC 2.0 stdio transport supporting both
@@ -178,3 +190,55 @@ folder-only under its `diagnostics/` directory using the original palette on a l
 thread (one export at a time, worker joined at shutdown, completion logged/toasted from `OnFrame`), so pressing
 **Diagnostics** does not stall the game frame loop; in-game menu clicking and responsiveness remain pending manual
 verification.
+
+## TD-18: Battle-only sprite swap via in-memory shadow palette owners
+**Decision.** Never install variation `.cg` archives into `UNI2-IM/Mods/` or alter selection/lobby archives. In
+battle, detour the game's palette-owner wrapper at RVA `0xbf1b0` (`0x4bf1b0`, ECX = palette request) through the
+UNI2-IM host hook API. When the request owner belongs to player slot 0/1 (resolved via the character array at
+`0xc65280`, stride `0xbc0`, palette table at `+0x660`, current owner at `table+4`, side character at `+0x434`,
+cached per owner and cleared on scene change) and that side's active palette matches a ready variation, substitute
+for the duration of the original call a **shadow palette owner** built from the validated package battle `.cg`
+bytes in memory with the game's own loader at RVA `0xa90d0` (ECX = mapped `.cg` bytes) and initializer at
+`0xa9aa0` (ECX = owner, EDX = 16 palette rows, stack = 16), using the generated palette row for every descriptor
+row and verifying the owner's texture fields at `+0x15048`/`+0x15054`. Replace the request owner (`input[0]`) and
+cache key (`input[8]`) only during that call; the key is synthetic (`>= 0x80000000`, allocated per variant/request
+and persisted in `ShadowOwnerRecord::syntheticKeys` across refreshes) so the game's palette wrapper cache cannot mix
+the variant wrapper with stock palettes. `PaletteRequestSave` restores the original owner/key before returning so
+`PaletteOwnerProbe`/`PalettePaint`/`PaletteSeat` keep using the original owner. Shadow owners are prepared one per
+frame during scene 15 (`kSceneRoomBattleStart`, the VS/loading transition) and fall back to lazy creation in the
+hook; failures are caught, recorded in `status.json` and fall back to the original owner.
+**Why.** The old approach (copying the selected variation `.cg` over `Mods/data/chrNNN/chrNNN.cg`) made the modified
+sprite appear everywhere the archive is loaded (character select, lobby, picker preview), applied to both players
+of a mirror match, and could not represent P1/P2 wearing different variations of one character. Swapping the
+palette owner in memory belongs to a single side/character instance, works per battle draw request, leaves every
+file on disk untouched, and keeps selection/lobby on original art.
+**Consequence.** The hook only acts while `isInMatch()` is true and, online, only for the local side (`getLocalSide`
+0/1); unknown/spectating sides and non-player owners increment `battle.unmatched` and call the original untouched.
+Because the game's wrapper cache is keyed by owner + key, a synthetic key is required to avoid returning a cached
+stock wrapper; the mapping survives variant-list refreshes in the shadow record. The package battle `.cg` is
+preloaded and SHA-256 verified by the worker (shared bytes released after the shadow owner exists), so the render
+hook never performs disk I/O or hashing in the common path. P1 and P2 use separate character slots and owners, so
+two sides of the same character can each have their own active variation. This is implemented and covered by unit
+seams/stub contracts; actual rendering inside the game is **Under investigation** pending manual verification.
+
+## TD-19: Single background worker owns add-on I/O and CPU work
+**Decision.** Move all add-on file I/O and heavy CPU work off the game thread into one `WorkerThreadProc` started
+by `UNI2_AddonInit` at `THREAD_PRIORITY_BELOW_NORMAL` and woken by an auto-reset event (`workerWake`, 250 ms wait).
+The worker handles `apply.request`/`rescan.request`, INI reads (`Data/Palettes.ini`, `Config/Palettes.ini`,
+`Config/Mod.ini`), offline INI slot-change detection, selection computation, `applyVariations`
+(scan/validation/palette generation/state/catalog), `refreshBattleVariants` (preload + SHA-256 of selected battle
+archives) and `status.json` writes. `OnFrame` on the game thread only drains queued messages and diagnostics
+results, publishes a lightweight `LiveSnapshot` (`online`, `inMatch`, `scene`, `localSide`, per-side character and
+worn palette) under a lock, wakes the worker on scene changes/apply signals, and runs the scene-15 shadow-owner
+pre-create pass (one owner per frame). Host log/toast calls must stay on the game thread, so worker messages are
+queued (`AddonLog`/`AddonToast` detect `workerThreadId == GetCurrentThreadId()`) and drained by `OnFrame`.
+`UNI2_AddonInit` performs no heavy synchronous work; shutdown stops/joins the worker before disabling hooks, drains
+messages, waits for any diagnostics export thread, performs hash-verified cleanup of legacy managed overrides and
+then releases runtime state.
+**Why.** Validation/SHA-256 of 30–143 MB archives, INI polling and palette writes on the frame callback caused
+stutters; a single writer worker also serializes state transitions and keeps the render hook lock-free in the
+common path (the hook only reads cached owners/variants and releases `battleLock` while creating a shadow owner).
+**Consequence.** The game frame loop never waits for disk I/O, archive hashing or catalog/status writes. The
+snapshot passed to the worker is a copy, so host-memory reads remain on the game thread; diagnostics request
+pickup happens in the worker and execution on a separate low-priority diagnostics thread (one export at a time,
+joined at shutdown). Runtime non-blocking behavior inside the real game is still **Under investigation**.

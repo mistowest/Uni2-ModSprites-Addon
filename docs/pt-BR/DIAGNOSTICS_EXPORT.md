@@ -4,7 +4,7 @@
 
 O `Uni2-ModSprites-Addon` inclui um exportador genérico de diagnósticos orientado a IA para todos os
 28 personagens stock. Ele lê os dados indexados dos sprites e uma fonte de paleta opcional e grava
-um relatório visual e legível por máquina sobre quais índices de paleta cada sprite usa. Não há
+um relatório compacto, visual e legível por máquina sobre quais índices de paleta cada sprite usa. Não há
 tabela nem ramificação por personagem, nenhum recurso do jogo é embutido no repositório e os
 diagnósticos nunca modificam o projeto, o pacote, arquivos do jogo ou dados de gameplay.
 
@@ -18,16 +18,15 @@ diagnósticos nunca modificam o projeto, o pacote, arquivos do jogo ou dados de 
   `create_zip`, `zip_path`, `overwrite`, `confirm_overwrite`.
 - **Menu do add-on**: cada variação válida na janela **Sprite Variations — Status** tem um botão
   **Diagnostics** (rótulo localizado). O botão grava `<selector>|<language>` em
-  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; o handler nativo em `OnFrame` consome o
-  arquivo e inicia uma thread de trabalho em segundo plano de baixa prioridade, então o loop de frames do
-  jogo nunca é bloqueado enquanto os artefatos são gerados. A thread exporta somente pasta com
-  `paletteMode=original` para
-  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`; o `OnFrame` recolhe o
-  resultado concluído na thread do jogo para registrá-lo no log e mostrar um toast. Uma requisição feita
-  enquanto uma exportação já está em andamento é consumida e ignorada com um aviso, e o pacote nunca é
-  modificado. O clique no menu, a capacidade de resposta durante a exportação e a coleta dos arquivos
-  dentro do jogo estão **em investigação** (a exportação síncrona foi substituída pela thread em segundo
-  plano; ainda não verificada no jogo em execução aqui).
+  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; o worker em segundo plano do add-on consome
+  o arquivo e inicia uma thread de diagnósticos separada de baixa prioridade, então o loop de frames do
+  jogo nunca é bloqueado enquanto os artefatos são gerados. O worker exporta somente pasta com
+  `paletteMode=original` para `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`;
+  o `OnFrame` recolhe o resultado concluído na thread do jogo para registrá-lo no log e mostrar um toast.
+  Uma requisição feita enquanto uma exportação já está em andamento é consumida e ignorada com um aviso,
+  e o pacote nunca é modificado. O clique no menu, a capacidade de resposta durante a exportação e a
+  coleta dos arquivos dentro do jogo estão **em investigação** (ainda não verificados no jogo em execução
+  aqui).
 
 ## Fontes
 
@@ -63,7 +62,7 @@ CSV e rótulos descritivos). Ele nunca altera a paleta do projeto, o pacote ou q
 
 | Arquivo | Conteúdo |
 |---|---|
-| `<label>_Diagnostic.pal` | `.pal` contado válido do UNI2-IM (cabeçalho de 16 bytes + uma linha de 1024 bytes + trailer `UNI2IMPL`, 1176 bytes). Índices usados recebem cores artificiais vivas distintas, índices não usados ficam cinza-escuro e o índice 0 é preto. É ferramenta de diagnóstico, não um esquema de cores pronto para o jogo |
+| `<label>_Diagnostic.pal` | `.pal` contado válido do UNI2-IM (cabeçalho de 16 bytes + uma linha de 1024 bytes + trailer `UNI2IMPL`, 1176 bytes). Índices usados recebem cores artificiais vivas distintas, índices não usados ficam cinza-ardósia escuro e o índice 0 é preto. É ferramenta de diagnóstico, não um esquema de cores pronto para o jogo |
 | `<label>_UsedIndices.png` | Mapa 16×16 dos 256 índices; células usadas mostram contagem de pixels/sprites e cor hexadecimal artificial |
 | `<label>_DiagnosticSprites.png` | Visão geral de 2048px de largura com todos os sprites recortados para a caixa não transparente a 50% (vizinho mais próximo) com as cores artificiais |
 | `masks/index_NNN.png` | Uma folha de máscara 1-bit por índice não zero usado (`001..254`), 4096px de largura e altura compartilhada, preto = o pixel não usa o índice, branco = usa; todos os sprites compartilham um layout de recorte |
@@ -102,7 +101,7 @@ prioridade (a thread nunca chama APIs do host), gravando em
 `diagnostics/<Character>_<Variation>/` do add-on. O callback nativo `OnFrame` recolhe a conclusão na
 thread do jogo, registra o resultado ou erro no log e mostra um toast; só uma exportação roda por vez e
 uma requisição recebida durante uma exportação em andamento é consumida e ignorada com um aviso. A thread
-é aguardada no encerramento do add-on. Testes unitários cobrem leitura/consumo da requisição, seletores
+de trabalho é aguardada durante o encerramento do add-on. Testes unitários cobrem leitura/consumo da requisição, seletores
 desconhecidos, nomes dos artefatos e idioma do README; o comportamento real do menu dentro do jogo e a
 capacidade de resposta do loop do jogo **não foram verificados** aqui.
 

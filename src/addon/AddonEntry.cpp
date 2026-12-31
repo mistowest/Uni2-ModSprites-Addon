@@ -5,8 +5,9 @@
 //     sprite variation packages and generates a selectable single-row palette
 //     at UNI2-IM/Palettes/<Character>/<VariationFolder>.pal for each one;
 //   * watches the local in-game palette selection (Apply hook + gameplay state
-//     + Palettes.ini fallback) and materialises only the matching variation .cg
-//     into UNI2-IM/Mods/data/<chrNNN>/<chrNNN>.cg;
+//     + Palettes.ini fallback) and, in battle only, swaps the matching
+//     variation .cg from Packs/ModSprites/ in memory while the generated
+//     palette is active (no .cg is ever written to UNI2-IM/Mods/);
 //   * suppresses online publication of generated variation palettes (palette
 //     share packets and lobby avatar publication) so other players keep seeing
 //     the character's original palette when they do not own the variation;
@@ -24,17 +25,21 @@
 #include "sprite/Catalog.h"
 #include "sprite/Fs.h"
 #include "sprite/Json.h"
+#include "sprite/Sha256.h"
 #include "sprite/Version.h"
 
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <new>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -96,6 +101,24 @@ constexpr size_t kPacketNameBytes = 32;
 constexpr size_t kPacketColoursOffset = 45;
 constexpr size_t kPacketColoursBytes = 1024;
 
+// Game functions/state used by the battle-only palette owner bridge.
+constexpr uintptr_t kBattlePaletteOwnerRva = 0xbf1b0; // 0x4bf1b0, ECX=input palette request
+constexpr uintptr_t kLoadPaletteOwnerRva = 0xa90d0;   // 0x4a90d0, ECX=mapped .cg bytes
+constexpr uintptr_t kInitPaletteOwnerRva = 0xa9aa0;   // 0x4a9aa0, ECX=owner, EDX=palette rows, [esp+4]=row count
+constexpr uintptr_t kOwnerTextureArrayOffset = 0x15048;
+constexpr uintptr_t kOwnerPaletteTextureOffset = 0x15054;
+constexpr size_t kPaletteRowBytes = 1024;
+constexpr size_t kPaletteDescriptorRows = 16;
+constexpr uintptr_t kCharaArrayBaseRva = 0xc65280;    // MemoryMap::kCharaArrayBase
+constexpr size_t kCharaRecordStride = 0xbc0;
+constexpr size_t kPlayerDataSideOffset = 0x434;
+constexpr size_t kCharaPaletteTableOffset = 0x660;
+constexpr size_t kPaletteTableCurrentOwnerOffset = 0x4;
+
+// Scene that precedes a battle (VS/loading transition). Shadow palette owners
+// are prepared there so the first battle frame never pays their creation cost.
+constexpr int kSceneRoomBattleStart = 15;
+
 struct HookStatus
 {
 	bool attempted = false;
@@ -134,19 +157,107 @@ struct PendingPick
 	char file[128] = {};
 };
 
-struct IniSlotSnapshot
+struct QueuedLog
 {
-	bool ready = false;
-	std::string values[2][28];
+	int level = 0;
+	std::string message;
+};
+
+struct QueuedToast
+{
+	int kind = 0;
+	std::string title;
+	std::string text;
+};
+
+struct LiveSnapshot
+{
+	bool valid = false;
+	bool online = false;
+	bool inMatch = false;
+	int localSide = -1;
+	int scene = 0;
+	bool playerValid[2] = { false, false };
+	int playerChara[2] = { -1, -1 };
+	std::string playerWorn[2];
+};
+
+using LoadPaletteOwnerFn = uintptr_t(__fastcall*)(const uint8_t* bytes);
+using InitPaletteOwnerFn = bool(__fastcall*)(uintptr_t owner, const uint8_t* const* paletteRows, uint32_t rowCount);
+using BattleOwnerFn = void*(__fastcall*)(void* input);
+
+struct ActiveBattleVariant
+{
+	std::string key;             // package|battleSource|battleSha256
+	std::string label;           // Character/Variation
+	std::string characterId;     // chrNNN
+	int characterNumber = -1;
+	std::string package;         // mod-root relative package folder
+	std::string paletteTarget;   // Palettes/<Character>/<Variation>.pal
+	std::string paletteFileName; // <Variation>.pal
+	std::string paletteStem;     // <Variation>
+	std::string variation;       // variation folder
+	std::string battleSource;    // package-relative battle .cg
+	std::string battleSha256;
+	uint64_t battleSize = 0;
+	std::string paletteFileNameLower; // precomputed for the per-draw hook
+	std::string paletteStemLower;
+	std::string variationLower;
+	bool bytesLoaded = false;    // preloaded source bytes are present
+	bool paletteLoaded = false;  // active generated palette row is present
+	std::string error;
+	// Source bytes are shared so the hook can release battleLock while the
+	// game loader builds the shadow owner without risking a use-after-free.
+	std::shared_ptr<std::vector<uint8_t>> bytes;
+	std::array<uint8_t, kPaletteRowBytes> paletteBytes = {};
+};
+
+struct ShadowOwnerRecord
+{
+	uintptr_t owner = 0;
+	bool failed = false;
+	bool creating = false;
+	std::string error;
+	// Synthetic palette cache keys assigned to this variant, keyed by the
+	// original request key. Stored with the shadow record so the mapping
+	// survives variant-list refreshes from the background worker.
+	std::map<uint32_t, uint32_t> syntheticKeys;
 };
 
 struct Runtime
 {
 	const Uni2AddonHost* host = nullptr;
+	std::string modRoot;
 	std::string addonDir;
 	bool lastEnabled = true;
 	std::map<std::string, std::string> lastSelection;
-	DWORD lastPollMs = 0;
+	volatile LONG statusDirty = 0;
+	// Set whenever the battle variant list is refreshed or the game enters the
+	// VS/loading scene, so the pre-create pass only runs when it has work.
+	volatile LONG precreateDirty = 0;
+
+	// Main-thread snapshot published to the I/O worker (host APIs stay on the
+	// game thread; the worker only does file I/O and CPU work).
+	CRITICAL_SECTION liveLock = {};
+	LiveSnapshot liveSnapshot;
+	LiveSnapshot snapshotScratch; // game thread only
+	int lastScene = -1;           // game thread only
+
+	// Shared bookkeeping written by the worker and read by the status writer.
+	CRITICAL_SECTION stateLock = {};
+
+	// Worker -> main-thread messages (host log/toast calls only on game thread).
+	CRITICAL_SECTION messageLock = {};
+	std::vector<QueuedLog> queuedLogs;
+	std::vector<QueuedToast> queuedToasts;
+	volatile LONG pendingMessageCount = 0;
+
+	// Background worker for requests, INI scans, apply/catalog/status writes and
+	// battle .cg preloading/hashing.
+	HANDLE workerThread = nullptr;
+	HANDLE workerWake = nullptr;
+	volatile LONG workerStop = 0;
+	volatile LONG workerThreadId = 0;
 
 	// Native bridge state.
 	uintptr_t moduleBase = 0;
@@ -184,10 +295,35 @@ struct Runtime
 	PendingApply applyEvents[2] = {};
 	PendingPick pickEvents[2][28] = {};
 	uint64_t pickSequence = 0;
-	IniSlotSnapshot iniSlots;
 
 	CRITICAL_SECTION hookLock = {};
 	std::vector<uni2::addon::GeneratedPaletteInfo> hookPalettes;
+
+	// Battle-only palette owner bridge (no files are written to Mods/).
+	void* battleTarget = nullptr;
+	HookStatus battleHook;
+	uintptr_t loadOwnerTarget = 0;
+	LoadPaletteOwnerFn loadOwnerFn = nullptr;
+	uintptr_t initOwnerTarget = 0;
+	InitPaletteOwnerFn initOwnerFn = nullptr;
+	volatile LONG battleHookCalls = 0;
+	volatile LONG battleHookSwapped = 0;
+	volatile LONG battleHookUnmatched = 0;
+	CRITICAL_SECTION battleLock = {};
+	std::vector<ActiveBattleVariant> battleVariants;
+	std::map<std::string, ShadowOwnerRecord> shadowOwners;
+	uint32_t nextBattleSyntheticKey = 0x80000000u;
+
+	// Game-thread owner -> (player slot, character) cache for the battle hook.
+	// Cleared on every scene change so reused owner pointers cannot go stale.
+	struct OwnerCacheEntry
+	{
+		uintptr_t owner = 0;
+		int player = -1;
+		int chara = -1;
+	};
+	OwnerCacheEntry ownerCache[16] = {};
+	size_t ownerCacheNext = 0;
 
 	uni2::addon::ApplyReport lastReport;
 	bool lastApplyOk = true;
@@ -202,6 +338,10 @@ struct Runtime
 	std::string diagnosticsSelector;
 	std::string diagnosticsError;
 	uni2::addon::DiagnosticsExportReport diagnosticsReport;
+	bool diagnosticsHasPendingRequest = false;
+	volatile LONG diagnosticsRequestPending = 0;
+	uni2::addon::DiagnosticsRequest diagnosticsPendingRequest;
+	std::string diagnosticsPendingError;
 };
 
 struct DiagnosticsWorkerJob
@@ -213,6 +353,8 @@ struct DiagnosticsWorkerJob
 };
 
 Runtime* g_runtime = nullptr;
+BattleOwnerFn g_battleOriginal = nullptr;
+void* __fastcall BattleOwnerDetour(void* input);
 
 // Original function pointers reached through the inline trampolines. The
 // UNI2-IM palette functions use ecx/edx for their first two arguments and
@@ -284,23 +426,47 @@ void HostToast(int kind, const std::string& title, const std::string& text)
 	g_runtime->host->showToast(kind, title.c_str(), text.c_str());
 }
 
-std::string readConfigString(const Runtime& runtime, const char* key, const char* fallback)
+// Background worker context. Host log/toast APIs are never called off the game
+// thread: worker messages are queued and drained by OnFrame. The worker is
+// identified by its thread id (no thread_local state in the DLL).
+bool onWorkerThread(const Runtime* runtime)
 {
-	const char* const supplied = fallback != nullptr ? fallback : "";
-	if (runtime.host == nullptr || runtime.host->configGetString == nullptr)
-		return supplied;
-
-	char buffer[1024] = {};
-	if (!runtime.host->configGetString(kSettingsSection, key, supplied, buffer, sizeof(buffer)))
-		return supplied;
-	buffer[sizeof(buffer) - 1] = '\0';
-	return trim(buffer);
+	return runtime != nullptr && runtime->workerThreadId != 0 &&
+		runtime->workerThreadId == static_cast<LONG>(GetCurrentThreadId());
 }
 
-bool readEnabled(const Runtime& runtime)
+void AddonLog(uni2::addon::LogLevel level, const std::string& message)
 {
-	const std::string raw = lowerCopy(readConfigString(runtime, kSettingEnabled, "true"));
-	return !(raw == "0" || raw == "false" || raw == "off" || raw == "no");
+	Runtime* const runtime = g_runtime;
+	if (onWorkerThread(runtime))
+	{
+		EnterCriticalSection(&runtime->messageLock);
+		runtime->queuedLogs.push_back(QueuedLog{ static_cast<int>(level), message });
+		InterlockedIncrement(&runtime->pendingMessageCount);
+		LeaveCriticalSection(&runtime->messageLock);
+		return;
+	}
+	HostLog(level, message);
+}
+
+void AddonToast(int kind, const std::string& title, const std::string& text)
+{
+	Runtime* const runtime = g_runtime;
+	if (onWorkerThread(runtime))
+	{
+		EnterCriticalSection(&runtime->messageLock);
+		runtime->queuedToasts.push_back(QueuedToast{ kind, title, text });
+		InterlockedIncrement(&runtime->pendingMessageCount);
+		LeaveCriticalSection(&runtime->messageLock);
+		return;
+	}
+	HostToast(kind, title, text);
+}
+
+void wakeWorker(Runtime& runtime)
+{
+	if (runtime.workerWake != nullptr)
+		SetEvent(runtime.workerWake);
 }
 
 std::string joinPath(const std::string& folder, const char* leaf)
@@ -315,13 +481,16 @@ std::string joinPath(const std::string& folder, const char* leaf)
 
 void refreshCatalog(Runtime& runtime)
 {
-	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr || runtime.host->modRootDir[0] == '\0')
+	if (runtime.modRoot.empty())
 		return;
 	std::string detail;
-	runtime.lastCatalogOk =
-		uni2::addon::writeVariationCatalog(runtime.host->modRootDir, runtime.addonDir, &HostLog, &detail);
-	if (!runtime.lastCatalogOk)
-		HostLog(uni2::addon::LogLevel::Error, "catalog refresh failed: " + detail);
+	const bool ok =
+		uni2::addon::writeVariationCatalog(runtime.modRoot, runtime.addonDir, &AddonLog, &detail);
+	EnterCriticalSection(&runtime.stateLock);
+	runtime.lastCatalogOk = ok;
+	LeaveCriticalSection(&runtime.stateLock);
+	if (!ok)
+		AddonLog(uni2::addon::LogLevel::Error, "catalog refresh failed: " + detail);
 }
 
 // ---------------------------------------------------------------------------
@@ -404,6 +573,18 @@ const IniEntry* findIniEntry(const std::vector<IniEntry>& entries, const std::st
 	return nullptr;
 }
 
+// Reads the add-on Enabled switch directly from Config/Mod.ini (the routed
+// location of [Addon.uni2-modsprites-addon]) so the worker never has to call
+// the host config API off the game thread. Missing section/key means enabled.
+bool enabledFromEntries(const std::vector<IniEntry>& modIni)
+{
+	const IniEntry* const entry = findIniEntry(modIni, kSettingsSection, kSettingEnabled);
+	if (entry == nullptr)
+		return true;
+	const std::string raw = lowerCopy(trim(entry->value));
+	return !(raw == "0" || raw == "false" || raw == "off" || raw == "no");
+}
+
 std::string characterDisplayName(int number)
 {
 	const std::vector<std::string>& names = uni2::characterNames();
@@ -433,9 +614,10 @@ struct LivePlayer
 	std::string worn;
 };
 
-bool readLivePlayer(const Runtime& runtime, int player, LivePlayer& out)
+bool readLivePlayerRaw(const Runtime& runtime, int player, int& chara, char (&worn)[kPlayerWornBytes + 1])
 {
-	out = LivePlayer{};
+	chara = -1;
+	worn[0] = '\0';
 	if (runtime.gPlayersAddress == 0 || player < 0 || player > 1)
 		return false;
 	uint8_t bytes[kPlayerStride] = {};
@@ -444,12 +626,20 @@ bool readLivePlayer(const Runtime& runtime, int player, LivePlayer& out)
 		return false;
 	if (!runtime.host->readMemory(bytes, address, sizeof(bytes)))
 		return false;
-	int chara = -1;
 	std::memcpy(&chara, bytes + kPlayerCharaOffset, sizeof(chara));
-	out.chara = chara;
-	char worn[kPlayerWornBytes + 1] = {};
 	std::memcpy(worn, bytes + kPlayerWornOffset, kPlayerWornBytes);
 	worn[kPlayerWornBytes] = '\0';
+	return true;
+}
+
+bool readLivePlayer(const Runtime& runtime, int player, LivePlayer& out)
+{
+	out = LivePlayer{};
+	int chara = -1;
+	char worn[kPlayerWornBytes + 1] = {};
+	if (!readLivePlayerRaw(runtime, player, chara, worn))
+		return false;
+	out.chara = chara;
 	out.worn = worn;
 	return true;
 }
@@ -496,11 +686,12 @@ bool hostIsOnline(const Runtime& runtime)
 
 void recordPickEvent(Runtime* runtime, int side, int chara, const char* file);
 
-// Effective per-character pick override gathered from all local sides.
-// A non-empty pick wins over a stock pick from the other side of a local
-// versus match (the .cg is shared by both sides for the same character), and
-// the latest non-empty pick wins between sides. A single side's newer stock
-// pick replaces its own earlier palette pick.
+// Effective per-character pick override gathered from all local sides. This
+// only feeds catalog/state bookkeeping and preloading hints; in battle each
+// side is gated independently by its own live palette slot. A non-empty pick
+// wins over a stock pick from the other side of a local versus match, and the
+// latest non-empty pick wins between sides. A single side's newer stock pick
+// replaces its own earlier palette pick.
 std::map<std::string, std::string> effectivePickOverrides(Runtime& runtime)
 {
 	char chosen[28][128] = {};
@@ -545,7 +736,8 @@ std::map<std::string, std::string> effectivePickOverrides(Runtime& runtime)
 	return out;
 }
 
-std::map<std::string, std::string> computeSelection(Runtime& runtime)
+std::map<std::string, std::string> computeSelection(Runtime& runtime, const LiveSnapshot& snapshot,
+	const std::vector<IniEntry>& dataIni, const std::vector<IniEntry>& configIni)
 {
 	std::map<std::string, std::string> out;
 
@@ -560,19 +752,21 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 	// the worn filename still matches.
 	auto collectPlayer = [&](int player)
 	{
-		LivePlayer live;
-		const bool liveOk = readLivePlayer(runtime, player, live);
+		if (player < 0 || player > 1)
+			return;
 		const PendingApply applied = readPendingApply(runtime, player);
+		const bool liveOk = snapshot.playerValid[player];
 
 		int chara = -1;
 		std::string worn;
 		if (liveOk)
 		{
-			worn = trim(live.worn);
+			worn = trim(snapshot.playerWorn[player]);
+			const int liveChara = snapshot.playerChara[player];
 			if (applied.valid && applied.file[0] != '\0' && worn == applied.file)
 				chara = applied.chara;
-			else if (live.chara >= 0 && live.chara < 28)
-				chara = live.chara;
+			else if (liveChara >= 0 && liveChara < 28)
+				chara = liveChara;
 			else if (applied.valid && worn.empty())
 				chara = applied.chara;
 		}
@@ -590,18 +784,15 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 		out[id] = worn;
 	};
 
-	const bool online = hostIsOnline(runtime);
-	if (online)
+	if (snapshot.online)
 	{
-		int localSide = -1;
-		if (runtime.host != nullptr && runtime.host->getLocalSide != nullptr)
-			localSide = runtime.host->getLocalSide();
 		// Online, only the local seat's current character can pair with a
 		// generated palette. Never preload a variation .cg from another
 		// character's stored preference: an opponent choosing that character
 		// must stay on the original sprite archive. When the local seat is
 		// unknown (for example while spectating), keep every character on its
 		// original sprite archive rather than guessing.
+		const int localSide = snapshot.localSide;
 		if (localSide == 0 || localSide == 1)
 			collectPlayer(localSide);
 		return out;
@@ -612,13 +803,8 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 
 	// 2. Persistent selections for characters not currently loaded (offline
 	// preload / before character select has populated the live slots).
-	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr)
+	if (runtime.modRoot.empty())
 		return out;
-
-	std::vector<IniEntry> dataIni;
-	readIniFile(joinPath(joinPath(runtime.host->modRootDir, "Data"), "Palettes.ini"), dataIni);
-	std::vector<IniEntry> configIni;
-	readIniFile(joinPath(joinPath(runtime.host->modRootDir, "Config"), "Palettes.ini"), configIni);
 
 	for (int chara = 0; chara < 28; ++chara)
 	{
@@ -703,40 +889,242 @@ std::map<std::string, std::string> computeSelection(Runtime& runtime)
 // ---------------------------------------------------------------------------
 // Generated palette snapshot used by the online-suppression hooks.
 // ---------------------------------------------------------------------------
-void updateHookPalettes(Runtime& runtime)
+std::string joinRelativePath(const std::string& root, const std::string& relative)
 {
-	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr || runtime.host->modRootDir[0] == '\0')
-		return;
-	std::vector<uni2::addon::GeneratedPaletteInfo> list;
-	std::string detail;
-	if (!uni2::addon::listGeneratedPalettes(runtime.host->modRootDir, runtime.addonDir, list, &HostLog,
-			&detail))
-		return;
-	EnterCriticalSection(&runtime.hookLock);
-	for (uni2::addon::GeneratedPaletteInfo& info : list)
+	std::string out = root;
+	size_t start = 0;
+	while (start <= relative.size())
 	{
-		auto existing = std::find_if(runtime.hookPalettes.begin(), runtime.hookPalettes.end(),
-			[&](const uni2::addon::GeneratedPaletteInfo& item)
-			{
-				return item.target == info.target && item.sha256 == info.sha256;
-			});
-		if (existing == runtime.hookPalettes.end())
-			runtime.hookPalettes.push_back(std::move(info));
+		const size_t slash = relative.find('/', start);
+		const std::string segment = slash == std::string::npos ?
+			relative.substr(start) : relative.substr(start, slash - start);
+		if (!segment.empty())
+			out = uni2::fs::join(out, segment);
+		if (slash == std::string::npos)
+			break;
+		start = slash + 1;
 	}
-	LeaveCriticalSection(&runtime.hookLock);
+	return out;
 }
 
-bool paletteMatchesFileName(const uni2::addon::GeneratedPaletteInfo& info, const std::string& name)
+bool paletteNameMatches(const std::string& fileName, const std::string& stem,
+	const std::string& variation, const std::string& name)
 {
 	if (name.empty())
 		return false;
 	const std::string lower = lowerCopy(trim(name));
-	const std::string stem = lowerCopy(stripPalSuffix(lower));
-	if (lower == lowerCopy(info.fileName) || lower == lowerCopy(info.variation))
+	const std::string nameStem = lowerCopy(stripPalSuffix(lower));
+	if (lower == lowerCopy(fileName) || lower == lowerCopy(variation))
 		return true;
-	if (stem == lowerCopy(info.stem) || stem == lowerCopy(info.variation))
+	if (nameStem == lowerCopy(stem) || nameStem == lowerCopy(variation))
 		return true;
 	return false;
+}
+
+void refreshBattleVariants(Runtime& runtime, const std::vector<uni2::addon::GeneratedPaletteInfo>& list)
+{
+	if (runtime.modRoot.empty())
+		return;
+
+	// Palettes currently selected per side (picker, Apply/live slots and INI
+	// fallback are all recorded in these structures). Preloading either side's
+	// selected variation lets P1 and P2 wear different generated palettes for
+	// the same character without touching stock sides.
+	LiveSnapshot snapshot;
+	EnterCriticalSection(&runtime.liveLock);
+	snapshot = runtime.liveSnapshot;
+	LeaveCriticalSection(&runtime.liveLock);
+
+	std::set<std::string> wantedNames;
+	auto addWanted = [&](const std::string& name)
+	{
+		const std::string lower = lowerCopy(trim(name));
+		if (lower.empty())
+			return;
+		wantedNames.insert(lower);
+		wantedNames.insert(lowerCopy(stripPalSuffix(lower)));
+	};
+	for (int side = 0; side < 2; ++side)
+	{
+		if (snapshot.playerValid[side])
+			addWanted(snapshot.playerWorn[side]);
+		const PendingApply applied = readPendingApply(runtime, side);
+		if (applied.valid)
+			addWanted(applied.file);
+	}
+	EnterCriticalSection(&runtime.applyEventLock);
+	for (int side = 0; side < 2; ++side)
+		for (int chara = 0; chara < 28; ++chara)
+			if (runtime.pickEvents[side][chara].valid)
+				addWanted(runtime.pickEvents[side][chara].file);
+	LeaveCriticalSection(&runtime.applyEventLock);
+
+	std::map<std::string, ShadowOwnerRecord> shadows;
+	std::map<std::string, ActiveBattleVariant> existingVariants;
+	EnterCriticalSection(&runtime.battleLock);
+	shadows = runtime.shadowOwners;
+	for (const ActiveBattleVariant& item : runtime.battleVariants)
+		existingVariants[item.key] = item;
+	LeaveCriticalSection(&runtime.battleLock);
+
+	// Preload battle archives outside battleLock so the render hook never waits
+	// for disk I/O or hashing.
+	std::vector<ActiveBattleVariant> next;
+	for (const uni2::addon::GeneratedPaletteInfo& info : list)
+	{
+		if (info.characterNumber < 0 || info.package.empty() ||
+			info.battleSource.empty() || info.battleSha256.empty() || info.battleSize == 0)
+			continue;
+		const std::string lowerFileName = lowerCopy(info.fileName);
+		const bool wantedByName = wantedNames.count(lowerFileName) != 0 ||
+			wantedNames.count(lowerCopy(info.stem)) != 0 ||
+			wantedNames.count(lowerCopy(info.variation)) != 0;
+		if (!info.active && !wantedByName)
+			continue;
+		const std::string key = info.package + "|" + info.battleSource + "|" + info.battleSha256;
+		bool duplicate = false;
+		for (const ActiveBattleVariant& item : next)
+		{
+			if (item.key == key)
+			{
+				duplicate = true;
+				break;
+			}
+		}
+		if (duplicate)
+			continue;
+
+		ActiveBattleVariant variant;
+		const auto existing = existingVariants.find(key);
+		if (existing != existingVariants.end())
+			variant = existing->second;
+		variant.key = key;
+		variant.label = info.label;
+		variant.characterId = info.characterId;
+		variant.characterNumber = info.characterNumber;
+		variant.package = info.package;
+		variant.paletteTarget = info.target;
+		variant.paletteFileName = info.fileName;
+		variant.paletteStem = info.stem;
+		variant.variation = info.variation;
+		variant.paletteFileNameLower = lowerCopy(info.fileName);
+		variant.paletteStemLower = lowerCopy(info.stem);
+		variant.variationLower = lowerCopy(info.variation);
+		variant.battleSource = info.battleSource;
+		variant.battleSha256 = info.battleSha256;
+		variant.battleSize = info.battleSize;
+		if (info.colors.size() == kPaletteRowBytes)
+		{
+			std::memcpy(variant.paletteBytes.data(), info.colors.data(), kPaletteRowBytes);
+			variant.paletteLoaded = true;
+			variant.error.clear();
+		}
+		else
+		{
+			variant.paletteBytes.fill(0);
+			variant.paletteLoaded = false;
+			variant.error = "generated palette row unavailable";
+			AddonLog(uni2::addon::LogLevel::Error,
+				"battle variant '" + info.label + "' has no active palette row");
+		}
+
+		const auto shadow = shadows.find(key);
+		if (shadow != shadows.end() && !shadow->second.failed)
+		{
+			// Already loaded (or being loaded by the hook) from these exact
+			// bytes; do not keep a second copy of the archive in memory.
+			variant.bytes.reset();
+			variant.bytesLoaded = false;
+			if (!variant.paletteLoaded)
+				variant.error = "generated palette row unavailable";
+			else
+				variant.error.clear();
+			next.push_back(std::move(variant));
+			continue;
+		}
+		if (shadow != shadows.end() && shadow->second.failed)
+		{
+			variant.bytes.reset();
+			variant.bytesLoaded = false;
+			variant.error = shadow->second.error.empty() ?
+				std::string("battle shadow palette owner failed") : shadow->second.error;
+			next.push_back(std::move(variant));
+			continue;
+		}
+		if (!variant.bytes || !variant.bytesLoaded)
+		{
+			const std::string path = joinRelativePath(runtime.modRoot, info.package + "/" +
+				info.battleSource);
+			std::string detail;
+			std::vector<uint8_t> bytes;
+			if (!uni2::fs::readFile(path, bytes, &detail))
+			{
+				variant.bytes.reset();
+				variant.bytesLoaded = false;
+				variant.error = "cannot read battle archive: " + detail;
+				AddonLog(uni2::addon::LogLevel::Error,
+					"battle variant '" + info.label + "' not preloaded: " + variant.error);
+			}
+			else if (bytes.size() != info.battleSize || uni2::sha256Hex(bytes) != info.battleSha256)
+			{
+				variant.bytes.reset();
+				variant.bytesLoaded = false;
+				variant.error = "battle archive changed or failed SHA-256 validation";
+				AddonLog(uni2::addon::LogLevel::Error,
+					"battle variant '" + info.label + "' not preloaded: " + variant.error);
+			}
+			else
+			{
+				variant.bytes = std::make_shared<std::vector<uint8_t>>(std::move(bytes));
+				variant.bytesLoaded = true;
+				variant.error = variant.paletteLoaded ? std::string() : std::string("generated palette row unavailable");
+				AddonLog(uni2::addon::LogLevel::Info,
+					"preloaded battle archive for '" + info.label + "' (" +
+					std::to_string(variant.bytes->size()) + " bytes, sha256 " +
+					info.battleSha256.substr(0, 12) + "...)");
+			}
+		}
+		next.push_back(std::move(variant));
+	}
+	EnterCriticalSection(&runtime.battleLock);
+	for (ActiveBattleVariant& item : next)
+	{
+		const auto shadow = runtime.shadowOwners.find(item.key);
+		if (shadow == runtime.shadowOwners.end())
+			continue;
+		item.bytes.reset();
+		item.bytesLoaded = false;
+		if (shadow->second.failed)
+			item.error = shadow->second.error.empty() ?
+				std::string("battle shadow palette owner failed") : shadow->second.error;
+		else if (!item.paletteLoaded)
+			item.error = "generated palette row unavailable";
+		else
+			item.error.clear();
+	}
+	runtime.battleVariants = std::move(next);
+	LeaveCriticalSection(&runtime.battleLock);
+	InterlockedExchange(&runtime.precreateDirty, 1);
+}
+
+void updateHookPalettes(Runtime& runtime)
+{
+	if (runtime.modRoot.empty())
+		return;
+	std::vector<uni2::addon::GeneratedPaletteInfo> list;
+	std::string detail;
+	if (!uni2::addon::listGeneratedPalettes(runtime.modRoot, runtime.addonDir, list, &AddonLog,
+			&detail))
+		return;
+	EnterCriticalSection(&runtime.hookLock);
+	runtime.hookPalettes = list;
+	LeaveCriticalSection(&runtime.hookLock);
+	refreshBattleVariants(runtime, list);
+}
+
+bool paletteMatchesFileName(const uni2::addon::GeneratedPaletteInfo& info, const std::string& name)
+{
+	return paletteNameMatches(info.fileName, info.stem, info.variation, name);
 }
 
 bool paletteMatchesColours(const uni2::addon::GeneratedPaletteInfo& info, const uint8_t* colours)
@@ -824,15 +1212,62 @@ std::string statusHookText(const HookStatus& hook)
 
 void writeStatus(Runtime& runtime)
 {
-	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr || runtime.host->modRootDir[0] == '\0')
+	if (runtime.modRoot.empty())
 		return;
+
+	bool enabled = true;
+	bool applyOk = true;
+	bool catalogOk = true;
+	std::string error;
+	std::map<std::string, std::string> selection;
+	uni2::addon::ApplyReport report;
+	EnterCriticalSection(&runtime.stateLock);
+	enabled = runtime.lastEnabled;
+	applyOk = runtime.lastApplyOk;
+	catalogOk = runtime.lastCatalogOk;
+	error = runtime.lastError;
+	selection = runtime.lastSelection;
+	report = runtime.lastReport;
+	LeaveCriticalSection(&runtime.stateLock);
+
+	struct BattleVariantStatus
+	{
+		std::string label;
+		std::string characterId;
+		int characterNumber = -1;
+		bool preloaded = false;
+		uint64_t bytes = 0;
+		bool shadowOwner = false;
+		std::string error;
+	};
+	std::vector<BattleVariantStatus> variants;
+	size_t shadowOwnerCount = 0;
+	EnterCriticalSection(&runtime.battleLock);
+	shadowOwnerCount = runtime.shadowOwners.size();
+	for (const ActiveBattleVariant& variant : runtime.battleVariants)
+	{
+		const auto shadow = runtime.shadowOwners.find(variant.key);
+		const bool shadowReady = shadow != runtime.shadowOwners.end() && !shadow->second.failed &&
+			shadow->second.owner != 0;
+		BattleVariantStatus status;
+		status.label = variant.label;
+		status.characterId = variant.characterId;
+		status.characterNumber = variant.characterNumber;
+		status.preloaded = variant.bytesLoaded;
+		status.bytes = static_cast<uint64_t>(variant.bytes ? variant.bytes->size() : 0);
+		status.shadowOwner = shadowReady;
+		status.error = variant.error;
+		variants.push_back(std::move(status));
+	}
+	LeaveCriticalSection(&runtime.battleLock);
+
 	uni2::JsonWriter writer;
 	writer.beginObject();
 	writer.field("format", 1);
-	writer.field("enabled", runtime.lastEnabled);
-	writer.field("ok", runtime.lastApplyOk);
-	writer.field("error", runtime.lastError);
-	writer.field("catalogOk", runtime.lastCatalogOk);
+	writer.field("enabled", enabled);
+	writer.field("ok", applyOk);
+	writer.field("error", error);
+	writer.field("catalogOk", catalogOk);
 
 	writer.key("hooks");
 	writer.beginObject();
@@ -842,6 +1277,7 @@ void writeStatus(Runtime& runtime)
 	writer.field("slotRemember", statusHookText(runtime.slotRememberHook));
 	writer.field("buildLocal", statusHookText(runtime.buildLocalHook));
 	writer.field("publish", statusHookText(runtime.publishHook));
+	writer.field("battleOwner", statusHookText(runtime.battleHook));
 	writer.field("applyCalls", static_cast<int>(runtime.applyHookCalls));
 	writer.field("rememberCalls", static_cast<int>(runtime.rememberHookCalls));
 	writer.field("forgetCalls", static_cast<int>(runtime.forgetHookCalls));
@@ -852,7 +1288,7 @@ void writeStatus(Runtime& runtime)
 
 	writer.key("selection");
 	writer.beginArray();
-	for (const auto& pair : runtime.lastSelection)
+	for (const auto& pair : selection)
 	{
 		int number = -1;
 		std::string display;
@@ -867,30 +1303,54 @@ void writeStatus(Runtime& runtime)
 
 	writer.key("activeVariations");
 	writer.beginArray();
-	for (const std::string& label : runtime.lastReport.activeVariations)
+	for (const std::string& label : report.activeVariations)
 		writer.value(label);
 	writer.endArray();
 
 	writer.key("generatedPalettes");
 	writer.beginArray();
-	for (const std::string& target : runtime.lastReport.generatedPalettes)
+	for (const std::string& target : report.generatedPalettes)
 		writer.value(target);
 	writer.endArray();
 
 	writer.key("paletteCollisions");
 	writer.beginArray();
-	for (const std::string& collision : runtime.lastReport.paletteCollisions)
+	for (const std::string& collision : report.paletteCollisions)
 		writer.value(collision);
 	writer.endArray();
 
 	writer.key("report");
 	writer.beginObject();
-	writer.field("installed", static_cast<int>(runtime.lastReport.installed));
-	writer.field("alreadyCurrent", static_cast<int>(runtime.lastReport.alreadyCurrent));
-	writer.field("removed", static_cast<int>(runtime.lastReport.removed));
-	writer.field("skipped", static_cast<int>(runtime.lastReport.skipped));
-	writer.field("touchedMods", runtime.lastReport.touchedMods);
-	writer.field("touchedPalettes", runtime.lastReport.touchedPalettes);
+	writer.field("installed", static_cast<int>(report.installed));
+	writer.field("alreadyCurrent", static_cast<int>(report.alreadyCurrent));
+	writer.field("removed", static_cast<int>(report.removed));
+	writer.field("skipped", static_cast<int>(report.skipped));
+	writer.field("touchedMods", report.touchedMods);
+	writer.field("touchedPalettes", report.touchedPalettes);
+	writer.endObject();
+
+	writer.key("battle");
+	writer.beginObject();
+	writer.field("hook", statusHookText(runtime.battleHook));
+	writer.field("calls", static_cast<int>(runtime.battleHookCalls));
+	writer.field("swapped", static_cast<int>(runtime.battleHookSwapped));
+	writer.field("unmatched", static_cast<int>(runtime.battleHookUnmatched));
+	writer.key("variants");
+	writer.beginArray();
+	for (const BattleVariantStatus& variant : variants)
+	{
+		writer.beginObject();
+		writer.field("label", variant.label);
+		writer.field("characterId", variant.characterId);
+		writer.field("characterNumber", variant.characterNumber);
+		writer.field("preloaded", variant.preloaded);
+		writer.field("bytes", variant.bytes);
+		writer.field("shadowOwner", variant.shadowOwner);
+		writer.field("error", variant.error);
+		writer.endObject();
+	}
+	writer.endArray();
+	writer.field("shadowOwners", static_cast<int>(shadowOwnerCount));
 	writer.endObject();
 
 	writer.endObject();
@@ -900,14 +1360,14 @@ void writeStatus(Runtime& runtime)
 
 bool applyCurrent(Runtime& runtime, const std::map<std::string, std::string>& selection, bool enabled)
 {
-	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr || runtime.host->modRootDir[0] == '\0')
+	if (runtime.modRoot.empty())
 	{
-		HostLog(uni2::addon::LogLevel::Error, "host did not provide modRootDir; add-on idle");
+		AddonLog(uni2::addon::LogLevel::Error, "host did not provide modRootDir; add-on idle");
 		return false;
 	}
 
 	uni2::addon::ApplyOptions options;
-	options.modRoot = runtime.host->modRootDir;
+	options.modRoot = runtime.modRoot;
 	options.addonDir = runtime.addonDir;
 	options.enabled = enabled;
 	options.selectedPalettes = selection;
@@ -916,12 +1376,14 @@ bool applyCurrent(Runtime& runtime, const std::map<std::string, std::string>& se
 
 	uni2::addon::ApplyReport report;
 	std::string error;
-	const bool ok = uni2::addon::applyVariations(options, &HostLog, &HostToast, &report, &error);
+	const bool ok = uni2::addon::applyVariations(options, &AddonLog, &AddonToast, &report, &error);
+	EnterCriticalSection(&runtime.stateLock);
 	runtime.lastReport = report;
 	runtime.lastApplyOk = ok;
 	runtime.lastError = ok ? std::string() : error;
+	LeaveCriticalSection(&runtime.stateLock);
 	if (!ok)
-		HostLog(uni2::addon::LogLevel::Error, "apply failed: " + error);
+		AddonLog(uni2::addon::LogLevel::Error, "apply failed: " + error);
 	updateHookPalettes(runtime);
 	return ok;
 }
@@ -983,16 +1445,12 @@ void recordPickEvent(Runtime* runtime, int side, int chara, const char* file)
 	InterlockedExchange(&runtime->applySignal, 1);
 }
 
-// Cheap fallback for builds where slotRemember hook is unavailable: snapshot
-// LastP1.<Display>/LastP2.<Display> from Data/Palettes.ini and turn any
-// change (including a removed key, which is a stock pick) into a pick event.
-bool readSlotIniValues(Runtime& runtime, std::string out[2][28])
+// Derives the remembered LastP1/LastP2 values from parsed Data/Palettes.ini.
+// Used by the worker as a cheap fallback when the slotRemember hook is not
+// available: any change (including a removed key, a stock pick) becomes a pick
+// event.
+void fillSlotValuesFromEntries(const std::vector<IniEntry>& dataIni, std::string out[2][28])
 {
-	if (runtime.host == nullptr || runtime.host->modRootDir == nullptr || runtime.host->modRootDir[0] == '\0')
-		return false;
-	std::vector<IniEntry> dataIni;
-	if (!readIniFile(joinPath(joinPath(runtime.host->modRootDir, "Data"), "Palettes.ini"), dataIni))
-		return false;
 	for (int chara = 0; chara < 28; ++chara)
 	{
 		const std::string display = characterDisplayName(chara);
@@ -1005,44 +1463,6 @@ bool readSlotIniValues(Runtime& runtime, std::string out[2][28])
 			const IniEntry* const entry = findIniEntry(dataIni, "paletteslots", key);
 			if (entry != nullptr)
 				out[side][chara] = trim(entry->value);
-		}
-	}
-	return true;
-}
-
-void baselineIniSlotSnapshot(Runtime& runtime)
-{
-	std::string values[2][28];
-	if (!readSlotIniValues(runtime, values))
-		return;
-	for (int side = 0; side < 2; ++side)
-		for (int chara = 0; chara < 28; ++chara)
-			runtime.iniSlots.values[side][chara] = values[side][chara];
-	runtime.iniSlots.ready = true;
-}
-
-void updateIniSlotSnapshot(Runtime& runtime)
-{
-	std::string values[2][28];
-	if (!readSlotIniValues(runtime, values))
-		return;
-	if (!runtime.iniSlots.ready)
-	{
-		for (int side = 0; side < 2; ++side)
-			for (int chara = 0; chara < 28; ++chara)
-				runtime.iniSlots.values[side][chara] = values[side][chara];
-		runtime.iniSlots.ready = true;
-		return;
-	}
-	for (int side = 0; side < 2; ++side)
-	{
-		for (int chara = 0; chara < 28; ++chara)
-		{
-			if (values[side][chara] == runtime.iniSlots.values[side][chara])
-				continue;
-			runtime.iniSlots.values[side][chara] = values[side][chara];
-			recordPickEvent(&runtime, side, chara,
-				values[side][chara].empty() ? nullptr : values[side][chara].c_str());
 		}
 	}
 }
@@ -1633,6 +2053,656 @@ void removeInlineHook(InlineHook& hook)
 	// entered the detour just before restoration may still finish through it.
 }
 
+struct CriticalSectionGuard
+{
+	CRITICAL_SECTION* section = nullptr;
+	explicit CriticalSectionGuard(CRITICAL_SECTION& cs) : section(&cs)
+	{
+		EnterCriticalSection(section);
+	}
+	~CriticalSectionGuard()
+	{
+		if (section != nullptr)
+			LeaveCriticalSection(section);
+	}
+};
+
+bool findPlayerForOwner(Runtime& runtime, uintptr_t owner, int& player, int& characterNumber)
+{
+	const Uni2AddonHost* const host = runtime.host;
+	if (host == nullptr || host->rvaToAddress == nullptr || host->readMemory == nullptr ||
+		host->getLoadedCharacter == nullptr)
+		return false;
+	const uintptr_t base = host->rvaToAddress(kCharaArrayBaseRva);
+	if (base == 0)
+		return false;
+	// Each player slot owns its own palette table (kCharaArrayBase + index *
+	// 0xbc0, table pointer at +0x660, current owner at table + 0x4). Even in a
+	// mirror match the two slots hold distinct palette owners, so matching the
+	// request owner against slots 0/1 identifies the side unambiguously.
+	// Other slots (effects, summons, spawned objects) never trigger the swap.
+	for (int index = 0; index < 2; ++index)
+	{
+		const uintptr_t slot = base + static_cast<size_t>(index) * kCharaRecordStride;
+		uint32_t table = 0;
+		if (!host->readMemory(&table, slot + kCharaPaletteTableOffset, sizeof(table)) || table == 0)
+			continue;
+		uint32_t current = 0;
+		if (!host->readMemory(&current, static_cast<uintptr_t>(table) + kPaletteTableCurrentOwnerOffset,
+				sizeof(current)) || current != static_cast<uint32_t>(owner))
+			continue;
+		int chara = -1;
+		// Mirrors PaletteMemory::GetCharaNumber: the slot's side byte indexes
+		// the loaded character record. Fall back to the live palette slot when
+		// the side byte is not readable yet.
+		uint32_t word = 0;
+		if (host->readMemory(&word, slot + kPlayerDataSideOffset, sizeof(word)))
+		{
+			const int side = static_cast<int>(word & 0xff);
+			if (side >= 0 && side <= 1)
+				chara = host->getLoadedCharacter(side);
+		}
+		if (chara < 0 || chara >= 28)
+		{
+			LivePlayer live;
+			if (readLivePlayer(runtime, index, live) && live.chara >= 0 && live.chara < 28)
+				chara = live.chara;
+		}
+		if (chara >= 0 && chara < 28)
+		{
+			player = index;
+			characterNumber = chara;
+			return true;
+		}
+	}
+	return false;
+}
+
+void clearOwnerCache(Runtime& runtime)
+{
+	for (Runtime::OwnerCacheEntry& entry : runtime.ownerCache)
+	{
+		entry.owner = 0;
+		entry.player = -1;
+		entry.chara = -1;
+	}
+	runtime.ownerCacheNext = 0;
+}
+
+bool lookupOwnerSlot(Runtime& runtime, uintptr_t owner, int& player, int& characterNumber)
+{
+	for (const Runtime::OwnerCacheEntry& entry : runtime.ownerCache)
+	{
+		if (entry.owner == owner && entry.player >= 0)
+		{
+			player = entry.player;
+			characterNumber = entry.chara;
+			return true;
+		}
+	}
+	if (!findPlayerForOwner(runtime, owner, player, characterNumber))
+		return false;
+	Runtime::OwnerCacheEntry& slot = runtime.ownerCache[runtime.ownerCacheNext];
+	runtime.ownerCacheNext = (runtime.ownerCacheNext + 1) % (sizeof(runtime.ownerCache) / sizeof(runtime.ownerCache[0]));
+	slot.owner = owner;
+	slot.player = player;
+	slot.chara = characterNumber;
+	return true;
+}
+
+// Returns the palette file name actually worn by this side for this character,
+// or false when the side is on the stock/game colour. Live PaletteChoice data
+// is authoritative; the hook-recorded pick/apply events cover the brief
+// window before the live slot is updated.
+bool activePaletteForSide(Runtime& runtime, int player, int characterNumber, std::string& outFile)
+{
+	outFile.clear();
+	if (player < 0 || player > 1 || characterNumber < 0 || characterNumber >= 28)
+		return false;
+	LivePlayer live;
+	const bool liveOk = readLivePlayer(runtime, player, live);
+	if (liveOk)
+	{
+		if (live.chara == characterNumber)
+		{
+			// The live slot is authoritative for this character: an empty worn
+			// file means the side is on the stock/game colour, never a stale
+			// pending pick.
+			outFile = trim(live.worn);
+			return !outFile.empty();
+		}
+		if (live.chara >= 0)
+			return false; // This side currently holds a different character.
+	}
+	char pickFile[128] = {};
+	bool pickValid = false;
+	{
+		CriticalSectionGuard guard(runtime.applyEventLock);
+		const PendingPick& pick = runtime.pickEvents[player][characterNumber];
+		if (pick.valid)
+		{
+			pickValid = true;
+			std::memcpy(pickFile, pick.file, sizeof(pickFile));
+		}
+	}
+	if (pickValid)
+	{
+		outFile = trim(pickFile);
+		return !outFile.empty();
+	}
+	const PendingApply applied = readPendingApply(runtime, player);
+	if (applied.valid && applied.chara == characterNumber)
+	{
+		outFile = trim(applied.file);
+		return !outFile.empty();
+	}
+	return false;
+}
+
+uint32_t syntheticKeyForVariantLocked(Runtime& runtime, ShadowOwnerRecord& record,
+	uint32_t originalKey)
+{
+	const auto existing = record.syntheticKeys.find(originalKey);
+	if (existing != record.syntheticKeys.end())
+		return existing->second;
+	if (runtime.nextBattleSyntheticKey < 0x80000000u)
+		runtime.nextBattleSyntheticKey = 0x80000000u;
+	const uint32_t synthetic = runtime.nextBattleSyntheticKey++;
+	record.syntheticKeys.emplace(originalKey, synthetic);
+	return synthetic;
+}
+
+bool variantMatchesLower(const ActiveBattleVariant& variant, const std::string& lowerName,
+	const std::string& lowerStem)
+{
+	return lowerName == variant.paletteFileNameLower || lowerName == variant.variationLower ||
+		lowerStem == variant.paletteStemLower || lowerStem == variant.variationLower;
+}
+
+uintptr_t runShadowOwnerCreation(Runtime& runtime, const std::string& variantKey,
+	const std::string& variantLabel, const std::shared_ptr<std::vector<uint8_t>>& loadBytes,
+	const std::array<uint8_t, kPaletteRowBytes>& paletteBytes)
+{
+	const Uni2AddonHost* const host = runtime.host;
+	uintptr_t owner = 0;
+	bool initialized = false;
+	std::string failure;
+	const uint64_t started = GetTickCount64();
+	uint64_t parsed = started;
+	try
+	{
+		if (!loadBytes)
+		{
+			failure = "battle archive bytes unavailable";
+		}
+		else if (runtime.loadOwnerFn == nullptr)
+		{
+			failure = "palette owner loader unavailable";
+		}
+		else
+		{
+			owner = runtime.loadOwnerFn(loadBytes->data());
+			if (owner == 0)
+				failure = "palette owner loader returned null";
+		}
+		parsed = GetTickCount64();
+		if (failure.empty())
+		{
+			if (runtime.initOwnerFn == nullptr)
+			{
+				failure = "palette owner initializer unavailable";
+			}
+			else
+			{
+				const uint8_t* rows[kPaletteDescriptorRows] = {};
+				for (size_t i = 0; i < kPaletteDescriptorRows; ++i)
+					rows[i] = paletteBytes.data();
+				if (!runtime.initOwnerFn(owner, rows, static_cast<uint32_t>(kPaletteDescriptorRows)))
+				{
+					failure = "palette owner initializer failed";
+				}
+				else
+				{
+					uint32_t textureArray = 0;
+					uint32_t paletteTexture = 0;
+					if (host == nullptr || host->readMemory == nullptr ||
+						!host->readMemory(&textureArray, owner + kOwnerTextureArrayOffset, sizeof(textureArray)) ||
+						!host->readMemory(&paletteTexture, owner + kOwnerPaletteTextureOffset, sizeof(paletteTexture)) ||
+						textureArray == 0 || paletteTexture == 0)
+					{
+						failure = "palette owner textures were not initialized";
+					}
+					else
+					{
+						initialized = true;
+					}
+				}
+			}
+		}
+	}
+	catch (...)
+	{
+		parsed = GetTickCount64();
+		failure = "unexpected palette owner creation failure";
+		initialized = false;
+	}
+	const uint64_t finished = GetTickCount64();
+	{
+		CriticalSectionGuard guard(runtime.battleLock);
+		ShadowOwnerRecord& record = runtime.shadowOwners[variantKey];
+		record.creating = false;
+		record.owner = initialized ? owner : 0;
+		record.failed = !initialized;
+		record.error = failure;
+		for (ActiveBattleVariant& item : runtime.battleVariants)
+		{
+			if (item.key != variantKey)
+				continue;
+			item.bytes.reset();
+			item.bytesLoaded = false;
+			item.error = record.error;
+			break;
+		}
+	}
+	InterlockedExchange(&runtime.statusDirty, 1);
+	wakeWorker(runtime);
+	if (initialized)
+	{
+		AddonLog(uni2::addon::LogLevel::Info,
+			"battle shadow palette owner created for '" + variantLabel + "' (load " +
+			std::to_string(parsed - started) + " ms, init " +
+			std::to_string(finished - parsed) + " ms)");
+		return owner;
+	}
+	AddonLog(uni2::addon::LogLevel::Warn,
+		"cannot create battle shadow palette owner for '" + variantLabel + "': " + failure);
+	return 0;
+}
+
+// Palette that may be needed for this side in the upcoming battle. Unlike the
+// battle hook gate (which only trusts the live worn slot once applied), the
+// pre-create pass during the VS/loading transition accepts the recorded
+// picker selection while the slot's worn field is still being filled in.
+bool precreatePaletteForSide(Runtime& runtime, const LiveSnapshot& snapshot, int side,
+	int characterNumber, std::string& outFile)
+{
+	outFile.clear();
+	if (snapshot.playerValid[side] && snapshot.playerChara[side] >= 0 &&
+		snapshot.playerChara[side] != characterNumber)
+		return false;
+	const bool liveLoadedSame = snapshot.playerValid[side] &&
+		snapshot.playerChara[side] == characterNumber;
+	if (activePaletteForSide(runtime, side, characterNumber, outFile))
+		return true;
+	{
+		CriticalSectionGuard guard(runtime.applyEventLock);
+		const PendingPick& pick = runtime.pickEvents[side][characterNumber];
+		if (pick.valid)
+		{
+			outFile = trim(pick.file);
+			return !outFile.empty();
+		}
+	}
+	if (!liveLoadedSame)
+	{
+		const PendingApply applied = readPendingApply(runtime, side);
+		if (applied.valid && applied.chara == characterNumber)
+		{
+			outFile = trim(applied.file);
+			return !outFile.empty();
+		}
+	}
+	return false;
+}
+
+// Pre-creates the shadow palette owner during the VS/loading transition
+// (scene 15) so the first battle frame never stalls while parsing the variant
+// archive or creating its D3D textures. Falls back to the battle hook if the
+// transition was missed.
+bool precreateShadowOwners(Runtime& runtime, const LiveSnapshot& snapshot)
+{
+	if (snapshot.scene != kSceneRoomBattleStart || runtime.loadOwnerFn == nullptr ||
+		runtime.initOwnerFn == nullptr)
+		return false;
+	if (snapshot.online && (snapshot.localSide < 0 || snapshot.localSide > 1))
+		return false;
+
+	struct PrecreateCandidate
+	{
+		std::string key;
+		std::string label;
+		int characterNumber = -1;
+		std::string paletteFileName;
+		std::string paletteStem;
+		std::string variation;
+		std::string paletteFileNameLower;
+		std::string paletteStemLower;
+		std::string variationLower;
+		std::shared_ptr<std::vector<uint8_t>> bytes;
+		std::array<uint8_t, kPaletteRowBytes> paletteBytes = {};
+	};
+	std::vector<PrecreateCandidate> candidates;
+	EnterCriticalSection(&runtime.battleLock);
+	for (const ActiveBattleVariant& item : runtime.battleVariants)
+	{
+		if (!item.bytesLoaded || !item.bytes || !item.paletteLoaded)
+			continue;
+		const auto shadow = runtime.shadowOwners.find(item.key);
+		if (shadow != runtime.shadowOwners.end() &&
+			(shadow->second.failed || shadow->second.creating || shadow->second.owner != 0))
+			continue;
+		PrecreateCandidate candidate;
+		candidate.key = item.key;
+		candidate.label = item.label;
+		candidate.characterNumber = item.characterNumber;
+		candidate.paletteFileName = item.paletteFileName;
+		candidate.paletteStem = item.paletteStem;
+		candidate.variation = item.variation;
+		candidate.paletteFileNameLower = item.paletteFileNameLower;
+		candidate.paletteStemLower = item.paletteStemLower;
+		candidate.variationLower = item.variationLower;
+		candidate.bytes = item.bytes;
+		candidate.paletteBytes = item.paletteBytes;
+		candidates.push_back(std::move(candidate));
+	}
+	LeaveCriticalSection(&runtime.battleLock);
+
+	for (const PrecreateCandidate& candidate : candidates)
+	{
+		const auto activeLower = [&](int side) -> std::string
+		{
+			std::string activeFile;
+			if (!precreatePaletteForSide(runtime, snapshot, side, candidate.characterNumber, activeFile))
+				return std::string();
+			return lowerCopy(trim(activeFile));
+		};
+		bool wanted = false;
+		for (int side = 0; side < 2 && !wanted; ++side)
+		{
+			if (snapshot.online && side != snapshot.localSide)
+				continue;
+			const std::string lower = activeLower(side);
+			if (lower.empty())
+				continue;
+			const std::string lowerStem = lowerCopy(stripPalSuffix(lower));
+			if (lower == candidate.paletteFileNameLower || lower == candidate.variationLower ||
+				lowerStem == candidate.paletteStemLower || lowerStem == candidate.variationLower)
+			{
+				wanted = true;
+			}
+		}
+		if (!wanted)
+			continue;
+
+		bool create = false;
+		std::shared_ptr<std::vector<uint8_t>> bytes;
+		std::array<uint8_t, kPaletteRowBytes> paletteBytes = {};
+		EnterCriticalSection(&runtime.battleLock);
+		const auto shadow = runtime.shadowOwners.find(candidate.key);
+		const bool blocked = shadow != runtime.shadowOwners.end() &&
+			(shadow->second.failed || shadow->second.creating || shadow->second.owner != 0);
+		if (!blocked)
+		{
+			for (const ActiveBattleVariant& item : runtime.battleVariants)
+			{
+				if (item.key != candidate.key)
+					continue;
+				if (!item.bytesLoaded || !item.bytes || !item.paletteLoaded)
+					break;
+				ShadowOwnerRecord& record = runtime.shadowOwners[candidate.key];
+				record.creating = true;
+				record.error.clear();
+				bytes = item.bytes;
+				paletteBytes = item.paletteBytes;
+				create = true;
+				break;
+			}
+		}
+		LeaveCriticalSection(&runtime.battleLock);
+		if (!create)
+			continue;
+
+		const uintptr_t owner =
+			runShadowOwnerCreation(runtime, candidate.key, candidate.label, bytes, paletteBytes);
+		// Re-arm so any remaining candidate is handled on the next frame.
+		InterlockedExchange(&runtime.precreateDirty, 1);
+		return owner != 0;
+	}
+	return false;
+}
+
+// 0x4bf1b0 builds/reuses the palette wrapper used by CharaDraw. The request
+// input layout is { owner, slot, key, 0, 0, ..., float }. While in battle only,
+// and only when the loaded character has a generated variation palette active,
+// this detour substitutes the shadow palette owner (loaded from the package
+// .cg bytes in memory) and a synthetic cache key so the game cache cannot mix
+// the variant wrapper with stock palettes. The original owner is restored
+// before returning, keeping PaletteOwnerProbe/PalettePaint/PaletteSeat on the
+// original owner.
+struct PaletteRequestSave
+{
+	uint8_t* bytes = nullptr;
+	uint32_t owner = 0;
+	uint32_t key = 0;
+	bool armed = false;
+
+	~PaletteRequestSave()
+	{
+		if (armed && bytes != nullptr)
+		{
+			std::memcpy(bytes, &owner, sizeof(owner));
+			std::memcpy(bytes + 8, &key, sizeof(key));
+		}
+	}
+};
+
+void* battleOwnerDetourImpl(void* input)
+{
+	BattleOwnerFn const original = g_battleOriginal;
+	if (original == nullptr)
+		return nullptr;
+	Runtime* const runtime = g_runtime;
+	if (runtime == nullptr || input == nullptr || !runtime->battleHook.installed)
+		return original(input);
+
+	InterlockedIncrement(&runtime->battleHookCalls);
+	const Uni2AddonHost* const host = runtime->host;
+	if (host == nullptr || host->isInMatch == nullptr || !host->isInMatch())
+		return original(input);
+
+	uint8_t* const bytes = static_cast<uint8_t*>(input);
+	uint32_t originalOwner = 0;
+	uint32_t originalKey = 0;
+	std::memcpy(&originalOwner, bytes, sizeof(originalOwner));
+	std::memcpy(&originalKey, bytes + 8, sizeof(originalKey));
+	if (originalOwner == 0)
+		return original(input);
+
+	int player = -1;
+	int characterNumber = -1;
+	if (!lookupOwnerSlot(*runtime, originalOwner, player, characterNumber))
+	{
+		InterlockedIncrement(&runtime->battleHookUnmatched);
+		return original(input);
+	}
+	if (hostIsOnline(*runtime))
+	{
+		int localSide = -1;
+		if (host->getLocalSide != nullptr)
+			localSide = host->getLocalSide();
+		if (localSide < 0 || localSide > 1 || player != localSide)
+		{
+			InterlockedIncrement(&runtime->battleHookUnmatched);
+			return original(input);
+		}
+	}
+
+	std::string activeFile;
+	if (!activePaletteForSide(*runtime, player, characterNumber, activeFile))
+	{
+		InterlockedIncrement(&runtime->battleHookUnmatched);
+		return original(input);
+	}
+	const std::string activeLower = lowerCopy(trim(activeFile));
+	const std::string activeStemLower = lowerCopy(stripPalSuffix(activeLower));
+
+	uintptr_t shadow = 0;
+	uint32_t synthetic = 0;
+	bool createNow = false;
+	std::string variantKey;
+	std::string variantLabel;
+	std::shared_ptr<std::vector<uint8_t>> loadBytes;
+	std::array<uint8_t, kPaletteRowBytes> paletteBytes = {};
+	{
+		CriticalSectionGuard guard(runtime->battleLock);
+		ActiveBattleVariant* variant = nullptr;
+		for (ActiveBattleVariant& item : runtime->battleVariants)
+		{
+			if (item.characterNumber == characterNumber &&
+				variantMatchesLower(item, activeLower, activeStemLower))
+			{
+				variant = &item;
+				break;
+			}
+		}
+		if (variant == nullptr)
+		{
+			InterlockedIncrement(&runtime->battleHookUnmatched);
+			return original(input);
+		}
+		ShadowOwnerRecord& record = runtime->shadowOwners[variant->key];
+		if (record.failed)
+			return original(input);
+		if (record.owner != 0)
+		{
+			shadow = record.owner;
+			synthetic = syntheticKeyForVariantLocked(*runtime, record, originalKey);
+		}
+		else if (record.creating)
+		{
+			// Another call is building the shadow owner; keep the original
+			// owner for this draw and pick up the result on a later call.
+			return original(input);
+		}
+		else if (variant->bytesLoaded && variant->bytes && variant->paletteLoaded &&
+			runtime->loadOwnerFn != nullptr && runtime->initOwnerFn != nullptr)
+		{
+			record.creating = true;
+			record.error.clear();
+			createNow = true;
+			variantKey = variant->key;
+			variantLabel = variant->label;
+			loadBytes = variant->bytes;
+			paletteBytes = variant->paletteBytes;
+			synthetic = syntheticKeyForVariantLocked(*runtime, record, originalKey);
+		}
+	}
+	if (!createNow)
+	{
+		if (shadow == 0 || synthetic == 0)
+			return original(input);
+	}
+	else
+	{
+		shadow = runShadowOwnerCreation(*runtime, variantKey, variantLabel, loadBytes, paletteBytes);
+		if (shadow == 0)
+			return original(input);
+	}
+
+	const uint32_t shadow32 = static_cast<uint32_t>(shadow);
+	PaletteRequestSave save;
+	save.bytes = bytes;
+	save.owner = originalOwner;
+	save.key = originalKey;
+	save.armed = true;
+	std::memcpy(bytes, &shadow32, sizeof(shadow32));
+	std::memcpy(bytes + 8, &synthetic, sizeof(synthetic));
+	void* const result = original(input);
+	InterlockedIncrement(&runtime->battleHookSwapped);
+	return result;
+}
+
+void installBattleHook(Runtime& runtime)
+{
+	if (runtime.host == nullptr)
+		return;
+	runtime.battleHook.attempted = true;
+	const Uni2AddonHost* const host = runtime.host;
+	if (host->rvaToAddress == nullptr || host->readMemory == nullptr || host->createHook == nullptr)
+	{
+		runtime.battleHook.detail = "host API does not expose game hooks";
+		HostLog(uni2::addon::LogLevel::Warn,
+			"battle palette owner hook unavailable (" + runtime.battleHook.detail + ")");
+		return;
+	}
+
+	const uintptr_t ownerLoader = host->rvaToAddress(kLoadPaletteOwnerRva);
+	static const uint8_t kOwnerLoaderPrologue[8] = { 0x53, 0x8b, 0xdc, 0x83, 0xec, 0x08, 0x83, 0xe4 };
+	uint8_t loaderBytes[8] = {};
+	if (ownerLoader == 0 || !host->readMemory(loaderBytes, ownerLoader, sizeof(loaderBytes)) ||
+		std::memcmp(loaderBytes, kOwnerLoaderPrologue, sizeof(loaderBytes)) != 0)
+	{
+		runtime.battleHook.detail = "palette owner loader signature mismatch";
+		HostLog(uni2::addon::LogLevel::Warn,
+			"battle palette owner hook unavailable (" + runtime.battleHook.detail + ")");
+		return;
+	}
+	const uintptr_t ownerInit = host->rvaToAddress(kInitPaletteOwnerRva);
+	static const uint8_t kOwnerInitPrologue[6] = { 0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8 };
+	uint8_t initBytes[6] = {};
+	if (ownerInit == 0 || !host->readMemory(initBytes, ownerInit, sizeof(initBytes)) ||
+		std::memcmp(initBytes, kOwnerInitPrologue, sizeof(initBytes)) != 0)
+	{
+		runtime.battleHook.detail = "palette owner initializer signature mismatch";
+		HostLog(uni2::addon::LogLevel::Warn,
+			"battle palette owner hook unavailable (" + runtime.battleHook.detail + ")");
+		return;
+	}
+	runtime.loadOwnerTarget = ownerLoader;
+	runtime.loadOwnerFn = reinterpret_cast<LoadPaletteOwnerFn>(ownerLoader);
+	runtime.initOwnerTarget = ownerInit;
+	runtime.initOwnerFn = reinterpret_cast<InitPaletteOwnerFn>(ownerInit);
+
+	const uintptr_t target = host->rvaToAddress(kBattlePaletteOwnerRva);
+	static const uint8_t kOwnerPrologue[9] = { 0x55, 0x8b, 0xec, 0x81, 0xec, 0x84, 0x00, 0x00, 0x00 };
+	uint8_t prologue[9] = {};
+	if (target == 0 || !host->readMemory(prologue, target, sizeof(prologue)) ||
+		std::memcmp(prologue, kOwnerPrologue, sizeof(prologue)) != 0)
+	{
+		runtime.battleHook.detail = "palette owner wrapper signature mismatch";
+		HostLog(uni2::addon::LogLevel::Warn,
+			"battle palette owner hook unavailable (" + runtime.battleHook.detail + ")");
+		return;
+	}
+
+	// Pass the global directly so the trampoline pointer is already stored
+	// before createHook enables the detour (the hook can fire immediately).
+	g_battleOriginal = nullptr;
+	if (!host->createHook(reinterpret_cast<void*>(target), reinterpret_cast<void*>(&BattleOwnerDetour),
+			reinterpret_cast<void**>(&g_battleOriginal), "ModSpritesBattlePaletteOwner"))
+	{
+		runtime.battleHook.detail = "host createHook failed";
+		HostLog(uni2::addon::LogLevel::Warn,
+			"battle palette owner hook unavailable (" + runtime.battleHook.detail + ")");
+		return;
+	}
+	runtime.battleTarget = reinterpret_cast<void*>(target);
+	runtime.battleHook.installed = true;
+	runtime.battleHook.detail = "ok (host)";
+	HostLog(uni2::addon::LogLevel::Info, "battle palette owner hook installed");
+}
+
+void disableBattleHook(Runtime& runtime)
+{
+	if (runtime.battleTarget != nullptr && runtime.host != nullptr && runtime.host->setHookEnabled != nullptr)
+	{
+		if (!runtime.host->setHookEnabled(runtime.battleTarget, false))
+			HostLog(uni2::addon::LogLevel::Warn,
+				"could not disable battle palette owner hook during shutdown");
+	}
+	runtime.battleHook.installed = false;
+}
+
 void installHooks(Runtime& runtime)
 {
 	namespace addon = uni2::addon;
@@ -1862,6 +2932,7 @@ void installHooks(Runtime& runtime)
 
 void disableHooks(Runtime& runtime)
 {
+	disableBattleHook(runtime);
 	removeInlineHook(runtime.publishInlineHook);
 	removeInlineHook(runtime.buildLocalInlineHook);
 	removeInlineHook(runtime.forgetInlineHook);
@@ -2023,16 +3094,218 @@ void drainDiagnosticsResult(Runtime& runtime)
 		("Diagnostics exported: " + selector + " -> diagnostics/" + folder).c_str());
 }
 
-// Reconciles selection/enabled changes; called from OnFrame.
-void applyAndRefresh(Runtime& runtime, const std::map<std::string, std::string>& selection, bool enabled,
-	bool refreshCatalogAfter)
+void drainWorkerMessages(Runtime& runtime)
 {
-	runtime.lastSelection = selection;
-	runtime.lastEnabled = enabled;
-	const bool ok = applyCurrent(runtime, selection, enabled);
-	if (refreshCatalogAfter || ok)
-		refreshCatalog(runtime);
-	writeStatus(runtime);
+	if (InterlockedCompareExchange(&runtime.pendingMessageCount, 0, 0) == 0)
+		return;
+	std::vector<QueuedLog> logs;
+	std::vector<QueuedToast> toasts;
+	EnterCriticalSection(&runtime.messageLock);
+	logs.swap(runtime.queuedLogs);
+	toasts.swap(runtime.queuedToasts);
+	InterlockedExchange(&runtime.pendingMessageCount, 0);
+	LeaveCriticalSection(&runtime.messageLock);
+	for (const QueuedLog& log : logs)
+		HostLog(static_cast<uni2::addon::LogLevel>(log.level), log.message);
+	for (const QueuedToast& toast : toasts)
+		HostToast(toast.kind, toast.title, toast.text);
+}
+
+void drainDiagnosticsRequest(Runtime& runtime)
+{
+	if (InterlockedCompareExchange(&runtime.diagnosticsRequestPending, 0, 0) == 0)
+		return;
+	bool has = false;
+	uni2::addon::DiagnosticsRequest request;
+	std::string error;
+	EnterCriticalSection(&runtime.diagnosticsLock);
+	if (runtime.diagnosticsHasPendingRequest)
+	{
+		has = true;
+		request = runtime.diagnosticsPendingRequest;
+		error = runtime.diagnosticsPendingError;
+		runtime.diagnosticsHasPendingRequest = false;
+		runtime.diagnosticsPendingRequest = {};
+		runtime.diagnosticsPendingError.clear();
+	}
+	InterlockedExchange(&runtime.diagnosticsRequestPending, 0);
+	LeaveCriticalSection(&runtime.diagnosticsLock);
+	if (!has)
+		return;
+	if (!error.empty())
+	{
+		HostLog(uni2::addon::LogLevel::Error, "diagnostics request failed: " + error);
+		HostToast(3, kToastTitle, ("Diagnostics request failed: " + error).c_str());
+		return;
+	}
+	startDiagnosticsExport(runtime, request.selector, request.language);
+}
+
+void publishLiveSnapshot(Runtime& runtime)
+{
+	LiveSnapshot& out = runtime.snapshotScratch;
+	out.valid = true;
+	out.online = hostIsOnline(runtime);
+	out.inMatch = runtime.host->isInMatch != nullptr ? runtime.host->isInMatch() : false;
+	out.scene = runtime.host->getScene != nullptr ? runtime.host->getScene() : 0;
+	out.localSide = runtime.host->getLocalSide != nullptr ? runtime.host->getLocalSide() : -1;
+	for (int side = 0; side < 2; ++side)
+	{
+		int chara = -1;
+		char worn[kPlayerWornBytes + 1] = {};
+		if (readLivePlayerRaw(runtime, side, chara, worn))
+		{
+			out.playerValid[side] = true;
+			out.playerChara[side] = chara;
+			out.playerWorn[side].assign(worn);
+		}
+		else
+		{
+			out.playerValid[side] = false;
+			out.playerChara[side] = -1;
+			out.playerWorn[side].clear();
+		}
+	}
+	EnterCriticalSection(&runtime.liveLock);
+	runtime.liveSnapshot = out;
+	LeaveCriticalSection(&runtime.liveLock);
+}
+
+struct WorkerState
+{
+	bool firstRun = true;
+	bool iniSlotsReady = false;
+	std::string iniSlots[2][28];
+	std::map<std::string, std::string> lastSelection;
+	bool lastEnabled = true;
+};
+
+DWORD WINAPI WorkerThreadProc(LPVOID parameter)
+{
+	Runtime* const runtime = static_cast<Runtime*>(parameter);
+	if (runtime == nullptr)
+		return 0;
+	InterlockedExchange(&runtime->workerThreadId, static_cast<LONG>(GetCurrentThreadId()));
+	WorkerState state;
+	try
+	{
+		const std::string dataPalettesPath = joinPath(joinPath(runtime->modRoot, "Data"), "Palettes.ini");
+		const std::string configPalettesPath = joinPath(joinPath(runtime->modRoot, "Config"), "Palettes.ini");
+		const std::string configModPath = joinPath(joinPath(runtime->modRoot, "Config"), "Mod.ini");
+		const std::string applyRequestPath = joinPath(runtime->addonDir, "apply.request");
+		const std::string rescanRequestPath = joinPath(runtime->addonDir, "rescan.request");
+
+		while (InterlockedCompareExchange(&runtime->workerStop, 0, 0) == 0)
+		{
+			WaitForSingleObject(runtime->workerWake, 250);
+			if (InterlockedCompareExchange(&runtime->workerStop, 0, 0) != 0)
+				break;
+			try
+			{
+				LiveSnapshot snapshot;
+				EnterCriticalSection(&runtime->liveLock);
+				snapshot = runtime->liveSnapshot;
+				LeaveCriticalSection(&runtime->liveLock);
+
+				const bool askedApply = DeleteFileA(applyRequestPath.c_str()) != 0;
+				const bool askedRescan = DeleteFileA(rescanRequestPath.c_str()) != 0;
+
+				uni2::addon::DiagnosticsRequest diagRequest;
+				std::string diagError;
+				if (uni2::addon::takeDiagnosticsRequest(runtime->addonDir, diagRequest, &diagError))
+				{
+					EnterCriticalSection(&runtime->diagnosticsLock);
+					runtime->diagnosticsPendingRequest = diagRequest;
+					runtime->diagnosticsPendingError.clear();
+					runtime->diagnosticsHasPendingRequest = true;
+					InterlockedExchange(&runtime->diagnosticsRequestPending, 1);
+					LeaveCriticalSection(&runtime->diagnosticsLock);
+				}
+				else if (!diagError.empty())
+				{
+					EnterCriticalSection(&runtime->diagnosticsLock);
+					runtime->diagnosticsPendingRequest = {};
+					runtime->diagnosticsPendingError = diagError;
+					runtime->diagnosticsHasPendingRequest = true;
+					InterlockedExchange(&runtime->diagnosticsRequestPending, 1);
+					LeaveCriticalSection(&runtime->diagnosticsLock);
+				}
+
+				std::vector<IniEntry> dataIni;
+				std::vector<IniEntry> configIni;
+				std::vector<IniEntry> modIni;
+				readIniFile(dataPalettesPath, dataIni);
+				readIniFile(configPalettesPath, configIni);
+				readIniFile(configModPath, modIni);
+				const bool enabled = enabledFromEntries(modIni);
+
+				if (!snapshot.online)
+				{
+					std::string values[2][28];
+					fillSlotValuesFromEntries(dataIni, values);
+					if (!state.iniSlotsReady)
+					{
+						for (int side = 0; side < 2; ++side)
+							for (int chara = 0; chara < 28; ++chara)
+								state.iniSlots[side][chara] = values[side][chara];
+						state.iniSlotsReady = true;
+					}
+					else
+					{
+						for (int side = 0; side < 2; ++side)
+						{
+							for (int chara = 0; chara < 28; ++chara)
+							{
+								if (values[side][chara] == state.iniSlots[side][chara])
+									continue;
+								state.iniSlots[side][chara] = values[side][chara];
+								recordPickEvent(runtime, side, chara,
+									values[side][chara].empty() ? nullptr : values[side][chara].c_str());
+							}
+						}
+					}
+				}
+
+				const std::map<std::string, std::string> selection =
+					computeSelection(*runtime, snapshot, dataIni, configIni);
+				const bool selectionChanged = selection != state.lastSelection;
+				const bool enabledChanged = enabled != state.lastEnabled;
+				const bool needApply = state.firstRun || askedApply || askedRescan ||
+					selectionChanged || enabledChanged;
+
+				if (needApply)
+				{
+					state.firstRun = false;
+					state.lastSelection = selection;
+					state.lastEnabled = enabled;
+
+					const bool ok = applyCurrent(*runtime, selection, enabled);
+					if (askedRescan || askedApply || enabledChanged || ok)
+						refreshCatalog(*runtime);
+
+					EnterCriticalSection(&runtime->stateLock);
+					runtime->lastSelection = selection;
+					runtime->lastEnabled = enabled;
+					LeaveCriticalSection(&runtime->stateLock);
+					InterlockedExchange(&runtime->statusDirty, 0);
+					writeStatus(*runtime);
+				}
+				else if (InterlockedExchange(&runtime->statusDirty, 0) != 0)
+				{
+					writeStatus(*runtime);
+				}
+			}
+			catch (...)
+			{
+				AddonLog(uni2::addon::LogLevel::Error, "unexpected background worker failure");
+			}
+		}
+	}
+	catch (...)
+	{
+	}
+	InterlockedExchange(&runtime->workerThreadId, 0);
+	return 0;
 }
 
 void __stdcall OnFrame(void* user)
@@ -2044,52 +3317,25 @@ void __stdcall OnFrame(void* user)
 	try
 	{
 		drainDiagnosticsResult(*runtime);
+		drainWorkerMessages(*runtime);
+		drainDiagnosticsRequest(*runtime);
 
-		const DWORD now = GetTickCount();
-		const bool hookSignaled = InterlockedExchange(&runtime->applySignal, 0) != 0;
-		const bool pollDue = runtime->lastPollMs == 0 || now - runtime->lastPollMs >= 250;
-		if (!hookSignaled && !pollDue)
-			return;
-
-		bool askedApply = false;
-		bool askedRescan = false;
-		if (pollDue)
+		publishLiveSnapshot(*runtime);
+		const LiveSnapshot& snapshot = runtime->snapshotScratch;
+		if (snapshot.scene != runtime->lastScene)
 		{
-			runtime->lastPollMs = now;
-			askedApply = DeleteFileA(joinPath(runtime->addonDir, "apply.request").c_str()) != 0;
-			askedRescan = DeleteFileA(joinPath(runtime->addonDir, "rescan.request").c_str()) != 0;
-			if (!hostIsOnline(*runtime))
-				updateIniSlotSnapshot(*runtime);
-
-			uni2::addon::DiagnosticsRequest diagnosticsRequest;
-			std::string diagnosticsError;
-			if (uni2::addon::takeDiagnosticsRequest(runtime->addonDir, diagnosticsRequest, &diagnosticsError))
-			{
-				startDiagnosticsExport(*runtime, diagnosticsRequest.selector, diagnosticsRequest.language);
-			}
-			else if (!diagnosticsError.empty())
-			{
-				HostLog(uni2::addon::LogLevel::Error, "diagnostics request failed: " + diagnosticsError);
-				HostToast(3, kToastTitle, ("Diagnostics request failed: " + diagnosticsError).c_str());
-			}
+			runtime->lastScene = snapshot.scene;
+			clearOwnerCache(*runtime);
+			if (snapshot.scene == kSceneRoomBattleStart)
+				InterlockedExchange(&runtime->precreateDirty, 1);
+			InterlockedExchange(&runtime->statusDirty, 1);
+			wakeWorker(*runtime);
 		}
-
-		const bool enabled = readEnabled(*runtime);
-		const std::map<std::string, std::string> selection = computeSelection(*runtime);
-		const bool selectionChanged = selection != runtime->lastSelection;
-		const bool enabledChanged = enabled != runtime->lastEnabled;
-		// A hook signal wakes the frame callback so selection can be recomputed
-		// immediately, but it must not by itself force a re-apply (the signal
-		// can be raised by an unchanged duplicate event, and re-running apply
-		// on every hook call would stall the game). Apply only when a request
-		// or the reconciled selection/enabled state actually changed.
-		const bool needApply = askedApply || askedRescan || selectionChanged || enabledChanged;
-		if (!needApply)
-			return;
-
-		// A rescan also reconciles overrides; a selection change refreshes the
-		// catalog only when generated palettes themselves changed.
-		applyAndRefresh(*runtime, selection, enabled, askedRescan || askedApply || enabledChanged);
+		if (InterlockedExchange(&runtime->applySignal, 0) != 0)
+			wakeWorker(*runtime);
+		if (snapshot.scene == kSceneRoomBattleStart &&
+			InterlockedExchange(&runtime->precreateDirty, 0) != 0)
+			precreateShadowOwners(*runtime, snapshot);
 	}
 	catch (...)
 	{
@@ -2097,6 +3343,13 @@ void __stdcall OnFrame(void* user)
 	}
 }
 
+} // namespace
+
+namespace {
+void* __fastcall BattleOwnerDetour(void* input)
+{
+	return battleOwnerDetourImpl(input);
+}
 } // namespace
 
 #if defined(_MSC_VER) && defined(_M_IX86)
@@ -2133,9 +3386,16 @@ extern "C" UNI2_ADDON_EXPORT bool __stdcall UNI2_AddonInit(const Uni2AddonHost* 
 	InitializeCriticalSection(&runtime->diagnosticsLock);
 	InitializeCriticalSection(&runtime->hookLock);
 	InitializeCriticalSection(&runtime->applyEventLock);
-	g_runtime = runtime;
+	InitializeCriticalSection(&runtime->battleLock);
+	InitializeCriticalSection(&runtime->liveLock);
+	InitializeCriticalSection(&runtime->stateLock);
+	InitializeCriticalSection(&runtime->messageLock);
 	runtime->host = host;
 	runtime->addonDir = addonDir;
+	if (host->modRootDir != nullptr)
+		runtime->modRoot = host->modRootDir;
+	clearOwnerCache(*runtime);
+	g_runtime = runtime;
 
 	try
 	{
@@ -2150,19 +3410,33 @@ extern "C" UNI2_ADDON_EXPORT bool __stdcall UNI2_AddonInit(const Uni2AddonHost* 
 			std::to_string(UNI2_ADDON_API_VERSION) + ", IM " +
 			(host->imVersion != nullptr ? host->imVersion : "unknown") + ")");
 
-		runtime->lastEnabled = readEnabled(*runtime);
 		installHooks(*runtime);
-		baselineIniSlotSnapshot(*runtime);
+		installBattleHook(*runtime);
+		publishLiveSnapshot(*runtime);
 
-		const std::map<std::string, std::string> selection = computeSelection(*runtime);
-		runtime->lastSelection = selection;
-		applyCurrent(*runtime, selection, runtime->lastEnabled);
-		refreshCatalog(*runtime);
-		writeStatus(*runtime);
+		runtime->workerWake = CreateEventW(nullptr, FALSE, TRUE, nullptr);
+		if (runtime->workerWake == nullptr)
+		{
+			HostLog(uni2::addon::LogLevel::Error,
+				"cannot create background worker event; add-on idle");
+			return true;
+		}
+		runtime->workerThread = CreateThread(nullptr, 0, &WorkerThreadProc, runtime, 0, nullptr);
+		if (runtime->workerThread == nullptr)
+		{
+			CloseHandle(runtime->workerWake);
+			runtime->workerWake = nullptr;
+			HostLog(uni2::addon::LogLevel::Error,
+				"cannot start background worker; add-on idle");
+			return true;
+		}
+		SetThreadPriority(runtime->workerThread, THREAD_PRIORITY_BELOW_NORMAL);
 
-		runtime->lastPollMs = GetTickCount();
 		if (host->registerFrameCallback != nullptr)
 			host->registerFrameCallback(&OnFrame, runtime);
+		else
+			HostLog(uni2::addon::LogLevel::Warn,
+				"host does not expose frame callbacks; status/log output may be delayed");
 	}
 	catch (...)
 	{
@@ -2178,12 +3452,32 @@ extern "C" UNI2_ADDON_EXPORT void __stdcall UNI2_AddonShutdown()
 	if (runtime == nullptr)
 		return;
 
-	// Detach hooks first so unloading this DLL cannot leave a live detour.
-	disableHooks(*runtime);
-	g_runtime = nullptr;
+	// Stop the background worker first so nothing touches runtime state while
+	// hooks are detached and the DLL is prepared for unload.
+	InterlockedExchange(&runtime->workerStop, 1);
+	wakeWorker(*runtime);
+	if (runtime->workerThread != nullptr)
+	{
+		WaitForSingleObject(runtime->workerThread, INFINITE);
+		drainWorkerMessages(*runtime);
+		CloseHandle(runtime->workerThread);
+		runtime->workerThread = nullptr;
+	}
+	else
+	{
+		drainWorkerMessages(*runtime);
+	}
+	if (runtime->workerWake != nullptr)
+	{
+		CloseHandle(runtime->workerWake);
+		runtime->workerWake = nullptr;
+	}
 
-	// The worker uses runtime fields and code from this DLL; wait for it
-	// before unloading even if the game is closing during an export.
+	// Detach hooks next so unloading this DLL cannot leave a live detour.
+	disableHooks(*runtime);
+
+	// The diagnostics worker uses runtime fields and code from this DLL; wait
+	// for it before unloading even if the game is closing during an export.
 	EnterCriticalSection(&runtime->diagnosticsLock);
 	HANDLE thread = runtime->diagnosticsThread;
 	runtime->diagnosticsThread = nullptr;
@@ -2206,16 +3500,21 @@ extern "C" UNI2_ADDON_EXPORT void __stdcall UNI2_AddonShutdown()
 			if (uni2::addon::removeManagedOverrides(runtime->host->modRootDir, runtime->addonDir,
 					nullptr, &detail))
 				HostLog(uni2::addon::LogLevel::Info,
-					"shutdown: removed managed sprite overrides; generated palettes and state records kept");
+					"shutdown: removed managed Mods overrides; generated palettes and state records kept");
 			else
 				HostLog(uni2::addon::LogLevel::Warn,
-					"shutdown: could not remove managed sprite overrides: " + detail);
+					"shutdown: could not remove managed Mods overrides: " + detail);
 		}
 	}
 	catch (...)
 	{
 	}
 
+	g_runtime = nullptr;
+	DeleteCriticalSection(&runtime->messageLock);
+	DeleteCriticalSection(&runtime->stateLock);
+	DeleteCriticalSection(&runtime->liveLock);
+	DeleteCriticalSection(&runtime->battleLock);
 	DeleteCriticalSection(&runtime->applyEventLock);
 	DeleteCriticalSection(&runtime->hookLock);
 	DeleteCriticalSection(&runtime->diagnosticsLock);

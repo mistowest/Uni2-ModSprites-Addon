@@ -32,7 +32,7 @@ El editor GTK 3 usa el tema Adwaita incluido y admite una variante clara y una o
 - La interfaz Win32 usa controles nativos y no tiene conmutador de tema claro/oscuro.
 
 ```bash
-UNI2_UI_THEME=light ./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage
+UNI2_UI_THEME=light ./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage
 UNI2_UI_THEME=dark ./build/uni2-sprite-editor
 ```
 

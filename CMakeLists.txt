@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(Uni2-ModSprites-Addon VERSION 0.2.0 LANGUAGES CXX)
+project(Uni2-ModSprites-Addon VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -121,9 +121,11 @@ target_link_libraries(sprite_diagnostics PUBLIC sprite_project sprite_integratio
 sprite_enable_warnings(sprite_diagnostics)
 
 # ---------------------------------------------------------------------------
-# Native UNI2-IM add-on (API v7): materialises selected Type B variation
-# packages into UNI2-IM/Mods/data as .cg overrides. Host-independent selection
-# and state logic lives in sprite_addon_core so it can be unit-tested on Linux.
+# Native UNI2-IM add-on (API v7): scans Type B variation packages, generates
+# selectable palettes and swaps battle .cg archives in memory through per-side
+# shadow palette owners (never writing .cg/.pal into UNI2-IM/Mods/).
+# Host-independent selection and state logic lives in sprite_addon_core so it
+# can be unit-tested on Linux.
 # ---------------------------------------------------------------------------
 add_library(sprite_addon_core STATIC src/addon/ModSpritesAddon.cpp)
 target_include_directories(sprite_addon_core PUBLIC src/addon)

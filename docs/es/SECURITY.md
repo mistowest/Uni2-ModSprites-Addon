@@ -13,16 +13,17 @@ MCP y el ensamblaje del Mod, no solo por la disciplina del usuario.
 2. **La carpeta del juego nunca es un destino de escritura del núcleo.** El núcleo se niega a escribir salidas `.cg` reconstruidas en
    rutas `data/chrNNN`, carpetas `original/`, archivos `.ha6` o `.pat`. Solo se escriben rutas de paquete explícitas y validadas,
    rutas de proyecto o destinos de instalación.
-3. **Los paquetes de variación están en lista blanca y los actuales no tienen PNG.** Los paquetes formato 2 pueden contener
-   solo `manifest.json`, `palette.pal` opcional y `sprites/chrNNN.cg`; se rechaza cualquier `.png` o archivo extra. Los
-   paquetes heredados formato 1 pueden contener además solo los `sprites/*.png` editados declarados por el manifiesto. El
-   único destino permitido es `data/chrNNN/chrNNN.cg`; los destinos `.pat` se rechazan.
-   Los flags de seguridad deben declarar `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`,
+3. **Los paquetes de variación están en lista blanca.** Los paquetes formato 2 pueden contener solo
+   `manifest.json`, `palette.pal` opcional y assets `sprites/`; se rechaza cualquier `.png` o archivo extra. Los
+   paquetes heredados formato 1 pueden contener además solo los `sprites/*.png` editados declarados por el manifiesto. Los
+   objetivos permitidos son `data/chrNNN/chrNNN.cg` (obligatorio, primer asset), `data/_csel/csel_chrNNN.cg` y
+   `grpdat/Network/new/avater/ava_chrNNN.cg` (opcionales, como máximo un asset por tipo); se rechazan `.pat`, `.ha6` y
+   cualquier otro objetivo. Los flags de seguridad deben declarar `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`,
    `allowedTargetsOnly=true`. Las rutas relativas se comprueban en busca de path traversal/rutas absolutas/nombres reservados de Windows;
-   los tamaños y hashes SHA-256 se verifican; el `.cg` reconstruido se vuelve a analizar y los IDs/dimensiones de sprites del
-   formato 2 deben coincidir con sus slots de imagen. El formato heredado 1 también verifica hash/decode y round-trip de píxeles
-   de cada PNG declarado. Una paleta opcional del manifiesto debe ser exactamente `palette.pal`, coincidir con su
-   tamaño/SHA-256 declarados y analizarse como `.pal`.
+   los tamaños y los hashes SHA-256 se verifican de nuevo antes de usar un archivo; el `.cg` reconstruido se vuelve a analizar y
+   los IDs/dimensiones de sprites del formato 2 deben coincidir con sus slots de imagen. El formato heredado 1 también verifica
+   hash/decode y round-trip de píxeles de cada PNG declarado. Una paleta opcional del manifiesto debe ser exactamente
+   `palette.pal`, coincidir con su tamaño/SHA-256 declarados y analizarse como `.pal`.
 4. **Guardas de escritura en MCP.** `reconstruct_build` se niega ante rutas de salida `original/`, `data/chrNNN` y `.ha6`/`.pat`,
    exige sobrescritura explícita y confirmación. `variation_install` y `variation_restore_backup` exigen
    `confirm=true` y solo operan bajo `<UNI2-IM>/Packs/ModSprites/`; la sobrescritura crea primero una copia de seguridad en
@@ -47,22 +48,25 @@ MCP y el ensamblaje del Mod, no solo por la disciplina del usuario.
    `.cg` y paletas `.pal`) y un add-on híbrido de UNI2-IM compilado desde `src/addon/` contra la API pública de
    add-on v7 y la API de UI Lua (`addon.ini`, `menu.lua`, `Uni2ModSpritesAddon.dll`), cargado por el propio host de
    add-ons de UNI2-IM. Nunca modifica binarios de UNI2-IM en disco ni lanza un inyector externo. En tiempo de
-   ejecución la DLL nativa instala hooks inline dentro del proceso, verificados por firma, en la ruta de selección
-   de paleta (`PaletteChoice::Apply`, `RememberFor`, `ForgetFor`) y en las rutas de publicación online de
-   paleta/lobby (`BuildLocal`, `Publish` del lobby), con respaldo de sondeo de INI/worn; los fallos de hook se
-   informan y nunca derriban al host. Escanea y valida `UNI2-IM/Packs/ModSprites/`, escribe
-   `catalog.json`/`status.json`, genera archivos seleccionables `UNI2-IM/Palettes/<Character>/<Variation>.pal` a
-   partir de paletas de paquetes validadas o del respaldo incrustado del `.cg` (formato contado de 1176 bytes; los
+   ejecución la DLL nativa instala hooks inline en el proceso verificados por firma en la ruta de selección
+   de paleta (`PaletteChoice::Apply`, `RememberFor`, `ForgetFor`, `ColourSlotMemory::Remember`) y en las rutas de publicación online de
+   paleta/lobby (`BuildLocal`, `Publish` del lobby), además del hook instanciado del host en el wrapper del propietario de paleta de batalla del juego
+   (RVA `0xbf1b0`), con respaldo de sondeo de INI/worn; los fallos de hook se informan (incluidos `hooks.battleOwner` y
+   `battle.variants[].error` en `status.json`) y nunca derriban al host. Su único hilo de trabajo en segundo plano
+   (orientado a eventos, prioridad inferior a la normal, unido al cierre) escanea y valida `UNI2-IM/Packs/ModSprites/`,
+   escribe `catalog.json`/`state.json`/`status.json`, genera archivos seleccionables
+   `UNI2-IM/Palettes/<Character>/<Variation>.pal` a partir de paletas de paquetes validadas o del respaldo incrustado del `.cg` (formato contado de 1176 bytes; los
    archivos idénticos se adoptan, las colisiones con `.pal` no relacionadas/modificadas bloquean ese paquete y se
-   preservan), y copia el `.cg` validado correspondiente a `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` solo mientras esté
-   seleccionada una paleta generada lista. Nunca escribe paletas `_csel`/`_coloredit` ni
-   `Mods/data/chrNNN/chrNNN.pal`, rastrea archivos `.cg` gestionados y registros de paletas generadas en
-   `state.json` formato 2 (el estado formato 1 migra con limpieza verificada por hash de `.cg`/`.pal` heredados en
-   `Mods`), y nunca sobrescribe ni elimina archivos no gestionados preexistentes (un `.cg` no gestionado bloquea ese
-   paquete). Seguridad online: solo el lado local (0/1) puede activar un `.cg`; las paletas generadas se suprimen
-   de paquetes salientes de paleta y publicaciones de avatar de lobby, así que paletas/sprites permanecen locales.
+   preservan), y precarga/verifica con SHA-256 los archivos de batalla seleccionados. Nunca escribe archivos `.cg`/`.pal`
+   bajo `Mods/` ni materializa assets `csel`/`ava`; en batalla intercambia el propietario de paleta en memoria
+   (propietario en sombra creado mediante el cargador `0xa90d0` e inicializador `0xa9aa0` propios del juego a partir del archivo de paquete validado, con la clave de caché sintética restaurada tras la llamada)
+   solo para la ranura de jugador 0/1 mientras ese lado lleva una paleta generada lista. Nunca escribe paletas
+   `_csel`/`_coloredit`, conserva los registros de paletas generadas más los metadatos de batalla en `state.json` formato 2,
+   elimina solo los overrides heredados gestionados de `Mods/` verificados por hash durante la migración/aplicación/cierre, y nunca sobrescribe ni elimina archivos no gestionados preexistentes. Seguridad online: solo el
+   lado local (0/1) puede activar una variación; las paletas generadas se suprimen de los paquetes salientes de paleta y
+   las publicaciones de avatar de lobby, así que paletas/sprites permanecen locales.
    También consume `diagnostics.request` y escribe diagnósticos solo bajo su propia carpeta `diagnostics/`,
-   generándolos en un hilo de trabajo en segundo plano de baja prioridad (sin callbacks del host en el hilo; una
+   generándolos en un hilo separado de baja prioridad (sin callbacks del host desde hilos de trabajo; una
    exportación a la vez). El script Lua solo lee `catalog.json`/`status.json` y el estado de selección local,
    escribe el ajuste `Enabled` del add-on mediante la API del host y crea archivos de señal
    `apply.request`/`rescan.request`/`diagnostics.request`; no escribe archivos `.cg`/`.pal` ni ejecuta comandos

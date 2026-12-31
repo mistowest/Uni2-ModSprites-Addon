@@ -37,7 +37,7 @@ The GTK 3 editor uses the bundled Adwaita theme and supports a light and a dark 
 - The Win32 frontend uses native controls and has no light/dark theme switch.
 
 ```bash
-UNI2_UI_THEME=light ./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage
+UNI2_UI_THEME=light ./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage
 UNI2_UI_THEME=dark ./build/uni2-sprite-editor
 ```
 

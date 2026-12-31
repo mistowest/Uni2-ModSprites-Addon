@@ -40,7 +40,9 @@ aprovação explícita do usuário.
 1. Conclua pelo menos uma edição de sprite salva (edições existentes podem ser reimportadas com `bundle_import`;
    inspecione primeiro e use `dry_run=true`).
 2. `variation_build` com `output_root`, `id` e `name` da variação, `palette_override` opcional (`.pal` personalizado)
-   e `overwrite` se for substituir.
+   e `overwrite` se for substituir. Quando o projeto tem templates opcionais `csel`/`ava` (de `project_create`
+   `csel_path`/`ava_path` ou inferidos do layout do jogo), edições de batalha correspondentes também são derivadas
+   para os assets opcionais `sprites/csel_chrNNN.cg`/`sprites/ava_chrNNN.cg`.
 3. `variation_validate` em `<output_root>/<CharacterFolder>/<Name>`.
 4. Opcionalmente `variation_list` contra `<uni2_im_root>` (retorna variações instaladas e backups).
 5. Instale com `variation_install` (`confirm=true` somente depois que o usuário autorizar; `overwrite=true` substitui uma
@@ -48,16 +50,18 @@ aprovação explícita do usuário.
    `confirm=true`.
 6. Para uso no jogo com o add-on, confirme que `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`
    está instalado. O add-on gera uma `<Variation>.pal` selecionável em `UNI2-IM/Palettes/<CharacterFolder>/` para cada
-   pacote válido; escolha essa paleta no menu normal de paletas do jogo para ativar o
-   `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` correspondente ao vivo (paletas stock/estrangeiras/vazias removem o `.cg`
-   gerenciado). Abra `F1 -> Mod -> Sprite Variations — Status` para a visão somente leitura de
-   pacotes/paletas/hooks/colisões, o toggle `Enabled` e **Refresh packages**; não é necessário reiniciar o jogo.
-   Recarregue o personagem se ele já estava carregado. No mesmo menu, **Diagnostics** exporta uma pasta de
-   diagnósticos para uma variação válida.
+   pacote válido; escolha essa paleta no menu normal de paletas do jogo para ativar a variação correspondente
+   para aquele lado. Em batalha o add-on troca o `chrNNN.cg` do pacote em memória por meio de um dono de paleta
+   sombra; nenhum `.cg` é gravado em `UNI2-IM/Mods/`. Seleções stock/estrangeiras/vazias mantêm os sprites
+   originais, prévias de seleção/lobby sempre permanecem originais, e cada lado P1/P2 segue sua própria paleta
+   ativa. Abra `F1 -> Mod -> Sprite Variations — Status` para a visão somente leitura de
+   pacotes/paletas/hooks/batalha/colisões, o toggle `Enabled` e **Refresh packages**; não é necessário reiniciar o
+   jogo. Saia e entre novamente na partida após trocar, se ela já estava carregada. No mesmo menu, **Diagnostics**
+   exporta uma pasta de diagnósticos para uma variação válida.
 7. Para distribuição local, coloque o pacote (ou um zip dele) em `inbox/` e execute a montagem do Mod
    (alvo `tools/assemble_mod.py` / `uni2-mod`); veja [MOD_BUILDING.md](MOD_BUILDING.md).
 
-**Limitação:** a aparência/seleção dentro do jogo não foi verificada no jogo em execução neste ambiente.
+**Limitação:** a aparência/seleção dentro do jogo e a renderização do dono de paleta sombra não foram verificadas no jogo em execução neste ambiente.
 Use a lista de verificação manual no jogo em [MOD_BUILDING.md](MOD_BUILDING.md).
 
 ## Fluxo de trabalho 4 — Editar um personagem em lote
@@ -82,8 +86,8 @@ Use a lista de verificação manual no jogo em [MOD_BUILDING.md](MOD_BUILDING.md
 
 1. Reúna pacotes validados em `inbox/` (pastas ou zips).
 2. Compile e verifique o add-on híbrido (alvo `uni2_modsprites_addon`, `tools/verify_addon.py`), depois execute
-   `tools/build_mod.ps1` no Windows ou `python3 tools/assemble_mod.py --addon-dir <staged> --inbox inbox --out dist/...
-   --cli build/uni2-sprite` em outros sistemas.
+   `tools/build_mod.ps1` no Windows ou `python3 tools/assemble_mod.py --addon-dir <staged> --inbox inbox
+   --out dist/... --cli build/uni2-sprite` em outros sistemas.
 3. Revise o resumo impresso, os avisos (`no packages`) e o `BUILD_INFO.json` (hashes do add-on e layout dos pacotes).
 4. Verifique a área de staging com `uni2-sprite package list --root <out>/UNI2-IM`.
 

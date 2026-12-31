@@ -1,10 +1,10 @@
-> Documento en español (es). La versión canónica en inglés está en [../PALETTE_INTEGRATION.md](../PALETTE_INTEGRATION.md). Los nombres de archivos, comandos y rutas permanecen sin cambios.
+> Documento en español (es). La versión canónica en inglés está en [../PALETTE_INTEGRATION.md](../PALETTE_INTEGRATION.md). Los nombres de archivos, comandos y rutas se mantienen sin cambios.
 
 # Paletas e Integración con UNI2-IM
 
 Este documento cubre las primitivas de paleta y cómo **Uni2-ModSprites-Addon** integra variaciones de sprites con
 [UNI2-IM (UNI2-Improvement-Mod)](https://github.com/Zanaylo/UNI2-Improvement-Mod). Un estudio completo de edición de
-paletas (PAL Color Studio) es un módulo planificado separado; vea [ROADMAP.md](ROADMAP.md).
+paletas (PAL Color Studio) es un módulo planificado separado; consulte [ROADMAP.md](ROADMAP.md).
 
 ## Formatos de paleta
 
@@ -14,55 +14,56 @@ paletas (PAL Color Studio) es un módulo planificado separado; vea [ROADMAP.md](
 | `.pal` personalizada de UNI2-IM | fila cruda de 1024 bytes, contenedor heredado `UIPL` o contenedor contado con bloque de efectos opcional y tráiler de metadatos `UNI2IMPL`; `pal::serializeFile` escribe 1176 bytes (cabecera `{0x0000ffff,1,0,1}`, una fila, tráiler) | paletas personalizadas y paletas de variación generadas en `UNI2-IM/Palettes/<Character>/`; paleta del proyecto |
 | paletas incrustadas del `.cg` | ocho paletas RGBA de 1024 bytes en el offset `0x14` (la primera paleta es la referencia) | paleta de vista previa de respaldo y respaldo incrustado para paletas de variación generadas |
 
-El índice 0 es siempre transparente al renderizar sprites (el color stock es `(0,140,74,255)`; los bytes alpha en las
+El índice 0 es siempre transparente al renderizar sprites (el color stock de la paleta es `(0,140,74,255)`; los bytes alpha de las
 paletas stock/incrustadas no se usan como transparencia de sprite).
 
 ### Comandos de paleta del proyecto
 
 - CLI: `uni2-sprite palette set --project DIR --pal FILE.pal`, `palette reset`, `palette info`.
 - MCP: `palette_write_custom` (escribe una paleta de 1024 bytes en el proyecto), `palette_set_project` (adjunta y usa
-  en las vistas previas), `palette_clear_project`, `palette_project_info`.
-- Las vistas previas renderizadas por CLI/MCP/editor usan la paleta personalizada si está adjunta; si no, la fila 0
-  stock; si no, la paleta incrustada del `.cg`.
+  para las vistas previas), `palette_clear_project`, `palette_project_info`.
+- Las vistas previas renderizadas mediante CLI/MCP/editor usan la paleta personalizada si está adjunta; si no, la fila 0 stock; si no, la incrustada del `.cg`.
 
 ## Variaciones Tipo B y el add-on nativo
 
-Un paquete de variación Tipo B (vea [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md)) es una carpeta con sprites compilados en
+Un paquete de variación Tipo B (consulte [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md)) es una carpeta con sprites compilados bajo
 `Packs/ModSprites/<CharacterFolder>/<VariationName>/`:
 
 ```
 UNI2-IM/Packs/ModSprites/<CharacterFolder>/<VariationName>/
   manifest.json
-  sprites/chrNNN.cg
-  palette.pal (opcional)
+  sprites/chrNNN.cg              primary battle archive (target data/chrNNN/chrNNN.cg)
+  sprites/csel_chrNNN.cg         optional derived asset (target data/_csel/csel_chrNNN.cg)
+  sprites/ava_chrNNN.cg          optional derived asset (target grpdat/Network/new/avater/ava_chrNNN.cg)
+  palette.pal                    optional
 ```
 
-Los paquetes actuales usan manifiesto formato 2. Los paquetes heredados formato 1 con vistas previas `sprites/NNNN.png`
-editadas siguen siendo legibles por la validación y son compilados por `tools/assemble_mod.py` a formato 2
-(`manifest.json`, `sprites/chrNNN.cg` y `palette.pal` opcional, sin archivos PNG). Para cada paquete válido el add-on
-genera una paleta seleccionable en `UNI2-IM/Palettes/<CharacterFolder>/<VariationName>.pal` (el ensamblador también la
-genera al preparar un Mod).
+Los paquetes actuales usan el manifiesto formato 2. Los paquetes heredados formato 1 con vistas previas `sprites/NNNN.png` editadas siguen siendo
+legibles por la validación y son compilados por `tools/assemble_mod.py` a formato 2 (`manifest.json`, batalla
+`sprites/chrNNN.cg` y `palette.pal` opcional, sin archivos PNG). Los archivos opcionales `csel`/`ava` se derivan
+de plantillas originales opcionales (`--csel`/`--ava`) cuando las ediciones de batalla coinciden con sus nombres de imagen; se validan
+y se conservan en el paquete, y el add-on actual **no** los materializa (ni ningún `.cg`) en `Mods/`, por lo que
+las vistas previas de selección de personaje y lobby siempre conservan los sprites originales. Para cada paquete válido el add-on genera
+una paleta seleccionable en `UNI2-IM/Palettes/<CharacterFolder>/<VariationName>.pal` (el ensamblador también la genera
+al preparar un Mod).
 
 ### Paletas seleccionables generadas
 
-- Formato: paleta contada de UNI2-IM de 1176 bytes escrita por `pal::serializeFile`: cabecera de 16 bytes
-  `{0x0000ffff,1,0,1}`, una fila RGBA de 1024 bytes y tráiler `UNI2IMPL` `{name[32], creator[32], description[64]}`.
-  No se escribe bloque de efectos; los campos se truncan a nombre 31, creador 31 y descripción 63 bytes por
-  `pal::writeInfo`.
-- El nombre del tráiler es el nombre de la carpeta de la variación para que la lista de paletas de UNI2-IM pueda
-  seleccionarla y el add-on pueda emparejar la elección local de paleta con la variación.
-- Fila de colores: se prefiere la `palette.pal` del paquete cuando está presente (analizada con `pal::parseFile`; su
-  creador se conserva o usa el valor por defecto `Uni2-ModSprites-Addon`, y su descripción no marcadora se añade después
-  de `Generated by Uni2-ModSprites-Addon - `). Sin `palette.pal`, la fila proviene de la paleta incrustada del `.cg` en
+- Formato: paleta contada UNI2-IM de 1176 bytes escrita mediante `pal::serializeFile`: cabecera de 16 bytes
+  `{0x0000ffff,1,0,1}`, una fila RGBA de 1024 bytes, tráiler `UNI2IMPL` `{name[32], creator[32], description[64]}`.
+  No se escribe bloque de efectos; `pal::writeInfo` trunca los campos a nombre 31, creador 31 y descripción 63 bytes.
+- El nombre del tráiler es el nombre de la carpeta de la variación para que la lista de paletas de UNI2-IM pueda seleccionarla y el add-on pueda emparejar la
+  elección local de paleta con la variación.
+- Fila de color: se prefiere la `palette.pal` del paquete cuando está presente (analizada con `pal::parseFile`; su creador se
+  conserva o se usa por defecto `Uni2-ModSprites-Addon`, y su descripción no marcadora se añade después de
+  `Generated by Uni2-ModSprites-Addon - `). Sin `palette.pal`, la fila procede de la paleta incrustada del `.cg` en
   el offset `0x14` con el índice 0 normalizado a `(0,140,74,255)` y todo alpha forzado a 255.
-- Política de no sobrescritura: una paleta existente con bytes idénticos se adopta como actual; una paleta gestionada
-  anterior cuyos bytes aún coinciden con su registro en `state.json` se actualiza; cualquier `.pal` existente no
-  relacionado o modificado bloquea ese paquete (`paletteBlocked`, informado como colisión de paletas), preserva el
-  archivo y elimina verificado por hash el registro gestionado antiguo si existía. El add-on nunca sobrescribe `.pal`
-  no relacionados.
+- Política de no sobrescritura: una paleta existente con bytes idénticos se adopta como actual; una paleta gestionada anterior cuyos
+  bytes aún coinciden con su registro en `state.json` se actualiza; cualquier `.pal` existente no relacionado o modificado bloquea ese paquete
+  (`paletteBlocked`, informado como una colisión de paletas), preserva el archivo y elimina el registro de paleta gestionada obsoleto verificado por hash si existía. El add-on nunca sobrescribe archivos `.pal` no relacionados.
 - Las paletas y paquetes generados son estrictamente locales. El add-on actual no instala ningún override
-  `Mods/data/chrNNN/chrNNN.pal`; los overrides `.pal` heredados gestionados en `Mods` del estado formato 1 se eliminan
-  verificados por hash durante la migración.
+  `Mods/data/chrNNN/chrNNN.pal` ni `.cg`; los overrides heredados gestionados `Mods` `.pal`/`.cg` de versiones anteriores (registrados en
+  `state.json` `files[]`) se eliminan verificados por hash durante la aplicación, migración o apagado.
 
 ### Add-on de UNI2-IM (`Uni2-ModSprites-Addon`)
 
@@ -70,102 +71,152 @@ El proyecto distribuye un add-on híbrido para la API de add-on v7 de UNI2-IM y 
 `UNI2-IM/Addons/Uni2-ModSprites-Addon/`:
 
 - `addon.ini` — manifiesto con `Id = uni2-modsprites-addon`, `Entry = menu.lua`,
-  `Native = Uni2ModSpritesAddon.dll` y el ajuste `Enabled` (toggle, por defecto `true`) en la sección
-  `Addon.uni2-modsprites-addon`. El ajuste heredado `Variation` se ignora.
-- `menu.lua` — ventana de solo lectura **Sprite Variations — Status** registrada en las tarjetas del lanzador
-  `F1 -> Mod` de UNI2-IM. Lee `catalog.json` (exige formato 2) y `status.json` y muestra los paquetes por personaje
-  (formato, validez, problema, estado de paleta objetivo/origen/generada/lista/bloqueada), hooks y contadores del
-  puente, selección local de paleta, variaciones activas, paletas generadas, colisiones de paletas y el último informe
-  de aplicación. Los controles son el toggle **Enable local sprite variations**, **Refresh packages** y un botón
-  **Diagnostics** por variación. Escribe `Enabled`, `apply.request`, `rescan.request` y `diagnostics.request`
-  (`Character/id|lang`) y trae textos en inglés, pt-BR y español. Nunca valida paquetes ni escribe archivos
-  `.cg`/`.pal` directamente.
-- `Uni2ModSpritesAddon.dll` — exporta `UNI2_AddonInit` y `UNI2_AddonShutdown`; no se parchea ningún binario de
-  UNI2-IM.
+  `Native = Uni2ModSpritesAddon.dll`, y el ajuste `Enabled` (toggle, por defecto `true`) bajo la sección
+  `Addon.uni2-modsprites-addon`. El ajuste selector heredado `Variation` se ignora.
+- `menu.lua` — ventana de solo lectura **Sprite Variations — Status** registrada en las tarjetas del lanzador `F1 -> Mod` de UNI2-IM.
+  Lee `catalog.json` (requiere formato 2) y `status.json` y muestra los paquetes por personaje (formato, validez,
+  problema, estado de la paleta objetivo/origen/generada/lista/bloqueada), hooks del puente (incluido `battleOwner`) y contadores,
+  selección local de paleta, variaciones activas de batalla, paletas generadas, colisiones de paletas, contadores de batalla
+  (`calls`/`swapped`/`unmatched`) con estado `preloaded`/`shadowOwner` por variante y errores, y el último informe de aplicación.
+  Los controles son el toggle **Enable local sprite variations**, **Refresh packages** y un botón **Diagnostics** por variación.
+  Escribe `Enabled`, `apply.request`, `rescan.request` y `diagnostics.request`
+  (`Character/id|lang`) e incluye textos en inglés, pt-BR y español. Nunca valida paquetes ni escribe archivos `.cg`/`.pal`
+  por sí mismo.
+- `Uni2ModSpritesAddon.dll` — exporta `UNI2_AddonInit` y `UNI2_AddonShutdown`; no se parchea ningún archivo de UNI2-IM en disco
+  (en tiempo de ejecución usa hooks en proceso verificados por firma y la API de hooks del host).
 
-Al iniciar el juego (`UNI2_AddonInit`) el add-on nativo:
+Secuencia de inicio y aplicación:
 
-1. Lee sus ajustes del host UNI2-IM (`Addon.uni2-modsprites-addon` / `Enabled`).
-2. Escanea `UNI2-IM/Packs/ModSprites/<CharacterFolder>/<VariationFolder>/` con la misma validación Tipo B usada por la
-   CLI (manifiesto `uni2-sprite-variant` formato 2 o heredado formato 1; personaje correspondiente; flags de seguridad
-   `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`; objetivo
-   del asset `data/chrNNN/chrNNN.cg`; metadatos de sprites coincidiendo con los límites del `.cg`; rutas relativas
-   seguras; comprobación de tamaño; SHA-256 verificado de nuevo antes de instalar; un `manifest.palette` opcional debe
-   tener `path` exactamente `palette.pal`, tamaño/SHA-256 válidos y ser analizable por `pal::parseFile`; sin archivos
-   PNG). Los paquetes inválidos se registran en el log y se conservan en `catalog.json` con `valid=false` y su
-   problema.
-3. Genera o actualiza una paleta seleccionable `<VariationFolder>.pal` en `UNI2-IM/Palettes/<CharacterFolder>/` por
-   paquete válido según las reglas anteriores, registrándola en `state.json` (`palettes[]`).
-4. Escribe `UNI2-IM/Addons/Uni2-ModSprites-Addon/catalog.json` (formato 2: `packagesRoot`, `paletteRoot`, por
-   variación `target`, `palette`, `paletteTarget`, `paletteFile`, `paletteSource`, `paletteReady`, `paletteGenerated`,
-   `paletteBlocked`, `paletteProblem`, `active`, `manifestFormat`, `valid`, `problem`) y `status.json` (formato 1:
-   enabled/ok/error, estado del catálogo, estado y contadores de los hooks, selección local, `activeVariations`,
-   `generatedPalettes`, `paletteCollisions`, último informe). El menú de estado usa ambos archivos.
-5. Captura la selección local de paleta en el juego y materializa el `sprites/chrNNN.cg` del paquete correspondiente en
-   `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` solo mientras la paleta seleccionada coincide con una paleta generada lista
-   (por nombre de archivo de paleta, carpeta/nombre/id de la variación o etiqueta). Una paleta stock o ajena elimina el
-   `.cg` gestionado; una selección vacía lo elimina y nunca activa una variación automáticamente. Instalar un paquete
-   solo nunca activa su `.cg`. Un `variationSelector` explícito en `ApplyOptions` sigue disponible para
-   herramientas/pruebas.
-6. Puente de selección: hooks inline en `PaletteChoice::Apply`, `RememberFor` y `ForgetFor` registran
-   `PendingApply{valid,chara,file}` por jugador, y un respaldo de sondeo de INI/worn cubre los caminos restantes.
-   `PaletteWindow::Load` llama a `ApplyImportedColours` y luego a `RememberFor` (NoteWorn), por lo que las paletas
-   guardadas/cargadas se capturan. `Bare` -> `ForgetFor` limpia la selección; `TakeOff` actualiza el estado worn en
-   vivo y el sondeo ve la paleta vacía.
-7. Seguridad online y de lobby: durante el juego online solo el lado local (0/1) puede activar un `.cg`; si el lado
-   local es desconocido/espectador, no se devuelve selección y no hay respaldo de INI online. Hooks en `BuildLocal`
-   devuelven false cuando una paleta generada coincide con nombre/raíz/variación o fila de colores del paquete saliente,
-   y el `PublishDetour` del lobby limpia temporalmente la paleta compartida local para que las paletas generadas no se
-   publiquen. Las paletas y sprites generados permanecen locales: los jugadores sin el add-on o sin la variación siguen
-   viendo paletas y sprites originales.
-8. Rastrea archivos gestionados y registros de paleta en `UNI2-IM/Addons/Uni2-ModSprites-Addon/state.json` formato 2:
-   `{format:2, files:[...entradas gestionadas de .cg en Mods...], palettes:[...registros de paletas generadas...]}`.
-   El estado heredado formato 1 se migra: las entradas gestionadas de `.cg` y `.pal` se verifican por hash y se eliminan
-   de `Mods/` antes de aplicar el nuevo diseño; los archivos modificados fuera del add-on se dejan intactos con un aviso.
-   Los archivos `.cg` no gestionados preexistentes nunca se sobrescriben ni eliminan y bloquean el `.cg` de ese
-   paquete.
+1. `UNI2_AddonInit` lee sus ajustes a través del host de UNI2-IM (`Addon.uni2-modsprites-addon` / `Enabled`),
+   instala los hooks inline de selección/online y el hook del propietario de paleta de batalla, publica una instantánea inicial del juego en vivo,
+   inicia el hilo de trabajo en segundo plano (guiado por eventos, espera de 250 ms, `THREAD_PRIORITY_BELOW_NORMAL`) y
+   registra `OnFrame`. La inicialización no realiza ningún escaneo o cálculo de hash pesado de forma síncrona.
+2. El trabajador escanea `UNI2-IM/Packs/ModSprites/<CharacterFolder>/<VariationFolder>/` con la misma validación Tipo B
+   usada por la CLI (`uni2-sprite-variant` manifiesto formato 2, o formato heredado 1; personaje coincidente; indicadores de seguridad
+   `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`;
+   destino principal `data/chrNNN/chrNNN.cg`; destinos opcionales derivados csel/ava; metadatos de sprites que coinciden con los límites del `.cg`;
+   rutas relativas seguras; comprobación de tamaño; SHA-256 verificado de nuevo antes de usar un archivo en batalla; un
+   `manifest.palette` opcional debe tener `path` exactamente `palette.pal`, un tamaño/SHA-256 válidos y analizarse con `pal::parseFile`;
+   sin archivos PNG). Los paquetes inválidos se registran en log y se guardan en `catalog.json` con `valid=false` y su problema.
+3. El trabajador genera o actualiza un `<VariationFolder>.pal` seleccionable bajo
+   `UNI2-IM/Palettes/<CharacterFolder>/` por cada paquete válido usando las reglas de paleta anteriores, registrándolo en
+   `state.json` (`palettes[]`) junto con metadatos de batalla (`battleTarget`, `battleSource`, `battleSha256`,
+   `battleSize`, `active`). Escribe `catalog.json` formato 2 (nivel superior `packagesRoot`, `paletteRoot`, por
+   entradas de personaje/variación con `target`, `targets[]`, `palette`, `paletteTarget`, `paletteFile`,
+   `paletteSource`, `paletteReady`, `paletteGenerated`, `paletteBlocked`, `paletteProblem`, `active`,
+   `manifestFormat`, `valid`, `problem`; `active` es verdadero solo cuando el registro de estado es `active`, aún coincide
+   con el hash de la paleta generada y tiene metadatos de batalla válidos) y `status.json` formato 1
+   (enabled/ok/error, estado del catálogo, estado y contadores de hooks, selección local, `activeVariations`,
+   `generatedPalettes`, `paletteCollisions`, último informe y `battle` con el hook de batalla, `calls`/`swapped`/
+   `unmatched`, `shadowOwners` y por variante `label`/`characterId`/`characterNumber`/`preloaded`/`bytes`/
+   `shadowOwner`/`error`).
+4. Puente de selección: hooks inline en `PaletteChoice::Apply`, `RememberFor` y `ForgetFor` más
+   `ColourSlotMemory::Remember` (el selector de color en el juego) registran por jugador `PendingApply{valid,chara,file}` y
+   selecciones del selector por lado; un respaldo de sondeo de INI/worn cubre las rutas restantes. `PaletteWindow::Load` llama a
+   `ApplyImportedColours` y luego a `RememberFor` (NoteWorn), por lo que se capturan las paletas guardadas/cargadas. `Bare` ->
+   `ForgetFor` borra la selección; `TakeOff` actualiza el estado worn en vivo y el sondeo ve la paleta vacía. Una
+   selección vacía confirmada del selector se conserva como elección stock explícita para que valores obsoletos de LastP1/LastP2 o INI
+   no puedan reactivar una variación.
+5. Emparejamiento de selección: la paleta en uso del slot de jugador en vivo es autoritativa para ese lado/personaje (un archivo en uso vacío
+   significa stock y no vuelve a elecciones pendientes obsoletas); en caso contrario, se usa una elección registrada del selector o una aplicación
+   pendiente. Una selección coincide con una variación por nombre/raíz de archivo de paleta, carpeta de variación o nombre/id/etiqueta. Solo
+   una paleta generada lista marca esa variación como `active`; instalar un paquete solo nunca la activa; una selección stock,
+   ajena, vacía o borrada la desactiva, y un `variationSelector` explícito en `ApplyOptions`
+   sigue disponible para herramientas/pruebas. El trabajador en segundo plano precarga archivos de batalla para variantes que están activas
+   o seleccionadas actualmente por cualquiera de los lados y verifica su tamaño y SHA-256.
+6. Intercambio solo en batalla: el archivo de batalla del paquete nunca se copia a `Mods/`. En batalla, el hook del propietario de paleta
+   del add-on intercambia un **propietario de paleta en sombra** en memoria solo para el lado coincidente; la selección, la selección de personaje,
+   el lobby y la vista previa del selector de paletas siempre renderizan los sprites originales. Los detalles están en la siguiente subsección.
+7. Seguridad online y de lobby: durante el juego en línea solo el lado local (0/1) puede activar una variación; si el lado local
+   es desconocido/espectador, no se intercambia nada y no hay respaldo de INI en línea. Los hooks en `BuildLocal` devuelven
+   false cuando una paleta generada coincide con el nombre/raíz/variación del paquete de red saliente o con la fila de colores, y el
+   `PublishDetour` del lobby limpia temporalmente la paleta compartida local para que las paletas generadas no se publiquen. Las paletas
+   y sprites generados permanecen locales: los jugadores sin el add-on o la variación ven paletas y sprites originales.
+8. Estado y limpieza: `state.json` mantiene formato 2 `{format:2, files:[...legacy managed Mods entries...],
+   palettes:[...generated palette records with battle metadata...]}`. El estado heredado formato 1 y el estado formato 2 anterior
+   se migran: las entradas `files[]` se verifican por hash y se eliminan de `Mods/`; los archivos modificados fuera del
+   add-on se dejan intactos con un aviso. Los archivos no gestionados en `Mods/` nunca se sobrescriben ni eliminan.
 
-Mientras el juego se ejecuta, el callback nativo `OnFrame` sondea `apply.request`, `rescan.request` y
-`diagnostics.request` cada ~400 ms y los consume: `apply` relee los ajustes y reaplica selecciones de inmediato,
-`rescan` regenera el catálogo/paletas generadas y reaplica, y `diagnostics.request` (`<Character>/<id>|<language>`)
-resuelve el selector a un paquete válido y entrega la exportación a un hilo de trabajo de baja prioridad. El hilo
-escribe una carpeta de diagnósticos genérica en
-`UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/` con `paletteMode=original` y nunca llama
-APIs del host; `OnFrame` drena la finalización en el hilo del juego, registra el resultado o error, muestra un toast y
-el archivo de solicitud ya fue consumido cuando el hilo empieza. Solo se ejecuta una exportación a la vez y el hilo se
-espera en el shutdown, así que el bucle de cuadros del juego nunca se bloquea por la exportación de máscaras/imágenes
-de varios segundos.
+### Propietarios de paleta en sombra solo para batalla
 
-Cuando el add-on se desactiva, elimina las paletas generadas y los overrides `.cg` gestionados que posee, tras verificar
-el hash. `UNI2_AddonShutdown` elimina los overrides `.cg` gestionados verificados por hash (conservando archivos y
-registros de paletas generadas) para que un add-on eliminado o desactivado nunca deje un override de sprite emparejado
-con una paleta stock; la siguiente aplicación o inicio reconstruye los overrides según sea necesario.
+El juego construye un envoltorio de paleta para una solicitud de dibujo mediante la función en la RVA `0xbf1b0` (`0x4bf1b0`, ECX =
+solicitud de paleta de entrada `{owner, slot, key, ...}`). El add-on la engancha a través de la API de hooks del host de UNI2-IM y:
+
+- actúa solo mientras el host informa de una partida (`isInMatch()`); fuera de ella llama a la función original sin modificarla;
+- resuelve el propietario de la solicitud a `(player slot 0/1, character number)` emparejándolo con los dos registros de
+  personaje de jugador en `kCharaArrayBaseRva = 0xc65280` (stride `0xbc0`, puntero de tabla de paletas en `+0x660`, propietario actual
+  en `table+4`, byte de lado de personaje en `+0x434`, respaldo de slot de paleta en vivo). El mapeo se almacena en caché por propietario
+  en `Runtime::ownerCache[16]` y se borra en cada cambio de escena. Los propietarios que no son de jugador (efectos, invocaciones, objetos generados)
+  nunca coinciden;
+- verifica que este lado use una paleta generada lista para ese personaje (primero el slot en uso en vivo, luego elecciones del selector/eventos Apply). En línea exige que `getLocalSide()` sea 0/1 e igual al lado de la solicitud;
+- crea de forma diferida un propietario de paleta en sombra si aún no existe ninguno: los bytes validados del `.cg` de batalla del paquete se analizan con
+  el cargador propio del juego en la RVA `0xa90d0` (`0x4a90d0`, ECX = bytes del `.cg` mapeados) y se inicializan con el
+  inicializador del juego en la RVA `0xa9aa0` (`0x4a9aa0`, ECX = propietario, EDX = 16 punteros de fila de paleta, pila = recuento de filas 16) con
+  la fila de paleta de la variación generada repetida para las 16 filas descriptoras. El add-on luego verifica el arreglo de
+  texturas del propietario en `+0x15048` y la textura de paleta en `+0x15054` mediante la API `readMemory` del host, registra el tiempo de creación
+  (`load X ms, init Y ms`) y anota el éxito/fallo en el estado;
+- sustituye el propietario de la solicitud (`input[0]`) y la clave de caché (`input[8]`) solo durante la llamada original,
+  usando una clave sintética asignada desde `0x80000000` por variante/clave original (`ShadowOwnerRecord::syntheticKeys`,
+  conservada entre actualizaciones de la lista de variantes) para que la caché del envoltorio del juego no pueda mezclar el envoltorio de la variación con paletas
+  stock. `PaletteRequestSave` restaura el propietario y la clave originales antes de volver, de modo que el sondeo, pintado y colocación de paletas
+  siguen usando el propietario original. Una creación fallida vuelve al propietario original y se
+  informa en `status.json`;
+- precrea propietarios en sombra durante la escena 15 (`kSceneRoomBattleStart`, la transición VS/carga), uno por fotograma
+  mediante `precreateDirty`/`precreateShadowOwners` (aceptando selecciones registradas del selector y Apply pendiente mientras el
+  campo worn aún se rellena), y se rearma tras cada creación; si se perdió la transición, la primera
+  solicitud de batalla crea el propietario bajo demanda. El hook nunca espera E/S de disco ni cálculo de hash: el trabajador precarga y
+  verifica los archivos de batalla en búferes de bytes compartidos fuera de `battleLock`; los búferes se liberan una vez que el propietario en sombra
+  existe;
+- incrementa los contadores `battle.calls`, `battle.swapped` y `battle.unmatched` para `status.json`. Como P1 y P2
+  poseen slots de personaje y propietarios de paleta separados, cada lado puede vestir una variación generada diferente del mismo
+  personaje (o un lado stock y otro con variación) en la misma batalla. El add-on no usa los activos `csel`/`ava`
+  del paquete en tiempo de ejecución, por lo que los sprites de selección de personaje y lobby siempre permanecen originales.
+
+### Hilo de trabajo en segundo plano y actualizaciones en vivo
+
+`OnFrame` en el hilo del juego solo vacía resultados de diagnósticos, mensajes de log/toast en cola y solicitudes de diagnósticos,
+publica una `LiveSnapshot` ligera (`online`, `inMatch`, `scene`, `localSide`, personaje/paleta en uso por lado)
+bajo `liveLock`, borra la caché de propietarios y arma la pasada de precreación en cambios de escena, despierta al trabajador con señales de aplicación,
+y ejecuta la pasada de precreación de la escena 15. El hilo de trabajo (`WorkerThreadProc`, espera de eventos de 250 ms, despertado
+antes por hooks/cambios de escena) se encarga de `apply.request`, `rescan.request`, recogida de `diagnostics.request`, lecturas de INI
+(`Data/Palettes.ini`, `Config/Palettes.ini`, `Config/Mod.ini`), detección offline de cambios de slot en INI, cálculo de selección,
+`applyVariations`, precarga/SHA-256 de archivos de batalla y escrituras de `status.json`. Las API de log/toast del host nunca se
+llaman fuera del hilo del juego: `AddonLog`/`AddonToast` detectan el id del hilo trabajador y encolan mensajes que
+`OnFrame` vacía. La solicitud de diagnósticos se ejecuta en un hilo trabajador de baja prioridad separado (una exportación a la vez,
+finalización vaciada en el hilo del juego, unido en el apagado), escribiendo una carpeta de diagnósticos genérica en
+`UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/` con `paletteMode=original`.
+
+Cuando el add-on está desactivado, elimina las paletas generadas verificadas por hash de las que es propietario y limpia los overrides heredados gestionados `Mods`;
+los propietarios en sombra de batalla dejan de usarse de inmediato porque la selección está desactivada. `UNI2_AddonShutdown`
+detiene y une al trabajador, vacía los mensajes en cola, desconecta todos los hooks (incluida la desactivación del hook de batalla mediante
+`setHookEnabled(false)`), espera a cualquier hilo de exportación de diagnósticos, elimina los overrides gestionados restantes en `Mods` verificados por hash
+(conservando los archivos/registros de paletas generadas) y libera el estado de tiempo de ejecución.
 
 ### Comportamiento y límites
 
-- Las paletas generadas `<VariationFolder>.pal` aparecen en la lista **Palettes** del juego para ese personaje. Elegir
-  una en el menú normal de paletas (o cargar una ranura guardada que la contenga) activa el `.cg` de la variación de
-  sprite correspondiente; elegir una paleta stock/ajena o quitar la paleta elimina el `.cg` gestionado.
-- Cambiar `Enabled` desde el menú (o editando los ajustes), pulsar **Refresh packages** o añadir/quitar paquetes se
-  capta en vivo por el sondeo de solicitudes y se aplica en cerca de un segundo; no hace falta reiniciar el juego.
-  Seleccionar una paleta generada en el juego también se enlaza al `.cg` en vivo.
-- Un `.cg` es leído por el juego cuando se carga un personaje; aplicar/quitar una variación surte efecto en la próxima
-  carga del personaje, no a mitad de partida, así que recargue el personaje si ya estaba cargado.
-- El archivo de sprites es por personaje (global), mientras que las paletas normales son por jugador. Si P1 y P2 eligen
-  el mismo personaje, ambos comparten el `.cg` instalado; dos variaciones de sprite distintas de un personaje no pueden
-  estar activas a la vez.
-- El add-on escribe solo `Mods/data/chrNNN/chrNNN.cg` (temporalmente, para una selección local coincidente),
-  `Palettes/<Character>/<Variation>.pal` (generada), sus propios `catalog.json` / `status.json` / `state.json` /
-  `diagnostics/` y archivos de solicitud propios; `.ha6`, `.pat`, datos de gameplay, scripts y paletas no relacionadas
-  no se tocan. Los binarios de UNI2-IM no se reemplazan ni modifican por este proyecto.
+- Las paletas generadas `<VariationFolder>.pal` aparecen en la lista **Palettes** del juego de UNI2-IM para ese personaje.
+  Elegir una en el menú normal de paletas (o cargar un slot de paleta guardado que la contenga) marca la variación
+  correspondiente como activa; elegir una paleta stock/ajena o quitar la paleta la desactiva. El sprite modificado
+  se renderiza **solo en batalla** mientras la paleta generada está activa; selección, selección de personaje, lobby y
+  la vista previa del selector de paletas siempre muestran los sprites originales.
+- Cambiar `Enabled` desde el menú (o editando ajustes), pulsar **Refresh packages** o añadir/eliminar
+  paquetes se recoge en vivo por el sondeo del trabajador/solicitudes sin reiniciar el juego. Seleccionar una paleta generada
+  en el juego también se traslada en vivo.
+- P1 y P2 se resuelven por slot de personaje/propietario de jugador, por lo que una partida espejo puede mostrar dos variaciones diferentes del
+  mismo personaje a la vez (la paleta activa de cada lado) mientras los lados stock conservan el archivo original.
+- El add-on escribe solo `Palettes/<Character>/<Variation>.pal` (generada), sus propios `catalog.json` / `status.json` /
+  `state.json` / `diagnostics/` y archivos de solicitud propios, además de la eliminación verificada por hash de overrides heredados gestionados `Mods/`
+  registrados en `state.json`. Nunca crea `Mods/data/chrNNN/chrNNN.cg` ni `.pal`; `.ha6`, `.pat`,
+  archivos de gameplay, scripts, paletas `_csel`/`_coloredit` y paletas no relacionadas quedan intactos. Los archivos de UNI2-IM en disco
+  no son reemplazados ni modificados por este proyecto.
 - Como `addon.ini` declara `Entry = menu.lua`, el script Lua se carga antes de la DLL nativa; un error de
-  sintaxis/ejecución Lua impediría cargar la parte nativa. Pruebas de contrato, `luac -p` y `tools/check_repo.py`
-  protegen el script.
+  sintaxis/ejecución Lua impediría cargar la parte nativa. Las comprobaciones de contrato unitarias, `luac -p` y
+  `tools/check_repo.py` protegen el script.
 
 ### Instalación (manual, con copia de seguridad)
 
-Compile el add-on con el objetivo CMake `uni2_modsprites_addon` (Win32) o `tools/build_mod.ps1`, luego copie la carpeta
-preparada en una instalación existente de UNI2-IM:
+Compile el add-on con el objetivo CMake `uni2_modsprites_addon` (Win32) o `tools/build_mod.ps1`, luego copie la
+carpeta preparada en una instalación existente de UNI2-IM:
 
 ```text
 UNI2-IM/Addons/Uni2-ModSprites-Addon/
@@ -175,40 +226,40 @@ UNI2-IM/Addons/Uni2-ModSprites-Addon/
 ```
 
 Instale un paquete en la misma raíz de UNI2-IM con
-`uni2-sprite package install --package <dir> --root <UNI2-IM>` o el diálogo de instalación del editor (ambos exigen
-una raíz UNI2-IM existente, escriben el paquete compilado en `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` y
-nunca sobrescriben sin `--force`). O coloque el paquete en el `inbox/` del Mod y use `tools/assemble_mod.py`, que
-también genera la paleta seleccionable en `UNI2-IM/Palettes/<Character>/<Variation>.pal`. Haga copia de seguridad de
-`UNI2-IM/` antes de instalar contenido personalizado. Inicie el juego; el add-on genera/actualiza la paleta
-seleccionable, luego elija esa paleta generada en el menú de paletas del juego para el personaje. Abra
-`F1 -> Mod -> Sprite Variations — Status` para ver paquetes, hooks, selección, paletas generadas, colisiones y el
-informe de aplicación; **Diagnostics** por variación válida escribe en la carpeta `diagnostics/` del add-on.
-Actualizando del diseño antiguo: mueva las carpetas antiguas `UNI2-IM/Palettes/<Character>/<Variation>/` a
+`uni2-sprite package install --package <dir> --root <UNI2-IM>` o el diálogo de instalación del editor (ambos requieren
+una raíz de UNI2-IM existente, escriben el paquete compilado en `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` y nunca
+sobrescriben sin `--force`). O deje el paquete en el `inbox/` del Mod y use `tools/assemble_mod.py`, que también
+genera la paleta seleccionable en `UNI2-IM/Palettes/<Character>/<Variation>.pal`. Haga copia de seguridad de `UNI2-IM/` antes de
+instalar contenido personalizado. Inicie el juego; el trabajador escanea los paquetes y genera/actualiza las paletas seleccionables,
+luego elija esa paleta generada en el menú de paletas del juego para el personaje. Abra
+`F1 -> Mod -> Sprite Variations — Status` para ver paquetes, hooks, selección, estado de precarga en sombra/batalla, colisiones
+y el informe de aplicación; **Diagnostics** por variación válida escribe en la carpeta `diagnostics/` del add-on. Al actualizar desde
+el diseño antiguo: mueva las antiguas carpetas de paquete `UNI2-IM/Palettes/<Character>/<Variation>/` a
 `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`; el add-on migra `state.json` formato 1 y limpia automáticamente
-overrides `.cg`/`.pal` heredados gestionados en `Mods` verificados por hash.
+overrides `.cg`/`.pal` gestionados heredados en `Mods` verificados por hash.
 
 ### Estado de verificación
 
 | Comprobación | Estado |
 |---|---|
-| Prueba unitaria `addon_apply_variation` (Linux) | pasó, cubriendo aplicar, idempotencia, desactivar/eliminar, protección de archivos no gestionados y comportamiento de selector |
-| Prueba unitaria `addon_catalog_and_none_selector` (Linux) | pasó, cubriendo salida `catalog.json` formato 2, candidatos inválidos con problemas, selector `none` y manejo de solicitudes del menú |
-| Prueba unitaria `addon_palette_override` (Linux) | pasó, cubriendo validación de la paleta del paquete, bytes de la paleta seleccionable generada, activación selección->`.cg`, limpieza con paleta stock/ajena/vacía, restricción al lado local online y ausencia de override `.pal` en `Mods` |
-| Prueba unitaria `addon_palette_collisions_and_adoption` (Linux) | pasó, cubriendo adopción de paleta idéntica, preservación de paleta no relacionada/bloqueada, actualización de paletas gestionadas anteriores e informe de colisiones |
-| Prueba unitaria `addon_legacy_state_migration_and_cleanup` (Linux) | pasó, cubriendo migración de estado formato 1, limpieza verificada por hash de `.pal`/`.cg` heredados en `Mods`, preservación de archivos modificados y limpieza en reinicio/shutdown |
-| Prueba unitaria `addon_diagnostics_export` (Linux) | pasó, cubriendo parsing de `takeDiagnosticsRequest` (recorte de selector, idioma por defecto, eliminación de solicitud), selectores desconocidos, nombres de artefactos y README localizado en `diagnostics/` |
-| Paridad de paletas del ensamblador Python | pasó: las paletas generadas para paquetes con `palette.pal` y con respaldo incrustado son idénticas byte a byte a la salida del add-on nativo (1176 bytes, SHA-256 coincidente) |
-| Cableado del hilo de trabajo en Windows (`AddonEntry.cpp`) | compilado de forma cruzada; tabla de imports verificada para `CreateThread`, `SetThreadPriority`, `WaitForSingleObject` y APIs de sección crítica. El comportamiento no bloqueante en ejecución dentro del juego está **En investigación** |
-| Prueba unitaria `addon_menu_lua_contract` (Linux, stub de host Lua 5.4) | pasó, cubriendo registro de la ventana de estado, visualización de catálogo/estado, toggle de activación, actualización y escritura de solicitudes de diagnóstico en en/pt-BR/es |
-| Comprobación de sintaxis Lua (`luac -p src/addon/menu.lua`) | pasó con Lua 5.4 |
-| Prueba de humo materializando un paquete Tipo B en un diseño desechable de UNI2-IM | pasó (paleta generada en `Palettes/`, `.cg` seleccionado en `Mods/data`, SHA-256 coincidente, segunda ejecución idempotente) |
-| Compilación cruzada MinGW i686 de `Uni2ModSpritesAddon.dll` + `tools/verify_addon.py` | pasó (DLL PE32 i386, exporta `UNI2_AddonInit`, `UNI2_AddonShutdown`, importa solo `KERNEL32.dll`/`msvcrt.dll`) |
-| Compilación MSVC de la DLL del add-on | realizada en el CI de Windows; no realizada en el entorno Linux de desarrollo |
-| Carga en el host UNI2-IM real, renderizado en partida, hooks de paleta/captura de wear en el juego, supresión online/lobby, clic en el menú de diagnósticos | no realizados aquí (checklist manual en [MOD_BUILDING.md](MOD_BUILDING.md)); estado **En investigación** |
+| Prueba unitaria `addon_apply_variation` (Linux) | aprobada, cubre aplicación, idempotencia, desactivación/eliminación, protección de archivos no gestionados, comportamiento del selector y metadatos de batalla en el estado (`battleTarget`/`battleSource`/`battleSha256`/`battleSize`/`active`) y que no se escribe ningún `.cg` en `Mods/` |
+| Prueba unitaria `addon_catalog_and_none_selector` (Linux) | aprobada, cubre salida `catalog.json` formato 2, candidatos inválidos con problemas, selector `none` y manejo de solicitudes del menú |
+| Prueba unitaria `addon_palette_override` (Linux) | aprobada, cubre validación de la paleta del paquete, bytes de la paleta seleccionable generada, estado de selección-a-variación-activa, limpieza stock/ajena/vacía, restricción del lado local en línea y ausencia de override `.pal`/`.cg` en `Mods` |
+| Prueba unitaria `addon_palette_collisions_and_adoption` (Linux) | aprobada, cubre adopción de paleta idéntica, preservación de paleta no relacionada/bloqueada, actualización de paletas gestionadas anteriores e informe de colisiones |
+| Prueba unitaria `addon_legacy_state_migration_and_cleanup` (Linux) | aprobada, cubre migración de estado formato 1, limpieza verificada por hash de `.pal`/`.cg` heredados en `Mods`, limpieza de actualización pre-csel/ava, preservación de archivos modificados y limpieza en reinicio/apagado |
+| Prueba unitaria `variant_csel_ava_assets` (Linux) | aprobada, cubre plantillas `csel`/`ava` opcionales del proyecto, archivos derivados (ediciones coincidentes aplicadas, imágenes no coincidentes preservadas), validación de manifiesto de 3 activos, rechazo de `ava` manipulado y confirmación de que el add-on nunca materializa archivos de batalla/csel/ava en `Mods/` |
+| Prueba unitaria `addon_diagnostics_export` (Linux) | aprobada, cubre análisis de `takeDiagnosticsRequest` (recorte de selector, idioma predeterminado, eliminación de solicitud), selectores desconocidos, nombres de artefactos y exportación de README localizado bajo `diagnostics/` |
+| Paridad de paletas del ensamblador Python | aprobada: las paletas generadas para paquetes con `palette.pal` y con respaldo incrustado son idénticas byte a byte a la salida del add-on nativo (1176 bytes, SHA-256 coincidente) |
+| Cableado de hilo de trabajo y hook de batalla de Windows (`AddonEntry.cpp`) | compilado de forma cruzada; tabla de importaciones comprobada para `CreateThread`, `SetThreadPriority`, `WaitForSingleObject`, API de sección crítica y uso de hooks del host. El comportamiento no bloqueante en tiempo de ejecución, la creación del propietario en sombra y el renderizado dentro del juego están **En investigación** |
+| Prueba unitaria `addon_menu_lua_contract` (Linux, stub de host Lua 5.4) | aprobada, cubre registro de la ventana de estado, visualización de catálogo/estado (incluidos `battleOwner`, contadores de batalla y filas de variante), toggle de activación, actualización y escritura de solicitudes de diagnósticos en en/pt-BR/es |
+| Comprobación de sintaxis Lua (`luac -p src/addon/menu.lua`) | aprobada con Lua 5.4 |
+| Prueba de humo de un paquete Tipo B en un diseño desechable de UNI2-IM | aprobada (paleta generada bajo `Palettes/`, metadatos de batalla en `state.json`, ningún archivo en `Mods/` creado, segunda ejecución idempotente) |
+| Compilación cruzada MinGW i686 de `Uni2ModSpritesAddon.dll` + `tools/verify_addon.py` | aprobada (DLL PE32 i386, exporta `UNI2_AddonInit`, `UNI2_AddonShutdown`, importa solo `KERNEL32.dll`/`msvcrt.dll`) |
+| Compilación MSVC de la DLL del add-on | realizada por CI de Windows; no realizada en el entorno Linux de desarrollo |
+| Carga dentro del host real de UNI2-IM, creación del propietario de paleta en sombra en batalla, intercambio P1/P2 por lado, renderizado original en selección/lobby, hooks de paleta/captura de la paleta en uso en el juego, supresión en línea/lobby, clic en el menú de diagnósticos | no realizada aquí (lista de comprobación manual en [MOD_BUILDING.md](MOD_BUILDING.md)); estado **En investigación** |
 
 ## PAL Color Studio planificado
 
-El flujo de paletas más completo (biblioteca de paletas, editor de colores indexados, vista previa en vivo sobre
-sprites, variaciones automáticas, historial/deshacer-rehacer, proyectos de paleta, herramientas MCP de paleta, Skills)
-está especificado en el prompt restante del módulo y aún no está implementado más allá de las primitivas anteriores.
-Vea [ROADMAP.md](ROADMAP.md).
+El flujo de trabajo de paletas más completo (biblioteca de paletas, editor de colores indexados, vista previa en vivo sobre sprites, variaciones automáticas,
+historial/deshacer-rehacer, proyectos de paleta, herramientas MCP de paleta, Skills) se especifica en el prompt restante del módulo y no está
+implementado aún más allá de las primitivas anteriores. Consulte [ROADMAP.md](ROADMAP.md).

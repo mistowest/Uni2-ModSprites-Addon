@@ -50,11 +50,11 @@ Variations** window per valid variation.
   accept `original`; package sprites come from the validated rebuilt `.cg`.
 - The add-on status window (`F1 -> Mod -> Sprite Variations — Status`) exposes a **Diagnostics** /
   **Diagnósticos** / **Diagnósticos** button on each valid variation, writing `<Character>/<id>` and the
-  language to `diagnostics.request`. The native `OnFrame`
-  handler consumes the request (`takeDiagnosticsRequest`), starts a low-priority Win32 background
-  worker thread running `exportVariationDiagnostics` with `paletteMode: "original"`, and drains the
-  completion on the game thread for the log line and toast, so the game frame loop is not blocked
-  while the masks/images are encoded. The worker writes to
+  language to `diagnostics.request`. The add-on's background worker consumes the request
+  (`takeDiagnosticsRequest`) and starts a separate low-priority Win32 diagnostics thread running
+  `exportVariationDiagnostics` with `paletteMode: "original"` (no host callbacks from the worker);
+  completion is published under a lock and drained by `OnFrame` on the game thread for the log line
+  and toast, so the game frame loop is not blocked while the masks/images are encoded. The worker writes to
   `<UNI2-IM>/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`; only one export
   runs at a time (another request is consumed and ignored with a warning) and it never modifies
   package, project or game files. In-game button behavior, responsiveness during export and file

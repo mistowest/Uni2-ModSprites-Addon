@@ -6,8 +6,8 @@ client at the executable. Read-only tools never write; write tools are annotated
 ## 1. Get the binaries
 
 - **Linux AppImage**: download `Uni2-ModSprites-Addon-<version>-x86_64.AppImage` and run the bundled MCP
-  server directly with the `mcp` argument (`./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage mcp --list-tools`), or
-  run a domain server with `./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage uni2-mcp-variations --list-tools`.
+  server directly with the `mcp` argument (`./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage mcp --list-tools`), or
+  run a domain server with `./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage uni2-mcp-variations --list-tools`.
   If your client cannot execute inside the AppImage, extract it once with `--appimage-extract` and point the client
   at `squashfs-root/usr/bin/uni2-mcp` (or build from source). Bundled docs, skills and knowledge live under
   `usr/share/doc/uni2-modsprites-addon/` inside the extracted AppDir and are discovered automatically by the MCP
@@ -75,7 +75,7 @@ For the Linux AppImage, invoke the dispatcher with `mcp` (or a domain tool name)
 {
   "mcpServers": {
     "uni2-modsprites-addon": {
-      "command": "/home/you/Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage",
+      "command": "/home/you/Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage",
       "args": ["mcp"]
     }
   }

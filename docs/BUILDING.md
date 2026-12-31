@@ -57,15 +57,15 @@ The AppImage opens the editor with no arguments and can also run the bundled CLI
 directly (the dispatcher loads the bundled environment without extracting):
 
 ```bash
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage              # GTK 3 editor
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage cli --help   # uni2-sprite
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage audit --help # uni2-sprite-audit
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage mcp --list-tools
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage uni2-mcp-variations --list-tools
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage --help       # dispatcher usage
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage              # GTK 3 editor
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage cli --help   # uni2-sprite
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage audit --help # uni2-sprite-audit
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage mcp --list-tools
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage uni2-mcp-variations --list-tools
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage --help       # dispatcher usage
 
 # Full AppDir (also exposes usr/share/doc/uni2-modsprites-addon/{docs,skills,knowledge,characters})
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage --appimage-extract
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage --appimage-extract
 ```
 
 The AppImage defaults the GTK editor to dark mode when the desktop reports no color-scheme preference; use

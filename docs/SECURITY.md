@@ -12,14 +12,16 @@ servers and the Mod assembly rather than by user discipline alone.
    `data/chrNNN` paths, `original/` folders, `.ha6` or `.pat` files. Only explicit, validated package paths,
    project paths or install targets are written.
 3. **Variation packages are allow-listed.** Format 2 packages may contain only
-   `manifest.json`, optional `palette.pal` and `sprites/chrNNN.cg`; any `.png` or extra file is rejected. Legacy
+   `manifest.json`, optional `palette.pal` and `sprites/` assets; any `.png` or extra file is rejected. Legacy
    format 1 packages may additionally contain only the edited `sprites/*.png` files declared by the manifest. The
-   only allowed target is `data/chrNNN/chrNNN.cg`; `.pat` targets are rejected. Safety flags must declare
-   `gameplayDataModified=false`, `ha6Modified=false`, `scriptFilesModified=false`, `allowedTargetsOnly=true`.
-   Relative paths are checked for traversal/absolute paths/Windows reserved names; sizes and SHA-256 hashes are
-   verified; the rebuilt `.cg` is re-parsed and format 2 sprite IDs/dimensions must match its image slots. Legacy
-   format 1 additionally verifies every declared PNG's hash/decode and pixel round-trip. An optional manifest
-   palette must be exactly `palette.pal`, match its declared size/SHA-256 and parse as `.pal`.
+   allowed targets are `data/chrNNN/chrNNN.cg` (required, first asset), `data/_csel/csel_chrNNN.cg` and
+   `grpdat/Network/new/avater/ava_chrNNN.cg` (optional, at most one asset per kind); `.pat`, `.ha6` and any other
+   target are rejected. Safety flags must declare `gameplayDataModified=false`, `ha6Modified=false`,
+   `scriptFilesModified=false`, `allowedTargetsOnly=true`. Relative paths are checked for traversal/absolute
+   paths/Windows reserved names; sizes and SHA-256 hashes are verified again before an archive is used; the rebuilt
+   `.cg` is re-parsed and format 2 sprite IDs/dimensions must match its image slots. Legacy format 1 additionally
+   verifies every declared PNG's hash/decode and pixel round-trip. An optional manifest palette must be exactly
+   `palette.pal`, match its declared size/SHA-256 and parse as `.pal`.
 4. **Write guards in MCP.** `reconstruct_build` refuses `original/`, `data/chrNNN` and `.ha6`/`.pat` output
    paths, requires explicit overwrite and confirmation. `variation_install` and `variation_restore_backup` require
    `confirm=true` and only operate under `<UNI2-IM>/Packs/ModSprites/`; overwriting creates a backup under
@@ -44,20 +46,25 @@ servers and the Mod assembly rather than by user discipline alone.
    Lua UI API (`addon.ini`, `menu.lua`, `Uni2ModSpritesAddon.dll`), loaded by UNI2-IM's own add-on host. It never
    modifies UNI2-IM binaries on disk or launches an external injector. At runtime the native DLL installs
    signature-verified in-process inline hooks on the palette selection path (`PaletteChoice::Apply`,
-   `RememberFor`, `ForgetFor`) and on online palette/lobby publish paths (`BuildLocal`, lobby `Publish`), with an
-   INI/worn polling fallback; hook failures are reported and never crash the host. It scans and validates
-   `UNI2-IM/Packs/ModSprites/`, writes `catalog.json`/`status.json`, generates selectable
+   `RememberFor`, `ForgetFor`, `ColourSlotMemory::Remember`) and on online palette/lobby publish paths
+   (`BuildLocal`, lobby `Publish`), plus the host instanced hook on the game's battle palette-owner wrapper (RVA
+   `0xbf1b0`), with an INI/worn polling fallback; hook failures are reported (including `hooks.battleOwner` and
+   `battle.variants[].error` in `status.json`) and never crash the host. Its single background worker thread
+   (event-driven, below-normal priority, joined at shutdown) scans and validates `UNI2-IM/Packs/ModSprites/`,
+   writes `catalog.json`/`state.json`/`status.json`, generates selectable
    `UNI2-IM/Palettes/<Character>/<Variation>.pal` files from validated package palettes or the `.cg` embedded
    fallback (1176-byte counted format; identical files adopted, unrelated/modified `.pal` collisions block that
-   package and are preserved), and copies the matching validated `.cg` to `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`
-   only while a ready generated palette is selected. It never writes `_csel`/`_coloredit` palettes or
-   `Mods/data/chrNNN/chrNNN.pal`, tracks managed `.cg` files and generated palette records in `state.json` format
-   2 (format 1 state migrates with hash-verified legacy `Mods` `.cg`/`.pal` cleanup), and never overwrites or
-   removes pre-existing unmanaged files (an unmanaged `.cg` blocks that package). Online safety: only the local
-   side (0/1) may activate a `.cg`; generated palettes are suppressed from outgoing palette packets and lobby
-   avatar publishes so palettes/sprites remain local. It also consumes `diagnostics.request` and writes
-   diagnostics only under its own `diagnostics/` folder, generating them on a low-priority background worker
-   thread (no host callbacks from the worker; one export at a time). The Lua script only reads
+   package and are preserved), and preloads/SHA-256-verifies selected battle archives. It never writes `.cg`/`.pal`
+   files under `Mods/` and never materializes `csel`/`ava` assets; in battle it swaps the palette owner in memory
+   (shadow owner created through the game's own loader `0xa90d0` and initializer `0xa9aa0` from the validated
+   package archive, synthetic cache key restored after the call) only for player slot 0/1 while that side wears a
+   ready generated palette. It never writes `_csel`/`_coloredit` palettes, keeps generated palette records plus
+   battle metadata in `state.json` format 2, removes only hash-verified legacy managed `Mods/` overrides during
+   migration/apply/shutdown, and never overwrites or removes pre-existing unmanaged files. Online safety: only the
+   local side (0/1) may activate a variation; generated palettes are suppressed from outgoing palette packets and
+   lobby avatar publishes so palettes/sprites remain local. It also consumes `diagnostics.request` and writes
+   diagnostics only under its own `diagnostics/` folder, generating them on a separate low-priority thread (no
+   host callbacks from worker threads; one export at a time). The Lua script only reads
    `catalog.json`/`status.json` and local selection state, writes the add-on `Enabled` setting through the host API
    and creates `apply.request`/`rescan.request`/`diagnostics.request` signal files; it does not write `.cg`/`.pal`
    files or execute external commands.

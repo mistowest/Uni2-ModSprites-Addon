@@ -56,16 +56,21 @@ No game files, extracted sprites or proprietary binaries are included in this re
   JSON-RPC 2.0 stdio (newline or `Content-Length` framing), audit log, write guards.
 - **Lua automation**: sandboxed read-only Lua 5.4 (`app.*`, `log`, `fail`, budgets; no `os`/`io`/`package`/`debug`).
 - **UNI2-IM hybrid add-on**: `addon.ini` + `menu.lua` (Lua UI) + `Uni2ModSpritesAddon.dll` (add-on API v7) scan
-  `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, validate Type B packages and generate one selectable
-  `<Variation>.pal` per valid package under `UNI2-IM/Palettes/<Character>/` without overwriting unrelated palettes.
-  Choosing that generated palette in the normal in-game palette menu is bridged to the matching `chrNNN.cg`
-  materialised at `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`; stock/foreign palettes remove the managed override, and
-  generated palettes are suppressed from online palette/lobby sharing. The **Sprite Variations — Status** window
-  (`F1 -> Mod`) is a read-only status/diagnostics view of packages, palette state/collisions, hook counters, local
-  selection and the last apply report; it has an **Enabled** toggle, **Refresh packages** and a per-variation
-  **Diagnostics** button (`diagnostics.request`) exported on a low-priority background worker thread. Requests are
-  polled (~400 ms) and applied live without restarting the game. Unit/contract/smoke tested and PE-verified;
-  loading inside the real game, palette hooks and online suppression are pending manual verification.
+  `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`, validate Type B packages (battle archive plus optional
+  `csel`/`ava` assets) and generate one selectable `<Variation>.pal` per valid package under
+  `UNI2-IM/Palettes/<Character>/` without overwriting unrelated palettes. A single background worker thread owns
+  scanning, validation, INI polling, palette writes, catalog/status output and battle archive preload/SHA-256.
+  Choosing that generated palette in the normal in-game palette menu activates the variation for that side; in
+  battle the add-on swaps the matching `chrNNN.cg` in memory through a **shadow palette owner** (per-side, so P1
+  and P2 can wear different variations of the same character) and never writes `.cg` to `UNI2-IM/Mods/`.
+  Selection, character select, lobby and picker previews always show the original sprites; stock/foreign
+  selections keep the original archive, and generated palettes are suppressed from online palette/lobby sharing.
+  The **Sprite Variations — Status** window (`F1 -> Mod`) is a read-only status/diagnostics view of packages,
+  palette state/collisions, hook and battle counters, per-variant preload/shadow-owner state, local selection and
+  the last apply report; it has an **Enabled** toggle, **Refresh packages** and a per-variation **Diagnostics**
+  button (`diagnostics.request`) exported on a low-priority background thread. Requests are applied live without
+  restarting the game. Unit/contract/smoke tested and PE-verified; loading inside the real game, palette hooks,
+  shadow owner rendering and online suppression are pending manual verification.
 - **Mod build**: `tools/assemble_mod.py`, CMake `uni2-mod` target, `tools/build_mod.ps1` and `inbox/` flow:
   drop validated character packages in `inbox/`, build the Mod folder/zip with the hybrid add-on staged under
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/` without touching game `data/`.
@@ -179,7 +184,7 @@ inbox/               drop valid Type B packages here for the Mod build
 | [FORMAT_SUPPORT.md](docs/FORMAT_SUPPORT.md) | `.cg/.pal/.pat/.ha6` support matrix |
 | [SPRITE_EXTRACTION.md](docs/SPRITE_EXTRACTION.md) | extraction pipeline |
 | [SPRITE_RECONSTRUCTION.md](docs/SPRITE_RECONSTRUCTION.md) | reconstruction and safety rules |
-| [PALETTE_INTEGRATION.md](docs/PALETTE_INTEGRATION.md) | palette formats, package `.pal` override and hybrid UNI2-IM add-on integration |
+| [PALETTE_INTEGRATION.md](docs/PALETTE_INTEGRATION.md) | palette formats, generated palettes, battle shadow owners and hybrid UNI2-IM add-on integration |
 | [PALETTE_STUDIO.md](docs/PALETTE_STUDIO.md) | planned PAL Color Studio and current gaps |
 | [EDITOR_GUIDE.md](docs/EDITOR_GUIDE.md) | desktop editor usage |
 | [PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md) | project directory format |
@@ -211,8 +216,8 @@ inbox/               drop valid Type B packages here for the Mod build
   validated reconstruction, dimension-change rejection, revert and Type B package validation.
 - `tools/check_repo.py` and `tools/validate_skills.py` run in CI and locally.
 - Not yet verified: loading the add-on inside the real UNI2-IM host, execution of Windows binaries in this
-  environment, menu selection/rendering/playback inside the running game, Windows CI run. Tracked in
-  [ROADMAP.md](docs/ROADMAP.md).
+  environment, menu selection/rendering/playback inside the running game (including shadow palette owner
+  creation), Windows CI run. Tracked in [ROADMAP.md](docs/ROADMAP.md).
 
 ## Author and licence
 

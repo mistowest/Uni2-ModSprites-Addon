@@ -7,4 +7,4 @@
 | `.pat` | `chr019.pat` | estructural/estadística | nunca | atlas true-colour DXT5; 456 usos de capa |
 | `.ha6` | `chr019.ha6` | secuencias, cuadros, duraciones, referencias | nunca | 1000 secuencias; nombres Shift-JIS no decodificados |
 
-Formatos de salida: PNG indexado de 8 bits (sprites de trabajo) y paquete de variación Tipo B (`manifest.json` + `sprites/chr019.cg` + PNG + `palette.pal` opcional).
+Formatos de salida: PNG indexado de 8 bits (sprites de trabajo) y paquete de variación Tipo B con manifiesto formato 2 (`manifest.json` + `sprites/chr019.cg` + `sprites/csel_chr019.cg`/`sprites/ava_chr019.cg` derivados opcionales + `palette.pal` opcional).

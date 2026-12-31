@@ -16,15 +16,14 @@ modify the project, package, game files or gameplay data.
   `create_zip`, `zip_path`, `overwrite`, `confirm_overwrite`.
 - **Add-on menu**: each valid variation in the **Sprite Variations — Status** window has a
   **Diagnostics** button (localized label). The button writes `<selector>|<language>` to
-  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; the native `OnFrame` handler consumes
-  the file and starts a low-priority background worker thread, so the game frame loop is never
+  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; the add-on's background worker consumes
+  the file and starts a separate low-priority diagnostics thread, so the game frame loop is never
   blocked while artifacts are generated. The worker exports folder-only with `paletteMode=original`
   to `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`; `OnFrame` drains
   the completed result on the game thread to log it and show a toast. A request made while an export
   is already running is consumed and ignored with a warning, and the package is never modified.
   In-game click handling, responsiveness while exporting and file pickup are **under investigation**
-  (the synchronous export was replaced by the background worker; not yet verified in the running
-  game here).
+  (not yet verified in the running game here).
 
 ## Sources
 

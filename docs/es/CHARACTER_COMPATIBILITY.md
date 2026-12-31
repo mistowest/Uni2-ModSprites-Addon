@@ -86,7 +86,7 @@ La matriz usa estos estados: `No investigado`, `En investigación`, `Parcialment
 ## Qué significa cada estado aquí
 
 - **Extracción / Edición-Importación / Reconstrucción / Paquete Tipo B = Reconstrucción validada**: demostrado por la auditoría automatizada (creación de proyecto + hashes, extracción, importación sin cambios, edición representativa de 2 píxeles, reconstrucción validada mediante nuevo análisis y round-trip, rechazo de cambio de dimensión, reversión, paquete de variación construido y validado).
-- **Integración mediante add-on de UNI2-IM = En investigación**: el add-on híbrido (`menu.lua` + `Uni2ModSpritesAddon.dll`) está cubierto por pruebas unitarias automatizadas (incluido el contrato del menú con stub Lua), una prueba smoke en un layout desechable y verificación PE/exportaciones del cross-build MinGW i686; no se cargó dentro del host UNI2-IM y el juego reales en este entorno.
+- **Integración mediante add-on de UNI2-IM = En investigación**: el add-on híbrido (`menu.lua` + `Uni2ModSpritesAddon.dll`) está cubierto por pruebas unitarias automatizadas (incluido el contrato del menú con stub Lua y pruebas de assets csel/ava), una prueba smoke en un layout desechable y verificación PE/exportaciones del cross-build MinGW i686; su hilo de trabajo, hooks de paleta y shadow palette owners en memoria durante la batalla no se cargaron dentro del host UNI2-IM y el juego reales en este entorno.
 - **Validado dentro del juego = En investigación**: requiere la lista de verificación manual con el juego real.
 
 ## Limitaciones comunes a todos los personajes
@@ -94,6 +94,6 @@ La matriz usa estos estados: `No investigado`, `En investigación`, `Parcialment
 - Los píxeles fuera de los spans de alineación almacenados son implícitamente transparentes y no se pueden editar en el lugar.
 - Las dimensiones de la imagen no se pueden cambiar; el arte nuevo debe caber en los spans existentes.
 - Solo se escriben imágenes 8bpp `typeId == 0` con spans inline; `.ha6`/`.pat` son de solo lectura.
-- Se instala un `.cg` de variación por personaje en UNI2-IM; P1 y P2 no pueden usar variantes de sprite distintas del mismo personaje al mismo tiempo.
-- El `.cg` se carga en la selección de personaje; cambiar la variante surte efecto en la próxima carga.
+- Los sprites modificados se muestran solo en batalla, mediante un shadow palette owner en memoria, y solo para cada lado cuya paleta generada está activa (P1 y P2 pueden usar variaciones distintas del mismo personaje); selección, selección de personaje, lobby y vista previa del picker siguen originales.
+- Cambiar de variación surte efecto cuando se reconstruye el palette owner de la batalla; salga y vuelva a entrar en la partida tras cambiar la selección si ya estaba cargada.
 

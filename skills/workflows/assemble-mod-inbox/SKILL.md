@@ -35,12 +35,14 @@ selectable `UNI2-IM/Palettes/<Character>/<Variation>.pal` files and optional zip
 - Existing staged folders are skipped unless `--overwrite` is passed; `--overwrite` refreshes only generated
   palettes carrying the add-on marker/name, never unrelated `.pal` files. `--allow-empty` creates a base Mod with
   no packages; `--require-packages` fails if none are found.
-- Package `.cg` files are never copied over the game's `data/` folder by the build; the add-on scans
-  `Packs/ModSprites/`, writes `catalog.json`/`status.json`, generates/refreshes selectable palettes under
-  `Palettes/<Character>/`, and materialises the matching `chrNNN.cg` into
-  `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` when its generated palette is selected locally in the normal in-game
-  palette menu. The `F1 -> Mod` **Sprite Variations — Status** window (`menu.lua`) is a status/diagnostics view
-  plus **Enabled**/**Refresh packages** controls. Fact `workflow-mod-assembly`.
+- Package `.cg` files are never copied over the game's `data/` folder or into `UNI2-IM/Mods/` by the build;
+  the add-on scans `Packs/ModSprites/`, writes `catalog.json`/`status.json`, generates/refreshes selectable
+  palettes under `Palettes/<Character>/`, preloads the selected battle archive on a worker thread, and in
+  battle swaps it in memory through a per-side shadow palette owner when its generated palette is selected
+  locally in the normal in-game palette menu. Selection, character select, lobby and picker previews stay
+  original, and optional package `csel`/`ava` archives are validated but never materialized. The
+  `F1 -> Mod` **Sprite Variations — Status** window (`menu.lua`) is a status/diagnostics view plus
+  **Enabled**/**Refresh packages** controls. Fact `workflow-mod-assembly`.
 
 ## MCP Tools
 
@@ -116,8 +118,9 @@ powershell -ExecutionPolicy Bypass -File tools\build_mod.ps1 -Uni2SpriteCli buil
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`,
   `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/...` and `UNI2-IM/Palettes/<Character>/<Variation>.pal`.
 - Manual load check (pending): UNI2-IM log shows the add-on initialized; `F1 -> Mod -> Sprite Variations — Status`
-  lists packages/palettes from `catalog.json`/`status.json`; selecting the generated palette in the normal
-  in-game palette menu installs `Mods/data/chrNNN/chrNNN.cg` live.
+  lists packages/palettes/battle variants from `catalog.json`/`status.json`; selecting the generated palette in
+  the normal in-game palette menu activates the variation and a battle shows a preloaded shadow owner without any
+  `.cg` appearing under `Mods/`.
 
 ## References
 

@@ -9,12 +9,14 @@ description: Edit, validate and package real sprites for Vatista (chr007) using 
 
 Edit indexed sprites of **Vatista** (`data/Vatista/chr007.cg` from your own legal copy of the game), rebuild the
 `.cg` without touching `.ha6`/`.pat`/gameplay data, and produce a validated Type B variation package with
-manifest format 2 that the native UNI2-IM add-on applies to `Mods/data/chrNNN/chrNNN.cg` at startup.
+manifest format 2 that the native UNI2-IM add-on renders in battle through an in-memory shadow palette owner
+while its generated palette is active for that side; selection, character select and lobby stay original.
 
 ## Prerequisites
 
 - Local, legally obtained game files copied to your workspace: `chr007.cg` (required) and optionally
-  `chr007.pal`, `chr007.pat`, `chr007.ha6`.
+  `chr007.pal`, `chr007.pat`, `chr007.ha6`, plus optional `csel`/`ava` templates
+  (`data/_csel/csel_chr007.cg`, `grpdat/Network/new/avater/ava_chr007.cg`) when derived assets are wanted.
 - `uni2-sprite` and `uni2-mcp` built or installed from a release.
 - An empty project folder outside the game directory.
 - An MCP client connected to `uni2-mcp` (see [MCP_INSTALLATION.md](../../../docs/MCP_INSTALLATION.md)).
@@ -61,10 +63,11 @@ Fact `limitation-chr007-ingame` documents the pending manual in-game checks.
 
 1. Call `knowledge_get_character` with `character_id` `chr007` and read the recorded facts.
 2. Call `character_inspect` on your own `chr007` files to confirm sizes, SHA-256 and `inPlaceSafe`.
-3. Create the project with `project_create` (`cg_path` = your `chr007.cg` plus optional `.pal/.pat/.ha6`,
-   `extract=true`, empty `project_dir` outside the game directory), or import the file copies directly with
-   `game_list_characters` + `game_import_character` (`character_id` `chr007` and a new `project_dir` outside
-   the game root; optional `source` selects a pack/custom candidate).
+3. Create the project with `project_create` (`cg_path` = your `chr007.cg` plus optional `.pal/.pat/.ha6` and
+   optional `csel_path`/`ava_path` templates, `extract=true`, empty `project_dir` outside the game directory),
+   or import the file copies directly with `game_list_characters` + `game_import_character` (`character_id`
+   `chr007` and a new `project_dir` outside the game root; optional `source` selects a pack/custom candidate,
+   csel/ava templates are inferred when the game folder layout is present).
 4. `sprite_list` with `editable_only=true` (optionally `filter`) to choose a sprite; inspect it with `sprite_info`
    and `sprite_render`.
 5. For single sprites use `sprite_export_png` (`indexed=true`), paint using only palette indices inside writable
@@ -74,9 +77,11 @@ Fact `limitation-chr007-ingame` documents the pending manual in-game checks.
 6. `sprite_compare` to review; `animation_check` to see whether the edited sprite is referenced by `.ha6`.
 7. `reconstruct_validate` then `reconstruct_verify` (round-trip must pass).
 8. `variation_build` into an output root with a unique variation `id`/`name` and optional `palette_override`
-   (writes manifest format 2); run `variation_validate` on the produced package. The add-on generates a
-   selectable `Palettes/<Character>/<Variation>.pal` palette and installs the rebuilt `.cg` at
-   `Mods/data/chrNNN/chrNNN.cg` only while that palette is selected locally in-game.
+   (writes manifest format 2, deriving optional `csel`/`ava` assets from project templates); run
+   `variation_validate` on the produced package. The add-on generates a selectable
+   `Palettes/<Character>/<Variation>.pal` palette and, only while that palette is active for a side in battle,
+   swaps the rebuilt battle `.cg` in memory through a shadow palette owner (no `.cg` is written to `Mods/`;
+   selection and lobby previews stay original, and P1/P2 resolve per side).
 9. Only with explicit user confirmation, `variation_install` with `confirm=true` into the UNI2-IM root.
    Otherwise drop the package into the Mod `inbox/` (see [MOD_BUILDING.md](../../../docs/MOD_BUILDING.md)).
 
@@ -127,8 +132,10 @@ Fact `limitation-chr007-ingame` documents the pending manual in-game checks.
 - Type B packages use manifest format 2 (`sprites[]` holds `{id, width, height}` metadata); legacy format 1
   packages with edited PNGs remain readable for validation and migration.
 - Pixels outside stored spans are implicit transparency and cannot be painted.
-- In-game selection and rendering are **not verified** in this environment. A single `.cg` variation is
-  active per character in UNI2-IM; P1/P2 using the same character with different variants is not supported.
+- In-game selection and rendering are **not verified** in this environment. The modification appears only in
+  battle (in-memory shadow palette owner) for each side whose generated palette is active; selection, character
+  select, lobby and picker previews always show original sprites, and P1/P2 can wear different variations of the
+  same character.
 - `.ha6`/`.pat` are read-only; animation names are previews and may use Shift-JIS.
 
 ## Error Handling

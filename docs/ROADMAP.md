@@ -13,7 +13,7 @@ executed in this environment).
 | `.pat` / `.ha6` read-only parsers | Implemented, Validated | structural statistics, sequence/frame/layer mapping |
 | Project create/extract/import/revert/validate | Implemented, Validated | synthetic tests + 28-character audit |
 | Reconstruction round-trip | Implemented, Validated (automated) | no-edit byte-identical, 2-pixel edit → 2 bytes, dimensions/spans enforced |
-| Type B variation package build/validate/install | Implemented, Validated (automated) | manifest format 2 (legacy format 1 readable), manifest hashes/safety flags, validator tests, validated variation packages |
+| Type B variation package build/validate/install | Implemented, Validated (automated) | manifest format 2 (legacy format 1 readable), optional derived `csel`/`ava` assets, manifest hashes/safety flags, validator tests, validated variation packages |
 | GTK 3 desktop editor (Linux) | Implemented, Experimental | compiles and links against GTK 3; interactive GUI not exercised in this environment; shared `EditorModel` covered by unit tests |
 | Win32/GDI desktop editor | Implemented, Experimental | MSVC/MinGW builds compile; not executed on Windows in this environment (CI builds it) |
 | CLI (`uni2-sprite`, `uni2-sprite-audit`) | Implemented, Validated | integration tests + audit run |
@@ -25,8 +25,8 @@ executed in this environment).
 | GitHub Actions CI/release (Linux + Windows + AppImage + Mod) | Implemented (workflow) | Not yet executed on GitHub from this environment; tag `v*` publishes release assets |
 | AppImage packaging | Implemented (script) | `packaging/build_appimage.sh`; built by CI/release workflow |
 | Mod build (`uni2-mod`, `tools/build_mod.ps1`, `inbox/`) | Implemented, Partially validated | local assembly tested with a validated variation package + staged add-on; hybrid add-on built by Windows workflow |
-| Hybrid UNI2-IM add-on (`src/addon/`, API v7 + Lua UI) | Implemented, Experimental | `addon_apply_variation`, `addon_catalog_and_none_selector`, `addon_palette_override`, `addon_palette_collisions_and_adoption`, `addon_legacy_state_migration_and_cleanup`, `addon_diagnostics_export`, `addon_menu_lua_contract` unit checks, Lua 5.4 syntax check, disposable-layout smoke test, MinGW i686 PE/export verification; palette hooks, online suppression and real host/game load pending |
-| In-game validation (add-on loading, palette hooks, `Mods/data` `.cg` override pickup, online suppression, rendering, reload, Diagnostics button) | Pending manual test | checklist in `MOD_BUILDING.md`; no game instance exercised here |
+| Hybrid UNI2-IM add-on (`src/addon/`, API v7 + Lua UI) | Implemented, Experimental | `addon_apply_variation`, `addon_catalog_and_none_selector`, `addon_palette_override`, `addon_palette_collisions_and_adoption`, `addon_legacy_state_migration_and_cleanup`, `addon_diagnostics_export`, `variant_csel_ava_assets`, `addon_menu_lua_contract` unit checks, Lua 5.4 syntax check, disposable-layout smoke test, MinGW i686 PE/export verification; worker thread, battle shadow palette owners (per-side P1/P2), palette hooks, online suppression and real host/game load pending manual verification |
+| In-game validation (add-on loading, worker responsiveness, palette hooks/wear, shadow palette owner creation and battle rendering, P1/P2 per-side variants, selection/lobby original rendering, online suppression, reload, Diagnostics button) | Pending manual test | checklist in `MOD_BUILDING.md`; no game instance exercised here |
 
 ## Phase 2 — compatibility, AI layer and collaboration
 
@@ -65,8 +65,10 @@ See [PALETTE_STUDIO.md](PALETTE_STUDIO.md) for the specification and current gap
 - **Windows binaries** cross-compiled with MinGW are not executed here (no 32-bit Wine); CI runs tests on Windows.
 - **`.ha6` Shift-JIS/CP932** names are shown as ASCII previews; `PPTP` semantics (parts 992+) are unknown.
 - **Span geometry** is fixed: art cannot exceed image dimensions or stored alignment spans.
-- **P1/P2 conflict**: the add-on installs one `.cg` override per character in UNI2-IM; two different sprite
-  variants of the same character cannot be active for P1 and P2 simultaneously.
+- **Battle-only swap**: the add-on renders variations only in battle through an in-memory shadow palette owner;
+  selection, character select, lobby and picker previews always show original sprites, and the package
+  `csel`/`ava` archives are validated but not used at runtime. A match already in progress keeps the owner it
+  was built with; leave and re-enter after changing the selection.
 - **`uni2-mathrecorder-addon`** (requested earlier) was not found in this environment; no integration exists.
 - **No push/publish** is performed from the development environment; releases are created by GitHub Actions when a
   tag is pushed by the maintainer.

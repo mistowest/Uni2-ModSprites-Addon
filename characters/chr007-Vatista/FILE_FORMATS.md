@@ -7,4 +7,4 @@
 | `.pat` | `chr007.pat` | structural/statistics | never | DXT5 true-colour atlas; 2531 layer uses |
 | `.ha6` | `chr007.ha6` | sequences, frames, durations, references | never | 1000 sequences; Shift-JIS names are not decoded |
 
-Output formats: 8-bit indexed PNG (working sprites) and the Type B variation package (`manifest.json` + `sprites/chr007.cg` + PNGs + optional `palette.pal`).
+Output formats: 8-bit indexed PNG (working sprites) and the manifest format 2 Type B variation package (`manifest.json` + `sprites/chr007.cg` + optional derived `sprites/csel_chr007.cg`/`sprites/ava_chr007.cg` + optional `palette.pal`).

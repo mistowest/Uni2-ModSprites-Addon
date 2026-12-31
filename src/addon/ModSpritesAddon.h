@@ -49,20 +49,21 @@ struct ApplyReport
 	size_t skipped = 0;
 	bool touchedMods = false;
 	bool touchedPalettes = false;
-	std::vector<std::string> activeVariations;   // labels whose .cg is active
+	std::vector<std::string> activeVariations;   // labels whose generated palette is selected
 	std::vector<std::string> generatedPalettes;  // relative palette targets ready to select
 	std::vector<std::string> paletteCollisions;  // labels blocked by an unrelated palette
 };
 
 // Scans UNI2-IM/Packs/ModSprites/<Character>/<Variation>/ for validated
-// variation packages, generates a selectable single-row UNI2-IM palette at
+// variation packages and generates a selectable single-row UNI2-IM palette at
 // UNI2-IM/Palettes/<Character>/<VariationFolder>.pal for every valid package
-// (never overwriting unrelated palettes), and materialises the matching .cg
-// into UNI2-IM/Mods/data/<chrNNN>/<chrNNN>.cg only when that generated palette
-// is selected locally for the character. Files previously managed by the
-// add-on are verified by SHA-256 before removal or replacement; legacy format
-// 1 state entries (including 130-row Mods .pal overrides) are migrated and
-// cleaned safely.
+// (never overwriting unrelated palettes). The .cg archives are never copied
+// into UNI2-IM/Mods: the native add-on keeps the selected variation's battle
+// archive in memory and swaps it into battle rendering only while the matching
+// generated palette is active, so character select/lobby and stock palettes
+// always use the game's original archives. Files previously managed by the
+// add-on (including legacy .cg sprite overrides and 130-row Mods .pal overrides)
+// are verified by SHA-256 before removal; legacy format 1 state is migrated.
 bool applyVariations(const ApplyOptions& options, LogFn log, ToastFn toast,
 	ApplyReport* report = nullptr, std::string* error = nullptr);
 
@@ -84,10 +85,18 @@ struct GeneratedPaletteInfo
 	uint64_t size = 0;
 	std::string source;          // "palette.pal" or "embedded"
 	std::vector<uint8_t> colors; // 256 RGBA rows (1024 bytes)
+	std::string label;           // Character/Variation
+	std::string package;         // Packs/ModSprites/<Character>/<Variation> (mod-root relative)
+	std::string battleTarget;    // Mods-relative battle archive target (data/chrNNN/chrNNN.cg)
+	std::string battleSource;    // package-relative battle archive (sprites/chrNNN.cg)
+	std::string battleSha256;
+	uint64_t battleSize = 0;
+	bool active = false;         // generated palette is selected and active in battle
 };
 
 // Lists generated palettes recorded in state.json whose files still match the
-// recorded SHA-256. Returns true with an empty list when no state exists.
+// recorded SHA-256 and carry valid battle-archive metadata. Returns true with
+// an empty list when no state exists.
 bool listGeneratedPalettes(const std::string& modRoot, const std::string& addonDir,
 	std::vector<GeneratedPaletteInfo>& out, LogFn log = nullptr, std::string* error = nullptr);
 
@@ -102,8 +111,8 @@ bool removeManagedOverrides(const std::string& modRoot, const std::string& addon
 // Scans the installed Type B packages under UNI2-IM/Packs/ModSprites/
 // (including invalid candidates, with their validation problem) and writes
 // catalog.json format 2 into the add-on folder so the bundled status menu can
-// show packages, generated selectable palettes, collisions and active .cg
-// overrides.
+// show packages, generated selectable palettes, collisions and active battle
+// variations.
 bool writeVariationCatalog(const std::string& modRoot, const std::string& addonDir,
 	LogFn log = nullptr, std::string* error = nullptr);
 

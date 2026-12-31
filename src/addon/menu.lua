@@ -2,7 +2,8 @@
 --
 -- The native DLL scans UNI2-IM/Packs/ModSprites/<Character>/<Variation>/,
 -- generates selectable palettes under UNI2-IM/Palettes/<Character>/, and
--- bridges the local in-game palette choice to the matching .cg override.
+-- swaps the matching battle sprite archive in memory only while the local
+-- side wears that generated palette in battle (selection/lobby stay original).
 -- This script only presents catalog.json (format 2), status.json and the
 -- refresh/diagnostics controls. Variation selection happens in the game's own
 -- palette menu by choosing the generated <Variation>.pal palette.
@@ -33,15 +34,15 @@ local T = {
 		"Status e diagnósticos das variações de sprites locais e das paletas geradas.",
 		"Estado y diagnósticos de las variaciones de sprites locales y las paletas generadas."),
 	intro = pick(
-		"Choose a generated palette in the game's palette menu to wear its sprite variation locally. This panel shows package status, active overrides, generated palettes, collisions and bridge diagnostics.",
-		"Escolha uma paleta gerada no menu de paletas do jogo para usar a variação de sprites localmente. Este painel mostra o status dos pacotes, overrides ativos, paletas geradas, colisões e diagnósticos da ponte.",
-		"Elige una paleta generada en el menú de paletas del juego para usar su variación de sprites localmente. Este panel muestra el estado de los paquetes, overrides activos, paletas generadas, colisiones y diagnósticos del puente."),
+		"Choose a generated palette in the game's palette menu to wear its sprite variation in battle only. Character select, lobby and stock palettes always keep the original sprites. This panel shows package status, active battle variations, generated palettes, collisions and bridge diagnostics.",
+		"Escolha uma paleta gerada no menu de paletas do jogo para usar a variação de sprites somente em batalha. Seleção de personagem, lobby e paletas stock sempre mantêm os sprites originais. Este painel mostra o status dos pacotes, variações ativas em batalha, paletas geradas, colisões e diagnósticos da ponte.",
+		"Elige una paleta generada en el menú de paletas del juego para usar su variación de sprites solo en combate. La selección de personaje, el lobby y las paletas stock siempre conservan los sprites originales. Este panel muestra el estado de los paquetes, variaciones activas en combate, paletas generadas, colisiones y diagnósticos del puente."),
 	enable = pick("Enable local sprite variations", "Ativar variações de sprites locais", "Activar variaciones de sprites locales"),
-	enabled_status = pick("Active sprite overrides: %d", "Overrides de sprites ativos: %d", "Overrides de sprites activos: %d"),
+	enabled_status = pick("Active battle variations: %d", "Variações ativas em batalha: %d", "Variaciones activas en combate: %d"),
 	disabled_status = pick(
-		"Disabled — managed sprite overrides and generated palettes are removed.",
-		"Desativado — os overrides de sprites gerenciados e as paletas geradas são removidos.",
-		"Desactivado — se eliminan los overrides de sprites gestionados y las paletas generadas."),
+		"Disabled — generated palettes are removed and legacy managed Mods overrides are cleaned up.",
+		"Desativado — as paletas geradas são removidas e overrides legados gerenciados em Mods são limpos.",
+		"Desactivado — se eliminan las paletas generadas y se limpian los overrides gestionados heredados en Mods."),
 	refresh_btn = pick("Refresh packages", "Atualizar pacotes", "Actualizar paquetes"),
 	scanning = pick("Scanning packages...", "Procurando pacotes...", "Buscando paquetes..."),
 	rescanned = pick("Package list refreshed.", "Lista de pacotes atualizada.", "Lista de paquetes actualizada."),
@@ -80,9 +81,9 @@ local T = {
 		"Selecione esta paleta no menu de paletas do jogo para ativar a variação.",
 		"Selecciona esta paleta en el menú de paletas del juego para activar la variación."),
 	active_note = pick(
-		"Active .cg override installed locally for the selected palette.",
-		"Override .cg ativo instalado localmente para a paleta selecionada.",
-		"Override .cg activo instalado localmente para la paleta seleccionada."),
+		"Active battle variation: the package sprite is swapped in memory during battle while this generated palette is worn; selection and lobby stay original.",
+		"Variação ativa em batalha: o sprite do pacote é trocado em memória durante a batalha enquanto esta paleta gerada estiver equipada; seleção e lobby permanecem originais.",
+		"Variación activa en combate: el sprite del paquete se intercambia en memoria durante el combate mientras se lleva esta paleta generada; selección y lobby siguen originales."),
 	diagnostics_btn = pick("Diagnostics", "Diagnósticos", "Diagnósticos"),
 	diagnostics_requested = pick(
 		"Diagnostics export requested; files appear under diagnostics/.",
@@ -98,13 +99,22 @@ local T = {
 		"Paletas generadas: %d · Variaciones activas: %d · Bloqueadas: %d"),
 	hooks_title = pick("Bridge hooks", "Hooks da ponte", "Hooks del puente"),
 	hooks_line = pick(
-		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s",
-		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s",
-		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s"),
+		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s · battleOwner=%s",
+		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s · battleOwner=%s",
+		"apply=%s · remember=%s · forget=%s · slotRemember=%s · buildLocal=%s · publish=%s · battleOwner=%s"),
 	hooks_calls = pick(
-		"apply %d · remember %d · forget %d · slotRemember %d · suppressed packets %d · suppressed lobby %d",
-		"apply %d · remember %d · forget %d · slotRemember %d · pacotes suprimidos %d · lobby suprimido %d",
-		"apply %d · remember %d · forget %d · slotRemember %d · paquetes suprimidos %d · lobby suprimido %d"),
+		"apply %d · remember %d · forget %d · slotRemember %d · suppressed packets %d · suppressed lobby %d · battle calls %d · swapped %d",
+		"apply %d · remember %d · forget %d · slotRemember %d · pacotes suprimidos %d · lobby suprimido %d · chamadas de batalha %d · trocadas %d",
+		"apply %d · remember %d · forget %d · slotRemember %d · paquetes suprimidos %d · lobby suprimido %d · llamadas de combate %d · intercambiadas %d"),
+	battle_title = pick("Battle notation", "Batalha", "Combate"),
+	battle_line = pick(
+		"%d active battle variant(s); battle hook calls %d, swapped %d, unmatched %d",
+		"%d variação(ões) ativa(s) em batalha; chamadas do hook de batalha %d, trocadas %d, sem correspondência %d",
+		"%d variación(es) activa(s) en combate; llamadas del hook de combate %d, intercambiadas %d, sin coincidencia %d"),
+	battle_variant = pick(
+		"%s: preloaded=%s shadow=%s%s",
+		"%s: pré-carregada=%s sombra=%s%s",
+		"%s: precargada=%s sombra=%s%s"),
 	hooks_warning = pick(
 		"One or more hooks are unavailable; selection falls back to state/INI polling and online suppression may be incomplete.",
 		"Um ou mais hooks estão indisponíveis; a seleção usa fallback por estado/INI e a supressão online pode ficar incompleta.",
@@ -238,7 +248,7 @@ local function load_status()
 	end
 	local hooks = doc.hooks
 	local parsedHooks = {}
-	for _, name in ipairs({ "apply", "remember", "forget", "slotRemember", "buildLocal", "publish" }) do
+	for _, name in ipairs({ "apply", "remember", "forget", "slotRemember", "buildLocal", "publish", "battleOwner" }) do
 		parsedHooks[name] = tostring(hooks[name] or "unknown")
 	end
 	local selection = {}
@@ -270,6 +280,11 @@ local function load_status()
 		slotRememberCalls = tonumber(hooks.slotRememberCalls) or 0,
 		suppressedPackets = tonumber(hooks.suppressedPackets) or 0,
 		suppressedLobbyPublishes = tonumber(hooks.suppressedLobbyPublishes) or 0,
+		battleHook = parsedHooks.battleOwner or "unknown",
+		battleCalls = tonumber(type(doc.battle) == "table" and doc.battle.calls) or 0,
+		battleSwapped = tonumber(type(doc.battle) == "table" and doc.battle.swapped) or 0,
+		battleUnmatched = tonumber(type(doc.battle) == "table" and doc.battle.unmatched) or 0,
+		battleVariants = type(doc.battle) == "table" and type(doc.battle.variants) == "table" and doc.battle.variants or {},
 		selection = selection,
 		collisions = collisions,
 		installed = tonumber(report.installed) or 0,
@@ -365,12 +380,12 @@ local function draw_status_panel()
 		uni2.ui.text(T.hooks_title)
 		local h = ui.status.hooks
 		uni2.ui.text_muted(string.format(T.hooks_line, h.apply, h.remember, h.forget, h.slotRemember,
-			h.buildLocal, h.publish))
+			h.buildLocal, h.publish, h.battleOwner))
 		uni2.ui.text_muted(string.format(T.hooks_calls, ui.status.applyCalls, ui.status.rememberCalls,
 			ui.status.forgetCalls, ui.status.slotRememberCalls, ui.status.suppressedPackets,
-			ui.status.suppressedLobbyPublishes))
+			ui.status.suppressedLobbyPublishes, ui.status.battleCalls, ui.status.battleSwapped))
 		local allOk = h.apply == "ok" and h.remember == "ok" and h.forget == "ok" and h.slotRemember == "ok" and
-			h.buildLocal == "ok" and h.publish == "ok"
+			h.buildLocal == "ok" and h.publish == "ok" and h.battleOwner == "ok"
 		if not allOk then
 			uni2.ui.text_warn(T.hooks_warning)
 		end
@@ -391,6 +406,24 @@ local function draw_status_panel()
 		uni2.ui.text(T.report_title)
 		uni2.ui.text_muted(string.format(T.report_line, ui.status.installed, ui.status.alreadyCurrent,
 			ui.status.removed, ui.status.skipped))
+
+		if #ui.status.battleVariants > 0 or ui.status.battleCalls > 0 then
+			uni2.ui.text(T.battle_title)
+			uni2.ui.text_muted(string.format(T.battle_line, #ui.status.battleVariants,
+				ui.status.battleCalls, ui.status.battleSwapped, ui.status.battleUnmatched))
+			for _, variant in ipairs(ui.status.battleVariants) do
+				local label = tostring(variant.label or "?")
+				local err = tostring(variant.error or "")
+				local suffix = err ~= "" and (" — " .. err) or ""
+				local line = string.format(T.battle_variant, label,
+					variant.preloaded and "yes" or "no", variant.shadowOwner and "yes" or "no", suffix)
+				if err ~= "" then
+					uni2.ui.text_warn("  " .. line)
+				else
+					uni2.ui.text_muted("  " .. line)
+				end
+			end
+		end
 
 		if #ui.status.collisions > 0 then
 			uni2.ui.text_warn(T.collisions_title)

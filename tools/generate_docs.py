@@ -156,9 +156,10 @@ STATES = {
             'edit, reconstruction validated by re-parsing and round-trip, dimension change rejected, revert, '
             'variation package built and validated).',
             '- **UNI2-IM add-on integration = Under investigation**: the hybrid add-on (`menu.lua` + '
-            '`Uni2ModSpritesAddon.dll`) is covered by automated unit tests (including a Lua host-stub menu contract), '
-            'a disposable-layout smoke test and a MinGW i686 PE/export verification; it has not been loaded inside the '
-            'real UNI2-IM host and game in this environment.',
+            '`Uni2ModSpritesAddon.dll`) is covered by automated unit tests (including a Lua host-stub menu contract '
+            'and csel/ava asset tests), a disposable-layout smoke test and a MinGW i686 PE/export verification; its '
+            'background worker, palette hooks and in-memory battle shadow palette owners have not been loaded inside '
+            'the real UNI2-IM host and game in this environment.',
             '- **Validated inside the game = Under investigation**: requires the manual checklist with the real game.',
         ],
         'limits_title': '## Limitations applying to all characters',
@@ -166,9 +167,11 @@ STATES = {
             '- Pixels outside the stored alignment spans are implicitly transparent and cannot be edited in place.',
             '- Image dimensions cannot be changed; new art must fit existing spans.',
             '- Only 8bpp `typeId == 0` inline-span images are written; `.ha6`/`.pat` are read-only.',
-            '- One sprite variant `.cg` is installed per character in UNI2-IM; P1 and P2 cannot wear different '
-            'sprite variants of the same character at the same time.',
-            '- The `.cg` is loaded at character selection; switching a variant takes effect on the next load.',
+            '- The modified sprites are shown only in battle, through an in-memory shadow palette owner, and only for '
+            'each side whose generated palette is active (P1 and P2 can wear different variations of the same '
+            'character); selection, character select, lobby and picker previews stay original.',
+            '- Switching a variation takes effect when the battle palette owner is rebuilt; leave and re-enter the '
+            'match after changing the selection if it was already loaded.',
         ],
         'localized_note': None,
     },
@@ -205,8 +208,9 @@ STATES = {
             'dimensão, reversão, pacote de variação construído e validado).',
             '- **Integração via add-on do UNI2-IM = Em investigação**: o add-on híbrido (`menu.lua` + '
             '`Uni2ModSpritesAddon.dll`) é coberto por testes unitários automatizados (incluindo contrato do menu com '
-            'stub Lua), smoke test em layout descartável e verificação PE/exportações do cross-build MinGW i686; não '
-            'foi carregado dentro do host UNI2-IM e do jogo reais neste ambiente.',
+            'stub Lua e testes de assets csel/ava), smoke test em layout descartável e verificação PE/exportações do '
+            'cross-build MinGW i686; sua thread de trabalho, hooks de paleta e shadow palette owners em memória durante '
+            'a batalha não foram carregados dentro do host UNI2-IM e do jogo reais neste ambiente.',
             '- **Validado dentro do jogo = Em investigação**: exige o checklist manual com o jogo real.',
         ],
         'limits_title': '## Limitações válidas para todos os personagens',
@@ -214,9 +218,11 @@ STATES = {
             '- Píxeis fora dos spans de alinhamento armazenados são implicitamente transparentes e não podem ser editados no local.',
             '- As dimensões da imagem não podem mudar; arte nova precisa caber nos spans existentes.',
             '- Apenas imagens 8bpp `typeId == 0` com spans inline são gravadas; `.ha6`/`.pat` são somente leitura.',
-            '- Um `.cg` de variação é instalado por personagem no UNI2-IM; P1 e P2 não podem usar variações de sprite '
-            'diferentes do mesmo personagem ao mesmo tempo.',
-            '- O `.cg` é carregado na seleção de personagem; trocar a variação vale no próximo carregamento.',
+            '- Os sprites modificados aparecem somente em batalha, por meio de um shadow palette owner em memória, e '
+            'somente para cada lado cuja paleta gerada está ativa (P1 e P2 podem usar variações diferentes do mesmo '
+            'personagem); seleção, seleção de personagem, lobby e prévia do picker continuam originais.',
+            '- Trocar de variação vale quando o palette owner da batalha é reconstruído; saia e entre novamente na '
+            'partida após mudar a seleção se ela já estava carregada.',
         ],
         'localized_note': ('> Documento em português (pt-BR). A versão canônica em inglês está em '
                            '[../CHARACTER_COMPATIBILITY.md](../CHARACTER_COMPATIBILITY.md). Nomes de arquivos, '
@@ -255,8 +261,9 @@ STATES = {
             'round-trip, rechazo de cambio de dimensión, reversión, paquete de variación construido y validado).',
             '- **Integración mediante add-on de UNI2-IM = En investigación**: el add-on híbrido (`menu.lua` + '
             '`Uni2ModSpritesAddon.dll`) está cubierto por pruebas unitarias automatizadas (incluido el contrato del menú '
-            'con stub Lua), una prueba smoke en un layout desechable y verificación PE/exportaciones del cross-build '
-            'MinGW i686; no se cargó dentro del host UNI2-IM y el juego reales en este entorno.',
+            'con stub Lua y pruebas de assets csel/ava), una prueba smoke en un layout desechable y verificación '
+            'PE/exportaciones del cross-build MinGW i686; su hilo de trabajo, hooks de paleta y shadow palette owners '
+            'en memoria durante la batalla no se cargaron dentro del host UNI2-IM y el juego reales en este entorno.',
             '- **Validado dentro del juego = En investigación**: requiere la lista de verificación manual con el juego real.',
         ],
         'limits_title': '## Limitaciones comunes a todos los personajes',
@@ -264,9 +271,11 @@ STATES = {
             '- Los píxeles fuera de los spans de alineación almacenados son implícitamente transparentes y no se pueden editar en el lugar.',
             '- Las dimensiones de la imagen no se pueden cambiar; el arte nuevo debe caber en los spans existentes.',
             '- Solo se escriben imágenes 8bpp `typeId == 0` con spans inline; `.ha6`/`.pat` son de solo lectura.',
-            '- Se instala un `.cg` de variación por personaje en UNI2-IM; P1 y P2 no pueden usar variantes de sprite '
-            'distintas del mismo personaje al mismo tiempo.',
-            '- El `.cg` se carga en la selección de personaje; cambiar la variante surte efecto en la próxima carga.',
+            '- Los sprites modificados se muestran solo en batalla, mediante un shadow palette owner en memoria, y solo '
+            'para cada lado cuya paleta generada está activa (P1 y P2 pueden usar variaciones distintas del mismo '
+            'personaje); selección, selección de personaje, lobby y vista previa del picker siguen originales.',
+            '- Cambiar de variación surte efecto cuando se reconstruye el palette owner de la batalla; salga y vuelva a '
+            'entrar en la partida tras cambiar la selección si ya estaba cargada.',
         ],
         'localized_note': ('> Documento en español (es). La versión canónica en inglés está en '
                            '[../CHARACTER_COMPATIBILITY.md](../CHARACTER_COMPATIBILITY.md). Los nombres de archivos, '

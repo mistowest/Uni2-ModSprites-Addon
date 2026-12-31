@@ -43,8 +43,10 @@ No se incluyen archivos del juego, sprites extraídos ni binarios propietarios e
   ella (`palette_applied`); las discrepancias se rechazan como `palette_mismatch` / `palette_inconsistent`.
 - **Paquetes de variación (Tipo B)**: manifiesto formato 2 — `manifest.json` (`uni2-sprite-variant`) + `chrNNN.cg`
   reconstruido + `palette.pal` opcional, con metadatos de sprites, flags de seguridad, lista de destinos permitidos
-  y hashes; validados antes de instalar/preparar en `UNI2-IM/Palettes`. Los paquetes heredados formato 1 (con PNG
-  editados) siguen siendo legibles y `tools/assemble_mod.py` los compila al formato 2.
+  y hashes; validados antes de instalar/preparar en `UNI2-IM/Packs/ModSprites/<Personaje>/<Variación>/` con la paleta
+  generada en `UNI2-IM/Palettes/<Personaje>/<Variación>.pal`. Los paquetes opcionales derivados `csel`/`ava` (cuando
+  hay plantillas originales) se validan con hash/tamaño. Los paquetes heredados formato 1 (con PNG editados) siguen
+  siendo legibles y `tools/assemble_mod.py` los compila al formato 2.
 - **Exportación de diagnósticos**: `uni2-sprite diagnostics export` / MCP `diagnostics_export` (y el botón
   **Diagnostics** del add-on) escriben un paquete genérico de diagnósticos orientado a IA para cualquier personaje:
   `.pal` de diagnóstico contado, mapa de índices usados, vista general de sprites, máscaras 1-bit por índice, CSV
@@ -63,17 +65,20 @@ No se incluyen archivos del juego, sprites extraídos ni binarios propietarios e
 - **Automatización Lua**: Lua 5.4 de solo lectura en sandbox (`app.*`, `log`, `fail`, límites; sin
   `os`/`io`/`package`/`debug`).
 - **Add-on híbrido de UNI2-IM**: `addon.ini` + `menu.lua` (UI Lua) + `Uni2ModSpritesAddon.dll` (API de add-ons v7)
-  escanean `UNI2-IM/Packs/ModSprites/<Personaje>/<Variación>/`, validan paquetes Tipo B y generan una
-  `<Variación>.pal` seleccionable por paquete válido en `UNI2-IM/Palettes/<Personaje>/` sin sobrescribir paletas no
-  relacionadas. Elegir esa paleta generada en el menú normal de paletas del juego se enlaza con el `chrNNN.cg`
-  correspondiente materializado en `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`; las paletas stock/ajenas eliminan el
-  override gestionado, y las paletas generadas se suprimen del intercambio online de paleta/lobby. La ventana
-  **Sprite Variations — Status** (`F1 -> Mod`) es una vista de solo lectura de estado/diagnósticos de paquetes,
-  estado/colisiones de paletas, contadores de hooks, selección local y último informe de aplicación; tiene toggle
-  **Enabled**, **Refresh packages** y un botón **Diagnostics** por variación (`diagnostics.request`) exportado en un
-  hilo de trabajo en segundo plano de baja prioridad. Las solicitudes se sondean (~400 ms) y se aplican en vivo sin
-  reiniciar el juego. Probado por unidad/contrato/smoke y verificado por PE; carga dentro del juego real, hooks de
-  paleta y supresión online pendientes de verificación manual.
+  escanean `UNI2-IM/Packs/ModSprites/<Personaje>/<Variación>/` en un hilo de trabajo propio, validan paquetes Tipo B
+  (archivo de batalla + `csel`/`ava` opcionales) y generan una `<Variación>.pal` seleccionable por paquete válido en
+  `UNI2-IM/Palettes/<Personaje>/` sin sobrescribir paletas no relacionadas. Elegir esa paleta generada en el menú
+  normal de paletas del juego activa la variación para ese lado; en batalla el add-on intercambia el `chrNNN.cg`
+  correspondiente en memoria mediante un **shadow palette owner** por lado (P1 y P2 pueden usar variaciones distintas
+  del mismo personaje) y nunca escribe `.cg` en `UNI2-IM/Mods/`. Selección, selección de personaje, lobby y vista
+  previa del picker siempre muestran los sprites originales; las paletas stock/ajenas mantienen el archivo original,
+  y las paletas generadas se suprimen del intercambio online de paleta/lobby. La ventana **Sprite Variations —
+  Status** (`F1 -> Mod`) es una vista de solo lectura de estado/diagnósticos de paquetes, estado/colisiones de
+  paletas, contadores de hooks y batalla, estado de precarga/shadow owner por variante, selección local y último
+  informe de aplicación; tiene toggle **Enabled**, **Refresh packages** y un botón **Diagnostics** por variación
+  (`diagnostics.request`) exportado en un hilo de diagnósticos en segundo plano de baja prioridad. Las solicitudes se
+  aplican en vivo sin reiniciar el juego. Probado por unidad/contrato/smoke y verificado por PE; carga dentro del
+  juego real, hooks de paleta, renderizado del shadow owner y supresión online pendientes de verificación manual.
 - **Build del Mod**: `tools/assemble_mod.py`, objetivo CMake `uni2-mod`, `tools/build_mod.ps1` y flujo `inbox/`:
   coloque paquetes de personaje validados en `inbox/` y construya la carpeta/zip del Mod con el add-on híbrido en
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/` sin tocar `data/` del juego.
@@ -189,7 +194,7 @@ La versión canónica en inglés está en [README.md](README.md) y en [docs/](do
 | [FORMAT_SUPPORT.md](docs/es/FORMAT_SUPPORT.md) | matriz de soporte `.cg/.pal/.pat/.ha6` |
 | [SPRITE_EXTRACTION.md](docs/es/SPRITE_EXTRACTION.md) | pipeline de extracción |
 | [SPRITE_RECONSTRUCTION.md](docs/es/SPRITE_RECONSTRUCTION.md) | reconstrucción y reglas de seguridad |
-| [PALETTE_INTEGRATION.md](docs/es/PALETTE_INTEGRATION.md) | formatos de paleta, override `.pal` de paquete e integración mediante add-on híbrido de UNI2-IM |
+| [PALETTE_INTEGRATION.md](docs/es/PALETTE_INTEGRATION.md) | formatos de paleta, paletas generadas, shadow owners de batalla e integración mediante add-on híbrido de UNI2-IM |
 | [PALETTE_STUDIO.md](docs/es/PALETTE_STUDIO.md) | PAL Color Studio planificado y brechas actuales |
 | [EDITOR_GUIDE.md](docs/es/EDITOR_GUIDE.md) | uso del editor de escritorio |
 | [PROJECT_FORMAT.md](docs/es/PROJECT_FORMAT.md) | formato del directorio de proyecto |
@@ -223,8 +228,8 @@ La versión canónica en inglés está en [README.md](README.md) y en [docs/](do
   Tipo B.
 - `tools/check_repo.py` y `tools/validate_skills.py` se ejecutan en CI y localmente.
 - Aún no verificado: carga del add-on dentro del host UNI2-IM real, ejecución de binarios Windows aquí,
-  selección por menú/renderizado/reproducción dentro del juego en ejecución, ejecución de la CI de Windows.
-  Seguimiento en [ROADMAP.md](docs/es/ROADMAP.md).
+  selección por menú/renderizado/reproducción dentro del juego en ejecución (incluida la creación del shadow palette
+  owner), ejecución de la CI de Windows. Seguimiento en [ROADMAP.md](docs/es/ROADMAP.md).
 
 ## Autor y licencia
 

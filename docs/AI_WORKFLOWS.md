@@ -37,7 +37,9 @@ only schema-validated tools from the shared core. Write and install steps requir
 1. Complete at least one saved sprite edit (existing edits can be re-imported with `bundle_import`; inspect
    first and use `dry_run=true`).
 2. `variation_build` with `output_root`, variation `id` and `name`, optional `palette_override` (custom `.pal`)
-   and `overwrite` if replacing.
+   and `overwrite` if replacing. When the project has optional `csel`/`ava` templates (from `project_create`
+   `csel_path`/`ava_path` or inferred from the game layout), matching battle edits are also derived into the
+   optional `sprites/csel_chrNNN.cg`/`sprites/ava_chrNNN.cg` assets.
 3. `variation_validate` on `<output_root>/<CharacterFolder>/<Name>`.
 4. Optionally `variation_list` against `<uni2_im_root>` (returns installed variations and backups).
 5. Install with `variation_install` (`confirm=true` only after the user authorizes it; `overwrite=true` replaces
@@ -45,16 +47,19 @@ only schema-validated tools from the shared core. Write and install steps requir
    `confirm=true`.
 6. For in-game use with the add-on, confirm `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`
    is installed. The add-on generates a selectable `<Variation>.pal` under `UNI2-IM/Palettes/<CharacterFolder>/` for
-   each valid package; choose that palette in the normal in-game palette menu to activate the matching
-   `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` live (stock/foreign/empty selections remove the managed `.cg`). Open
-   `F1 -> Mod -> Sprite Variations — Status` for the read-only package/palette/hook/collision status view, the
-   `Enabled` toggle and **Refresh packages**; no game restart is needed. Reload the character if it was already
-   loaded. In the same menu, **Diagnostics** exports a diagnostics folder for a valid variation.
+   each valid package; choose that palette in the normal in-game palette menu to activate the matching variation
+   for that side. In battle the add-on swaps the package `chrNNN.cg` in memory through a shadow palette owner; no
+   `.cg` is written to `UNI2-IM/Mods/`. Stock/foreign/empty selections keep the original sprites, selection/lobby
+   previews always stay original, and each P1/P2 side follows its own active palette. Open
+   `F1 -> Mod -> Sprite Variations — Status` for the read-only package/palette/hook/battle/collision status view,
+   the `Enabled` toggle and **Refresh packages**; no game restart is needed. Leave and re-enter the match after
+   switching if it was already loaded. In the same menu, **Diagnostics** exports a diagnostics folder for a valid
+   variation.
 7. For local distribution, drop the package (or a zip of it) into `inbox/` and run the Mod assembly
    (`tools/assemble_mod.py` / `uni2-mod` target); see [MOD_BUILDING.md](MOD_BUILDING.md).
 
-**Limitation:** in-game appearance/selection has not been verified in the running game in this environment.
-Use the manual in-game checklist in [MOD_BUILDING.md](MOD_BUILDING.md).
+**Limitation:** in-game appearance/selection and shadow palette owner rendering have not been verified in the
+running game in this environment. Use the manual in-game checklist in [MOD_BUILDING.md](MOD_BUILDING.md).
 
 ## Workflow 4 — Batch edit a character
 

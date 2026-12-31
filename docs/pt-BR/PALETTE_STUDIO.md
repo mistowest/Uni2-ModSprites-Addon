@@ -21,10 +21,11 @@
   bytes em `Palettes/<Character>/<Variation>.pal` a partir do `palette.pal` (preferido) ou da paleta embutida do
   `.cg` (índice 0 normalizado para stock, alpha forçado opaco); colisões com `.pal` não relacionados ou
   modificados bloqueiam aquele pacote e são preservadas. Selecionar a paleta gerada no menu normal de paletas do
-  jogo ativa o override `Mods/data/chrNNN/chrNNN.cg` correspondente através de hooks locais de seleção; seleções
-  stock/estrangeiras/vazias removem o `.cg` gerenciado. Paletas geradas são suprimidas do compartilhamento online
-  de paleta/lobby. A janela de status também oferece uma exportação **Diagnostics** por variação válida (veja
-  [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
+  jogo ativa a variação correspondente para aquele lado; em batalha o add-on troca o `chrNNN.cg` do pacote em
+  memória através de um proprietário de paleta sombra (nenhum `.cg` é gravado em `Mods/`), enquanto seleções
+  stock/estrangeiras/vazias mantêm o arquivo original e prévias de seleção/lobby permanecem originais. Paletas geradas
+  são suprimidas do compartilhamento online de paleta/lobby. A janela de status também oferece uma exportação
+  **Diagnostics** por variação válida (veja [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
 
 ## Lacunas conhecidas (ainda não implementadas)
 

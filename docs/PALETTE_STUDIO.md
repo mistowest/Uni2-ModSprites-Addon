@@ -19,9 +19,11 @@
   palette at `Palettes/<Character>/<Variation>.pal` from `palette.pal` (preferred) or the `.cg` embedded palette
   (index 0 normalized to stock, alpha forced opaque); unrelated or modified `.pal` collisions block that package
   and are preserved. Selecting the generated palette in the normal in-game palette menu activates the matching
-  `Mods/data/chrNNN/chrNNN.cg` override through local selection hooks; stock/foreign/empty selections remove the
-  managed `.cg`. Generated palettes are suppressed from online palette/lobby sharing. The status window also offers
-  a **Diagnostics** export per valid variation (see [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
+  variation for that side; in battle the add-on swaps the package `chrNNN.cg` in memory through a shadow palette
+  owner (no `.cg` is written to `Mods/`), while stock/foreign/empty selections keep the original archive and
+  selection/lobby previews stay original. Generated palettes are suppressed from online palette/lobby sharing.
+  The status window also offers a **Diagnostics** export per valid variation (see
+  [DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).
 
 ## Known gaps (not yet implemented)
 

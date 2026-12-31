@@ -28,4 +28,4 @@ Execução: `uni2-sprite-audit` (headless, projeto descartável por personagem, 
 | Integração via add-on do UNI2-IM | Em investigação (testes unitários/smoke; não carregado dentro do jogo aqui) |
 | Validação dentro do jogo | Em investigação |
 
-Teste manual pendente: instalar o add-on e uma variação, abrir o jogo, confirmar no log do add-on a variação ativa e a instalação de `Mods/data/chrNNN/chrNNN.cg`, e então verificar seleção, animações, transparência e recarga. Checklist em `docs/MOD_BUILDING.md`.
+Teste manual pendente: instalar o add-on e uma variação, abrir o jogo, selecionar a paleta gerada do personagem, confirmar em `status.json`/no menu a variação de batalha ativa e um shadow owner pré-carregado, e então verificar a renderização em batalha, as prévias originais de seleção/lobby, animações, transparência e sair/entrar novamente na partida. Checklist em `docs/MOD_BUILDING.md`.

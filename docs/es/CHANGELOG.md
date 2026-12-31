@@ -6,6 +6,71 @@ Todos los cambios notables de **Uni2-ModSprites-Addon** (autor: **MrWest**). Voc
 (validado por pruebas automatizadas salvo que se indique), experimental (requiere verificación manual/en el juego
 real), planificado.
 
+## 0.3.0 — 2026-12-31 (pre-lanzamiento)
+
+### Intercambio de sprites solo en batalla mediante propietarios de paleta en sombra en memoria (implementado, verificación en el juego en investigación)
+
+- El add-on ya no copia archivos `.cg` de variación en `UNI2-IM/Mods/data/`. En su lugar, en batalla desvía
+  el wrapper de propietario de paleta del juego en el RVA `0xbf1b0` mediante la API de hooks del host de UNI2-IM. Cuando el propietario de la petición
+  pertenece al slot de jugador 0/1 (resuelto mediante el array de personajes en `0xc65280`, stride `0xbc0`, tabla de paletas
+  `+0x660`, propietario actual `table+4`, personaje del lado `+0x434`, cacheado por propietario y limpiado al cambiar de escena) y
+  ese lado lleva una paleta generada lista, el add-on sustituye un **propietario de paleta en sombra** creado a partir del
+  `.cg` de batalla del paquete validado en memoria con el cargador (`0xa90d0`) e inicializador (`0xa9aa0`) propios del juego,
+  repitiendo la fila de paleta generada para las 16 filas de descriptor y verificando los campos de textura
+  `+0x15048`/`+0x15054` mediante `readMemory` del host. El propietario de la petición y una clave de caché sintética (`>= 0x80000000`,
+  asignada por variante/petición y conservada entre refrescos de variante) se sustituyen solo durante la duración de la
+  llamada original y se restauran con `PaletteRequestSave`; los propietarios que no son de jugador, los lados desconocidos/espectadores y el
+  lado online no local llaman al original sin cambios. Los fallos se capturan, registran e informan, con respaldo al
+  propietario original.
+- Los propietarios en sombra se crean previamente uno por frame durante la escena 15 (`kSceneRoomBattleStart`, la
+  transición VS/carga) y se rearman después de cada creación, con creación diferida en el hook como respaldo. P1 y P2 usan
+  slots de personaje y propietarios de paleta separados, de modo que cada lado puede llevar una variación distinta del mismo personaje.
+  La selección, la selección de personaje, el lobby y las vistas previas del selector de paletas siempre renderizan los sprites originales; la
+  modificación existe solo en batalla mientras la paleta generada está activa para ese lado. Las selecciones stock/ajenas
+  conservan el archivo original.
+- `state.json` sigue en formato 2: los registros de paletas generadas ahora llevan metadatos de batalla opcionales `battleTarget`,
+  `battleSource`, `battleSha256`, `battleSize` y `active`; `files[]` solo enumera overrides heredados gestionados en `Mods/`
+  pendientes de limpieza verificada por hash. `catalog.json` formato 2 marca una variación como `active` solo cuando el registro de estado está
+  `active` y aún coincide con el hash de la paleta generada con metadatos de batalla válidos. `status.json` formato 1 gana
+  `hooks.battleOwner`, `battle.calls`/`swapped`/`unmatched`, `battle.shadowOwners` y `battle.variants[]`
+  (`label`, `characterId`, `characterNumber`, `preloaded`, `bytes`, `shadowOwner`, `error`). `menu.lua` muestra el
+  hook `battleOwner`, contadores de batalla y estado de precarga/sombra/error por variante con redacción actualizada de batalla activa
+  en en/pt-BR/es.
+- Recursos opcionales derivados de selección de personaje/avatar: un proyecto creado con plantillas originales `csel`/`ava`
+  (`--csel`/`--ava`, MCP `csel_path`/`ava_path`, inferidas del diseño de carpetas del juego) construye y valida
+  `sprites/csel_chrNNN.cg` (`data/_csel/csel_chrNNN.cg`) y `sprites/ava_chrNNN.cg`
+  (`grpdat/Network/new/avater/ava_chrNNN.cg`) aplicando las ediciones de batalla coincidentes por nombre de imagen y conservando
+  las imágenes de plantilla sin correspondencia. Hasta tres recursos se validan con hashes/tamaños/destinos/metadatos de sprite; el
+  add-on no materializa `csel`/`ava` (ni ningún `.cg`), así que la selección/lobby permanecen originales; el formato 1 heredado sigue
+  siendo solo de batalla. Nueva prueba unitaria `variant_csel_ava_assets`.
+
+### Hilo de trabajo en segundo plano y runtime del add-on sin bloqueos (implementado, verificación en el juego en investigación)
+
+- Toda la E/S de archivos del add-on y el trabajo pesado de CPU se trasladaron a un único hilo de trabajo en segundo plano (`WorkerThreadProc`, iniciado
+  en `UNI2_AddonInit` con `THREAD_PRIORITY_BELOW_NORMAL`, dirigido por eventos con una espera de 250 ms, despertado por hooks/cambios de escena):
+  `apply.request`/`rescan.request`, lecturas INI (`Data/Palettes.ini`, `Config/Palettes.ini`,
+  `Config/Mod.ini`), detección offline de cambios de slot en INI, cálculo de selección, `applyVariations`, precarga de archivo de batalla
+  y verificación SHA-256, y escrituras de `status.json`. `OnFrame` en el hilo del juego solo drena mensajes de log/toast en cola
+  y resultados de diagnósticos, publica un `LiveSnapshot` ligero (online, en partida, escena,
+  lado local, personaje por lado y paleta llevada) bajo un lock, limpia la caché de propietarios y arma la pasada de precreación
+  al cambiar de escena, y ejecuta la pasada de precreación de la escena 15. Las API de log/toast del host permanecen en el hilo del juego mediante una
+  cola de mensajes.
+- `UNI2_AddonInit` no realiza escaneo/hash pesados síncronos; `UNI2_AddonShutdown` detiene y espera a que termine el hilo de trabajo antes de
+  desactivar los hooks, drena los mensajes, espera al hilo de diagnósticos y elimina los overrides heredados gestionados verificados por hash
+  mientras se conservan los archivos/registros de paletas generadas. Las peticiones de diagnósticos las recoge el hilo de trabajo y se
+  ejecutan en un hilo separado de baja prioridad (una exportación a la vez, unido al cierre).
+- Versión actualizada a `0.3.0` en CMake, CLI, manifiesto del add-on (descripción de `src/addon/addon.ini` actualizada),
+  scripts de empaquetado, índice de esquemas MCP y docs.
+
+### Estado de verificación
+
+- `./scripts/verify.sh` (build de Linux, `ctest` incl. suites de add-on/unidad/MCP/integración, `tools/check_repo.py`,
+  `tools/validate_skills.py`) pasa; el add-on Win32 se compila de forma cruzada con MinGW i686 y pasa
+  `tools/verify_addon.py` (PE32 i386, exporta `UNI2_AddonInit`/`UNI2_AddonShutdown`, importa solo
+  `KERNEL32.dll`/`msvcrt.dll`). La carga en el juego real, la capacidad de respuesta del hilo de trabajo, el comportamiento de hooks, la
+  creación/renderizado del propietario de paleta en sombra, el intercambio P1/P2 por lado, el renderizado original en selección/lobby, la supresión online y Diagnostics
+  siguen **en investigación** pendientes de verificación manual. La build MSVC de Windows la realiza la CI.
+
 ## 0.2.0 — 2026-12-30 (pre-lanzamiento)
 
 ### Diseño `Packs/ModSprites`, paletas seleccionables generadas y hooks locales de selección de paleta (implementado)

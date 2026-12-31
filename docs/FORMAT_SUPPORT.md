@@ -38,23 +38,29 @@ not decoded. Raw non-ASCII names are not emitted directly into JSON (to keep UTF
 - Shift-JIS/CP932 decoding of `.ha6` names.
 - `PPTP` semantics.
 - `.pat` editing (out of scope; never allowed).
-- Any gameplay file (`.txt`, scripts, move data) — never read or written as an edit target. Variation packages reject
-  any asset target other than `data/chrNNN/chrNNN.cg`.
+- Any gameplay file (`.txt`, scripts, move data) — never read or written as an edit target. Variation packages
+  accept only three battle-owned asset targets: `data/chrNNN/chrNNN.cg` (required, first asset),
+  `data/_csel/csel_chrNNN.cg` (optional) and `grpdat/Network/new/avater/ava_chrNNN.cg` (optional); `.pat`,
+  `.ha6` and any other target are rejected.
 
 ## Package layout (Type B)
 
 ```
 <outputRoot>/<CharacterFolder>/<VariantName>/
   manifest.json
-  sprites/<chrNNN>.cg
-  palette.pal             (optional, UNI2-IM palette)
+  sprites/<chrNNN>.cg           (required battle archive, target data/chrNNN/chrNNN.cg)
+  sprites/csel_chrNNN.cg        (optional, target data/_csel/csel_chrNNN.cg)
+  sprites/ava_chrNNN.cg         (optional, target grpdat/Network/new/avater/ava_chrNNN.cg)
+  palette.pal                   (optional, UNI2-IM palette)
 ```
 
-Current packages use manifest format 2 (`manifest.json`, `sprites/<chrNNN>.cg` and optional `palette.pal`).
-Legacy format 1 packages (with edited `sprites/<NNNN>.png` previews) remain readable by validation and
+Current packages use manifest format 2 (`manifest.json`, `sprites/...` assets and optional `palette.pal`). The
+optional `csel`/`ava` archives are derived from optional original templates supplied when the project was created
+(`--csel`/`--ava`): matching edits are applied to their images while every unmatched image from the template is
+preserved. Legacy format 1 packages (with edited `sprites/<NNNN>.png` previews) remain readable by validation and
 `tools/assemble_mod.py` compiles them to manifest format 2 before staging under
-`UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`. No `.png` files are accepted under `Packs/ModSprites` or
-`Palettes` in the output.
+`UNI2-IM/Packs/ModSprites/<Character>/<Variation>/`; format 1 is battle-only. No `.png` files are accepted under
+`Packs/ModSprites` or `Palettes` in the output.
 
 Installed UNI2-IM layout (when the user confirms installation):
 
@@ -69,16 +75,20 @@ For each valid package the hybrid add-on generates one selectable counted UNI2-I
 otherwise from the `.cg` embedded palette with index 0 normalized to `(0,140,74,255)` and alpha forced opaque.
 Identical existing palettes are adopted, previously managed palettes are refreshed only when unchanged, and any
 unrelated or modified `.pal` collision blocks that package and preserves the file. The current add-on never
-installs `Mods/data/<chrNNN>/<chrNNN>.pal`; legacy managed `Mods` `.pal` overrides from state format 1 are removed
-hash-verified during migration.
+installs `Mods/data/<chrNNN>/<chrNNN>.pal` or `.cg`; legacy managed `Mods` `.pal`/`.cg` overrides from state format
+1 (or older format 2 state) are removed hash-verified during migration/apply.
 
 The hybrid UNI2-IM add-on (`UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}`)
-captures the local in-game palette selection (hooks on `PaletteChoice::Apply`/`RememberFor`/`ForgetFor` plus
-INI/worn polling) and copies the matching `sprites/<chrNNN>.cg` to `Mods/data/<chrNNN>/<chrNNN>.cg` only while a
-ready generated palette is selected; stock, foreign or empty selections remove the managed `.cg`. It writes
-`catalog.json` and `status.json` for the read-only `F1 -> Mod` **Sprite Variations — Status** window and tracks
-managed `.cg` files and generated palettes in `UNI2-IM/Addons/Uni2-ModSprites-Addon/state.json` format 2;
-pre-existing unmanaged `.cg` files are never overwritten. Generated palettes are suppressed from online
-palette/lobby sharing and only the local side may activate a `.cg` online. Each valid variation has a
-**Diagnostics** button exporting a diagnostics folder under the add-on directory (see
-[DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)). See [PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md).
+captures the local in-game palette selection (hooks on `PaletteChoice::Apply`/`RememberFor`/`ForgetFor` and
+`ColourSlotMemory::Remember` plus INI/worn polling) and, during battle only, swaps the matching validated
+`sprites/<chrNNN>.cg` in memory through a shadow palette owner for the side wearing that ready generated palette
+(see [PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md)). Stock, foreign or empty selections, non-player owners and
+the non-local online side keep the original archive; selection, character select, lobby and picker previews always
+stay original, and the optional `csel`/`ava` archives are validated but never materialized. P1 and P2 resolve per
+character slot/owner, so each side can wear a different variation of the same character. A single background
+worker thread scans packages, verifies SHA-256, generates palettes, preloads selected battle archives and writes
+`catalog.json`/`status.json`/`state.json` format 2 (palette records include `battleTarget`, `battleSource`,
+`battleSha256`, `battleSize`, `active`); pre-existing unmanaged files are never overwritten or removed. Generated
+palettes are suppressed from online palette/lobby sharing and only the local side may activate a variation online.
+Each valid variation has a **Diagnostics** button exporting a diagnostics folder under the add-on directory (see
+[DIAGNOSTICS_EXPORT.md](DIAGNOSTICS_EXPORT.md)).

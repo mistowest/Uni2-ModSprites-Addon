@@ -17,12 +17,14 @@ Uni2-ModSprites-Addon/
       Uni2-ModSprites-Addon/
         addon.ini                 UNI2-IM add-on manifest (API v7)
         menu.lua                  status/diagnostics window (UNI2-IM Lua UI)
-        Uni2ModSpritesAddon.dll   native add-on: catalog, generated palettes, hooks and .cg bridging
+        Uni2ModSpritesAddon.dll   native add-on: worker thread, catalog, generated palettes, battle shadow owners
     Packs/
       ModSprites/
         <CharacterFolder>/<VariationName>/
           manifest.json           Type B variation package (manifest format 2; legacy format 1 readable)
-          sprites/<chrNNN>.cg     full rebuilt sprite archive
+          sprites/<chrNNN>.cg     full rebuilt battle sprite archive
+          sprites/csel_chrNNN.cg  optional derived character-select archive (validated, not materialized)
+          sprites/ava_chrNNN.cg   optional derived network avatar archive (validated, not materialized)
           palette.pal             optional palette shipped with the variation
     Palettes/
       <CharacterFolder>/<VariationName>.pal   generated selectable palette for each valid variation
@@ -45,29 +47,37 @@ Uni2-ModSprites-Addon/
   bytes is adopted as current; a prior managed palette whose bytes still match `state.json` is refreshed; any
   other existing or modified `.pal` blocks that package (`paletteBlocked`), preserves the file and is reported
   in `catalog.json`, `status.json` and the menu. When disabled, the add-on removes only hash-verified generated
-  palettes and managed `.cg` overrides it owns.
-- Choosing the generated `<VariationName>.pal` in the game's own palette menu makes the add-on install the
-  matching package `sprites/chrNNN.cg` at `UNI2-IM/Mods/data/chrNNN/chrNNN.cg`, where UNI2-IM's existing
-  file-override layer picks it up. Selection is captured locally by hooks on `PaletteChoice::Apply`,
-  `RememberFor` and `ForgetFor` (with an INI/worn polling fallback) and only the matching variation activates.
-  A stock/foreign palette or an empty selection removes the managed `.cg` override; installing a package alone
-  never auto-activates a sprite `.cg`. The legacy `Variation` selector setting is ignored; an explicit
-  `variationSelector` in `ApplyOptions` remains for tooling/tests only.
-- **Online and lobby safety:** during online play only the local side (0 or 1) may activate a variation `.cg`;
+  palettes it owns and cleans legacy managed `Mods/` overrides recorded in `state.json`.
+- Choosing the generated `<VariationName>.pal` in the game's own palette menu activates the matching variation
+  for that side. Nothing is copied to `UNI2-IM/Mods/`: the battle sprite swap happens entirely in memory. The
+  add-on preloads and SHA-256-verifies the package `sprites/chrNNN.cg` on its worker thread, and in battle its
+  hook on the game's palette-owner wrapper (RVA `0xbf1b0`) substitutes a **shadow palette owner** built from the
+  package `.cg` with the game's own loader (`0xa90d0`) and initializer (`0xa9aa0`) only for the side whose
+  generated palette is active. Selection, character select, lobby and picker previews always render the original
+  sprites. Selection is captured locally by hooks on `PaletteChoice::Apply`, `RememberFor`, `ForgetFor` and
+  `ColourSlotMemory::Remember` (with an INI/worn polling fallback) and only the matching variation activates.
+  A stock/foreign palette or an empty selection deactivates it; installing a package alone never auto-activates
+  a variation. The legacy `Variation` selector setting is ignored; an explicit `variationSelector` in
+  `ApplyOptions` remains for tooling/tests only.
+- **Per-side P1/P2:** shadow owners are resolved per player character slot and palette owner, so P1 and P2 can
+  wear different variations of the same character in the same battle (or one stock and one variation).
+- **Online and lobby safety:** during online play only the local side (0 or 1) may activate a variation;
   spectating or unknown local side activates nothing and there is no INI fallback online. Hooks also prevent
   the generated palettes from being shared in palette packets (`BuildLocal` suppression) or lobby avatar
   publications (`PublishDetour` suppression). Generated palettes and sprites remain local: players without the
   add-on or without that variation keep seeing original palettes and sprites.
 - `menu.lua` adds a **Sprite Variations — Status** window to the UNI2-IM `F1 -> Mod` launcher cards. It is a
   status/diagnostics view, not a selector: it lists packages per character (invalid candidates show their
-  problem, format and palette columns including generated/ready/blocked state), active variations, local
-  palette selection, bridge hook status and counters, the last apply report and palette collisions. Controls are
-  the **Enable local sprite variations** toggle, **Refresh packages** and a per-variation **Diagnostics** button.
-  It writes `Enabled`, `apply.request`, `rescan.request` and `diagnostics.request` (`Character/id|lang`), and
-  ships English, pt-BR and Spanish text. Diagnostics exports run on a low-priority background worker thread;
-  the frame callback only dispatches the request and delivers the finished log line and toast, so the game
-  keeps running while images are encoded. Selection, validation, palette generation and `.cg` materialisation
-  stay in native code.
+  problem, format and palette columns including generated/ready/blocked state), active battle variations, local
+  palette selection, bridge hook status (including `battleOwner`) and counters, battle counters
+  (`calls`/`swapped`/`unmatched`) with per-variant preload/shadow-owner state, the last apply report and palette
+  collisions. Controls are the **Enable local sprite variations** toggle, **Refresh packages** and a
+  per-variation **Diagnostics** button. It writes `Enabled`, `apply.request`, `rescan.request` and
+  `diagnostics.request` (`Character/id|lang`), and ships English, pt-BR and Spanish text. Scanning, validation,
+  palette generation, INI polling, preload/SHA-256 checks and diagnostics exports run off the game thread (a
+  single background worker plus a low-priority diagnostics thread); the frame callback only publishes a
+  lightweight snapshot, drains results and pre-creates shadow owners one per frame during scene 15, so the game
+  keeps running while archives are hashed or images encoded.
 - The release Mod ships **no variation packages** by default because packages embed rebuilt game `.cg` data
   (~30–143 MB each) that must not be committed or redistributed in this repository. Add characters with the
   `inbox/` flow below (your own local build), or build a Mod zip containing your packages.
@@ -91,15 +101,17 @@ Uni2-ModSprites-Addon/
 3. Build the Mod (see below). Every package is validated:
    - **Python structural validation** (`tools/assemble_mod.py`): manifest format 1 or 2 / kind
      `uni2-sprite-variant`, safe slug and folder names, `character.id` = `chrNNN`, safety flags, allowed asset
-     target (`data/chrNNN/chrNNN.cg` only), safe relative paths, sizes, SHA-256 of assets, sprites and palette,
-     sprite metadata (`id`/`width`/`height`) against the `.cg` image bounds, palette parsing, and rejection of
-     unexpected files (for example `.pat`, `.ha6`, scripts or executables). Format 2 rejects PNG files and
-     unknown sprite fields.
+     targets (`data/chrNNN/chrNNN.cg` required first, then optionally `data/_csel/csel_chrNNN.cg` and
+     `grpdat/Network/new/avater/ava_chrNNN.cg`, each kind at most once), safe relative paths, sizes, SHA-256 of
+     assets, sprites and palette, sprite metadata (`id`/`width`/`height`) against the `.cg` image bounds,
+     palette parsing, and rejection of unexpected files (for example `.pat`, `.ha6`, scripts or executables).
+     Format 2 rejects PNG files and unknown sprite fields; legacy format 1 is battle-only.
    - **Authoritative C++ validation** (`uni2-sprite package validate`) when the CLI is available: re-parses the
      `.cg`, re-checks sprite metadata, palette shape and target restrictions; legacy format 1 also verifies the
      PNG hash/decode/pixel round-trip.
-4. Valid inputs are compiled to manifest format 2 (`manifest.json`, `sprites/chrNNN.cg` and optional
-   `palette.pal`) and copied to `<output>/UNI2-IM/Packs/ModSprites/<CharacterFolder>/<VariationName>/`.
+4. Valid inputs are compiled to manifest format 2 (`manifest.json`, `sprites/chrNNN.cg`, optional
+   `sprites/csel_chrNNN.cg`/`sprites/ava_chrNNN.cg` and optional `palette.pal`) and copied to
+   `<output>/UNI2-IM/Packs/ModSprites/<CharacterFolder>/<VariationName>/`.
    The assembler also writes the generated selectable palette to
    `<output>/UNI2-IM/Palettes/<CharacterFolder>/<VariationName>.pal` using the same byte format as the native
    add-on. Existing variations are skipped unless `--overwrite` is used; an unrelated existing `.pal` is never
@@ -212,17 +224,22 @@ add-on files from `-BuildDir`.
 
 **Verification status.** The native logic is unit-tested on Linux (`addon_apply_variation`,
 `addon_catalog_and_none_selector`, `addon_palette_override`, `addon_palette_collisions_and_adoption`,
-`addon_legacy_state_migration_and_cleanup`, `addon_diagnostics_export`), the Lua menu contract is exercised
-with a Lua 5.4 host stub (`addon_menu_lua_contract`), the add-on is checked with a smoke test against a
-disposable UNI2-IM layout, and it is cross-compiled for Win32 with MinGW i686 with `tools/verify_addon.py`
-confirming its exports/imports. Because the hybrid manifest uses `Entry = menu.lua`, the Lua script loads
+`addon_legacy_state_migration_and_cleanup`, `addon_diagnostics_export`, `variant_csel_ava_assets`), the Lua menu
+contract is exercised with a Lua 5.4 host stub (`addon_menu_lua_contract`), the add-on is checked with a smoke
+test against a disposable UNI2-IM layout, and it is cross-compiled for Win32 with MinGW i686 with
+`tools/verify_addon.py` confirming its exports/imports (PE32 i386, `UNI2_AddonInit`/`UNI2_AddonShutdown`, imports
+only `KERNEL32.dll`/`msvcrt.dll`). Because the hybrid manifest uses `Entry = menu.lua`, the Lua script loads
 before the native DLL and a Lua runtime/syntax error would prevent the DLL from loading; `tools/check_repo.py`,
-CI and the unit contract validate the script. The inline game hooks (`PaletteChoice::Apply`,
-`RememberFor`, `ForgetFor`, `BuildLocal`, lobby `Publish`) are statically verified against the installed
-UNI2-IM binary and exercised only through unit/test seams; live in-game selection, wear/clear, online
-suppression and lobby behaviour still require manual testing in the real game. An MSVC build and an in-game
-test were **not** executed in the development environment (Linux, no Visual Studio); the GitHub Actions `Mod`
-job builds the add-on on a Windows runner. Report any workflow failure as an issue with the run log.
+CI and the unit contract validate the script. The runtime adds a single background worker thread (event-driven,
+`THREAD_PRIORITY_BELOW_NORMAL`, 250 ms wait) that owns scanning, validation, INI polling, palette writes,
+catalog/status writes and battle archive preload/SHA-256, plus scene-15 shadow-owner pre-creation on the frame
+callback. The palette-selection hooks (`PaletteChoice::Apply`, `RememberFor`, `ForgetFor`,
+`ColourSlotMemory::Remember`, `BuildLocal`, lobby `Publish`) and the battle owner hook at `0xbf1b0` (with the
+game's loader `0xa90d0` and initializer `0xa9aa0`) are statically verified against the installed binaries and
+exercised only through unit/test seams. Live in-game selection/wear/clear, shadow owner rendering per side,
+online suppression and lobby behaviour still require manual testing in the real game. An MSVC build and an
+in-game test were **not** executed in the development environment (Linux, no Visual Studio); the GitHub Actions
+`Mod` job builds the add-on on a Windows runner. Report any workflow failure as an issue with the run log.
 
 ## GitHub Actions release pipeline
 
@@ -238,11 +255,11 @@ job builds the add-on on a Windows runner. Report any workflow failure as an iss
 To publish a release:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
-Or run **Build and Release** manually from the Actions tab and optionally provide a tag (for example `v0.2.0`)
+Or run **Build and Release** manually from the Actions tab and optionally provide a tag (for example `v0.3.0`)
 in the `tag` input; leave it empty to only build artifacts. Published releases are always marked **pre-release**
 (not latest) while the project is under test. `ci.yml` builds and tests Linux/Windows on every push
 and pull request, builds the Win32 add-on on Windows and verifies the DLL, and builds the AppImage on Linux.
@@ -254,26 +271,30 @@ and pull request, builds the Win32 add-on on Windows and verifies the DLL, and b
 2. Extract the Mod zip into that directory, merging folders. It adds
    `UNI2-IM/Addons/Uni2-ModSprites-Addon/`, `UNI2-IM/Packs/ModSprites/` and generated palettes under
    `UNI2-IM/Palettes/`; it does not overwrite UNI2-IM binaries or unrelated `.pal` files.
-3. Start the game. UNI2-IM loads the add-on automatically; the DLL scans `UNI2-IM/Packs/ModSprites/`, writes
-   `catalog.json` and `status.json` next to itself, generates/refreshes one `<VariationName>.pal` per valid
-   package under `UNI2-IM/Palettes/<CharacterFolder>/` (never touching unrelated palettes) and installs the
-   `.cg` override only after a local palette selection matches a variation. UNI2-IM's own file watcher then
-   picks up the override.
+3. Start the game. UNI2-IM loads the add-on automatically; the DLL's worker scans `UNI2-IM/Packs/ModSprites/`,
+   writes `catalog.json` and `status.json` next to itself, generates/refreshes one `<VariationName>.pal` per
+   valid package under `UNI2-IM/Palettes/<CharacterFolder>/` (never touching unrelated palettes) and preloads
+   the battle archive for the selected variation. No `.cg` is ever written to `UNI2-IM/Mods/`; legacy managed
+   overrides recorded in `state.json` are removed hash-verified.
 4. Open the game's palette menu and choose the generated `<VariationName>.pal` palette for the character.
-   The add-on hooks record the local palette choice and materialise
-   `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` for the matching variation; choosing a stock/foreign palette or
-   clearing the palette removes the managed `.cg` override. With no selection, no sprite override is active.
+   The add-on hooks record the local palette choice and activate the matching variation for that side; choosing a
+   stock/foreign palette or clearing the palette deactivates it. With no selection, no variation is active and
+   the character stays stock. The modification appears only in battle; selection, character select, lobby and
+   picker previews stay original.
 5. Open the `F1 -> Mod` launcher cards and the **Sprite Variations — Status** window to inspect packages,
-   active variations, generated palettes, palette collisions, the current local palette selection, bridge hook
-   status/counters and the last apply report. **Enable local sprite variations** toggles the add-on (disabling
-   removes managed `.cg` overrides and generated palettes), **Refresh packages** rescans `Packs/ModSprites/`,
-   and the per-variation **Diagnostics** button requests a background export under
-   `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`. Selection changes and
-   requests are applied live without restarting the game (poll interval about 400 ms).
-6. If the character is already loaded, reload it or re-enter training/versus so the new `.cg` is read.
-7. Install only Type B packages you trust: the add-on materialises whatever valid `.cg` and generated palette
-   are inside a package. Generated palettes and `.cg` overrides stay local to this installation; online players
-   without the add-on or variation see stock palettes and sprites.
+   active battle variations, generated palettes, palette collisions, the current local palette selection, bridge
+   hook status/counters, battle counters and per-variant preload/shadow-owner state, the last apply report and
+   any battle errors. **Enable local sprite variations** toggles the add-on (disabling removes generated palettes
+   it owns and cleans legacy managed overrides), **Refresh packages** rescans `Packs/ModSprites/`, and the
+   per-variation **Diagnostics** button requests a background export under
+   `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`. Selection changes and requests
+   are applied live without restarting the game.
+6. If the character is already loaded in a match, leave and re-enter training/versus once after changing the
+   selection so the battle palette request is rebuilt with the new side's owner. Shadow owners are prepared in
+   scene 15 (the VS/loading transition) and fall back to on-demand creation on the first battle request.
+7. Install only Type B packages you trust: the add-on loads whatever valid `.cg` battle archive and generated
+   palette are inside a package into memory. Generated palettes and sprites stay local to this installation;
+   online players without the add-on or variation see stock palettes and sprites.
 
 ## Manual in-game verification checklist
 
@@ -291,31 +312,36 @@ Use this checklist after installing a Mod built with your own variation package:
    palettes and hook status. Open `F1 -> Mod -> Sprite Variations — Status`; confirm the package is listed with
    its manifest format, palette source/target and generated status, and that the bridge hooks show `ok`.
 5. Select the generated `<VariationName>.pal` in the game's palette menu for that character. Confirm
-   `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` appears and matches the package's `sprites/chrNNN.cg` SHA-256, that
-   `state.json` (format 2) records the `.cg` under `files` and the generated palette under `palettes`, and that
-   the status window shows the selection and active variation. No `Mods/data/chrNNN/chrNNN.pal` override should
-   be created by the current version; only the generated palette under `Palettes/`.
+   `state.json` (format 2) records the generated palette under `palettes` with `battleTarget`
+   `data/chrNNN/chrNNN.cg`, `battleSource`, `battleSha256`, `battleSize` and `active: true`, that `catalog.json`
+   shows the variation `active`, that no `.cg`/`.pal` was written under `UNI2-IM/Mods/`, and that the status
+   window shows the selection and active battle variation.
 6. Select that character in training/versus and verify the edited sprites render as intended (pixels in the
    poses you changed), transparency outside the sprites is intact, animation playback is normal and other
-   characters are unaffected.
-7. Switch to another generated `<VariationName>.pal` (or a stock/foreign palette) and verify the managed
-   `Mods/data/chrNNN/chrNNN.cg` hash changes or is removed without a restart; reload the character to see it.
-   Verify the "remember/forget" palette paths work too (for example save/load a palette slot in the palette
-   menu, take the palette off, and check the menu/status counters).
-8. Uncheck **Enable local sprite variations** (or set `Enabled = false`) and verify the managed
-   `Mods/data/chrNNN/chrNNN.cg` and generated palettes are removed and the stock character returns after
-   reloading it.
+   characters are unaffected. Check that character select, the lobby and the palette-picker preview still show
+   the original sprites, and that `status.json` `battle.calls`/`battle.swapped` increase while `unmatched`
+   stays for non-player owners and `battle.variants[]` shows the variant preloaded with a shadow owner.
+7. Switch to another generated `<VariationName>.pal` (or a stock/foreign palette), leave and re-enter the match,
+   and verify the rendered sprites change or revert to stock; verify the "remember/forget" palette paths (save/
+   load a palette slot, take the palette off, check the menu/status counters) and that a stock/foreign palette
+   keeps the original sprites in battle.
+8. Uncheck **Enable local sprite variations** (or set `Enabled = false`) and verify the generated palettes owned
+   by the add-on are removed, legacy managed `Mods/` overrides are cleaned, variations deactivate and the stock
+   character returns.
 9. Test package refresh: add or remove a package under `Packs/ModSprites/`, press **Refresh packages**, and
-   confirm the menu list and generated palettes update from the regenerated `catalog.json`/`state.json`.
-10. Test overwrite protection: place an unrelated `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` before startup and
-    verify the add-on logs that it is unmanaged, skips the `.cg` and leaves it untouched. Place an unrelated
-    `UNI2-IM/Palettes/<Character>/<VariationName>.pal` and verify the package is marked palette-blocked and the
-    file is preserved; check the collision appears in the menu.
-11. Test P1 vs P2 and online safety: in local versus select the same character for both players and record the
-    actual shared-`.cg` behaviour. In online/lobby play, verify only the local side (0/1) activates a variation,
-    spectating activates nothing, generated palettes are suppressed from shared palette/lobby publications, and
-    a player without the add-on/variation sees stock palettes and sprites. All of this is **Under investigation**
-    until checked manually in the real game.
+   confirm the menu list, generated palettes and battle variants update from the regenerated
+   `catalog.json`/`state.json`/`status.json`.
+10. Test overwrite protection: place an unrelated `UNI2-IM/Palettes/<Character>/<VariationName>.pal` and verify
+    the package is marked palette-blocked and the file is preserved; check the collision appears in the menu.
+    Place an unrelated `UNI2-IM/Mods/data/chrNNN/chrNNN.cg` and confirm the add-on leaves it untouched (it never
+    writes or removes unmanaged files; an unmanaged override still shadows the original archive, so remove it if
+    testing the in-memory swap cleanly).
+11. Test P1 vs P2 and online safety: in local versus select the same character for both players, give P1 a
+    generated variation and P2 another variation (or stock), and verify each side renders its own active palette
+    independently. In online/lobby play, verify only the local side (0/1) activates a variation, spectating
+    activates nothing, generated palettes are suppressed from shared palette/lobby publications, and a player
+    without the add-on/variation sees stock palettes and sprites. All of this is **Under investigation** until
+    checked manually in the real game.
 12. Record results and screenshots outside the repository; update
     [CHARACTER_COMPATIBILITY.md](CHARACTER_COMPATIBILITY.md) only for entries actually validated.
 13. Press **Diagnostics** for a valid variation and confirm that the game stays responsive (no frozen frames
@@ -329,15 +355,18 @@ Known limitations to check while testing:
 
 - Sprites outside the edited set keep stock art.
 - Pixels outside stored spans cannot be modified; art must fit existing sprites.
-- The add-on applies one `.cg` per character; P1/P2 cannot use different sprite variants of the same character
-  simultaneously.
+- The modified art is shown only in battle, only while the generated palette is active for that side and only
+  through the in-memory shadow owner; character select, lobby, `csel`/`ava` assets and the picker preview stay
+  original by design. A battle already in progress keeps the owner it was built with; leave and re-enter the
+  match after changing the selection.
 - Generated palette files describe the variation's colour row and drive local selection; they never modify
   stock `chrNNN.pal`, `_csel`/`_coloredit` palettes or other characters. In-game palette selection/wear pickup,
-  the online suppression hooks, the Diagnostics button and non-blocking background diagnostics export remain
-  under investigation until manually verified.
+  shadow owner rendering, the online suppression hooks, the Diagnostics button and non-blocking background
+  diagnostics export remain under investigation until manually verified.
 - `.ha6` / `.pat` are untouched; animation names stay Shift-JIS previews.
-- Selection changes are applied live by the add-on, but the `.cg` archive is read when the character is loaded;
-  reload the character (or re-enter training/versus) after switching if it was already loaded.
+- The add-on resolves the battle hook against game/UNI2-IM RVAs (`0xbf1b0`, `0xa90d0`, `0xa9aa0`, character table
+  `0xc65280`); a game update that changes them makes creation fail safely and fall back to the original owner,
+  reported in `status.json` `hooks.battleOwner` / `battle.variants[].error`.
 
 The integration behaviour and honest validation status are in [PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md).
 
@@ -357,9 +386,10 @@ The integration behaviour and honest validation status are in [PALETTE_INTEGRATI
 | Add-on not loaded / API version error | Confirm UNI2-IM is installed and uses add-on API v7, and that `UNI2-IM/Addons/Uni2-ModSprites-Addon/{addon.ini,menu.lua,Uni2ModSpritesAddon.dll}` are present. Check the UNI2-IM log; a Lua error in `menu.lua` also prevents the native DLL from loading because it is the add-on entry script. |
 | Status window says the catalog is unavailable | Confirm `Uni2ModSpritesAddon.dll` loaded (the menu retries `catalog.json` every 2 s) and press **Refresh packages** to request a rescan. |
 | Status window says the catalog format is outdated | `menu.lua` only accepts catalog format 2. Update `Uni2ModSpritesAddon.dll` and `menu.lua` together and press **Refresh packages**. |
-| Character still stock after selecting the generated palette | Confirm a valid package is under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` with its `.pal` generated under `UNI2-IM/Palettes/<Character>/`, check `status.json`/`catalog.json` and the add-on log for hooks, local selection and active variation, ensure no unmanaged `Mods/data/chrNNN/chrNNN.cg` blocked installation, and reload the character after switching. Online only the local side (0/1) activates; spectating/unknown side stays stock. |
+| Character still stock in battle after selecting the generated palette | Confirm a valid package is under `UNI2-IM/Packs/ModSprites/<Character>/<Variation>/` with its `.pal` generated under `UNI2-IM/Palettes/<Character>/`, check `status.json`/`catalog.json` and the add-on log for hooks, local selection, active variation, battle variant `preloaded`/`shadowOwner`/`error` and `battle.swapped`, ensure no unmanaged `.cg` is shadowing the archive, leave and re-enter the match after switching. Online only the local side (0/1) activates; spectating/unknown side stays stock. Selection, character select, lobby and picker previews are original by design; the change shows only in battle. |
 | Package shows `palette blocked` | An existing unrelated or modified `Palettes/<Character>/<Variation>.pal` is in the way. The add-on preserves it and refuses to pair the `.cg`. Remove/move the palette (or rebuild it) and press **Refresh packages**. |
 | A bridge hook shows `unavailable` in the status window | The installed UNI2-IM binary did not match the expected hook signature. Selection falls back to state/INI polling; online palette suppression may be incomplete. Check the add-on log for the hook name and report the UNI2-IM version. |
-| Character renders with stock colours after selecting a variation palette | Confirm the generated palette is the one selected in the game's palette menu and the status window shows that selection and active variation; check that the package's palette row came from `palette.pal` or the `.cg` embedded palette as intended. Reload the character if it was already loaded. In-game palette pickup is under investigation here. |
+| `battleOwner` hook is not ok or `battle.variants[]` shows an error | The palette-owner hook (`0xbf1b0`) or shadow owner creation (`0xa90d0`/`0xa9aa0`, owner texture fields `+0x15048`/`+0x15054`) failed for this game build; the add-on falls back to the original owner. Check the error in `status.json`/the menu and the add-on log (`load X ms, init Y ms`), and report the game version. |
+| Character renders with stock colours after selecting a variation palette | Confirm the generated palette is the one selected in the game's palette menu and the status window shows that selection and active battle variation; check that the package's palette row came from `palette.pal` or the `.cg` embedded palette as intended. The modified sprites appear only in battle; leave and re-enter the match if it was already loaded. In-game palette pickup and shadow-owner rendering are under investigation here. |
 | Diagnostics button produced no folder | Confirm `Uni2ModSpritesAddon.dll` is loaded, check the add-on log for the background export start and completion (or error) lines, and verify the folder under `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`; `diagnostics.request` is consumed immediately and the folder appears when the worker finishes (several seconds for large packages). |
 | Diagnostics export says it is already running | Only one export runs at a time; wait for the completion toast/log line before pressing **Diagnostics** again. |

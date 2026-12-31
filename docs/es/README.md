@@ -29,7 +29,7 @@ Idiomas: [English](../../README.md) · [Português (pt-BR)](../pt-BR/README.md) 
 | [FORMAT_SUPPORT.md](FORMAT_SUPPORT.md) | matriz de soporte de `.cg`, `.pal`, `.pat` y `.ha6` |
 | [SPRITE_EXTRACTION.md](SPRITE_EXTRACTION.md) | pipeline de extracción de sprites |
 | [SPRITE_RECONSTRUCTION.md](SPRITE_RECONSTRUCTION.md) | reconstrucción in-place y reglas de seguridad |
-| [PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md) | formatos de paleta e integración con la lista Palettes de UNI2-IM |
+| [PALETTE_INTEGRATION.md](PALETTE_INTEGRATION.md) | formatos de paleta, paletas generadas, shadow owners de batalla e integración con UNI2-IM |
 | [PALETTE_STUDIO.md](PALETTE_STUDIO.md) | especificación de PAL Color Studio (planificado) y brechas actuales |
 | [CHARACTER_COMPATIBILITY.md](CHARACTER_COMPATIBILITY.md) | matriz de compatibilidad de los 28 personajes (generado) |
 

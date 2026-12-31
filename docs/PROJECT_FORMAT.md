@@ -27,7 +27,7 @@ Paths are fixed; tools compute them relative to the project root, so a project c
 
 ## `project.json`
 
-Written with format 1, generator `Uni2-ModSprites-Addon 0.2.0`. Important fields:
+Written with format 1, generator `Uni2-ModSprites-Addon 0.3.0`. Important fields:
 
 | Field | Meaning |
 |---|---|
@@ -103,7 +103,7 @@ manifest format 2.
 
 | Field | Content |
 |---|---|
-| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.2.0` |
+| `format`, `kind`, `generator` | `2`, `uni2-sprite-variant`, `Uni2-ModSprites-Addon 0.3.0` |
 | `id`, `name`, `version`, `author`, `description` | variation identity; `id` is a slug `[a-z0-9][a-z0-9._-]{0,63}`; `name` is also the folder name and must be a safe Windows folder name |
 | `character` | `{id, name, folder}` |
 | `assets[]` | `{target, path, size, sha256}`; the target must be `data/chrNNN/chrNNN.cg` (`.pat` targets are rejected) and the path is `sprites/chrNNN.cg` |

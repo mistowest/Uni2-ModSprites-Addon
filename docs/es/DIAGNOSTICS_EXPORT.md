@@ -1,4 +1,4 @@
-> Documento en español (es). La versión canónica en inglés está en [../DIAGNOSTICS_EXPORT.md](../DIAGNOSTICS_EXPORT.md). Los nombres de archivos, comandos y rutas no cambian.
+> Documento en español (es). La versión canónica en inglés está en [../DIAGNOSTICS_EXPORT.md](../DIAGNOSTICS_EXPORT.md). Los nombres de archivos, comandos y rutas se mantienen sin cambios.
 
 # Exportación de diagnósticos
 
@@ -18,16 +18,15 @@ nunca modifican el proyecto, el paquete, archivos del juego ni datos de gameplay
   `create_zip`, `zip_path`, `overwrite`, `confirm_overwrite`.
 - **Menú del add-on**: cada variación válida en la ventana **Sprite Variations — Status** tiene un botón
   **Diagnostics** (etiqueta localizada). El botón escribe `<selector>|<language>` en
-  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; el handler nativo en `OnFrame` consume el
-  archivo e inicia un hilo de trabajo en segundo plano de baja prioridad, así que el bucle de frames del
-  juego nunca se bloquea mientras se generan los artefactos. El hilo exporta solo carpeta con
+  `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics.request`; el hilo de trabajo en segundo plano del
+  add-on consume el archivo e inicia un hilo de diagnósticos separado de baja prioridad, así que el bucle de frames del
+  juego nunca se bloquea mientras se generan los artefactos. El hilo de trabajo exporta solo carpeta con
   `paletteMode=original` a
   `UNI2-IM/Addons/Uni2-ModSprites-Addon/diagnostics/<Character>_<Variation>/`; `OnFrame` recoge el
   resultado completado en el hilo del juego para registrarlo en el log y mostrar un toast. Una solicitud
   hecha mientras ya hay una exportación en curso se consume y se ignora con un aviso, y el paquete nunca
   se modifica. El clic del menú, la capacidad de respuesta durante la exportación y la recogida de los
-  archivos dentro del juego están **en investigación** (la exportación síncrona fue reemplazada por el
-  hilo en segundo plano; aún no verificada en el juego en ejecución aquí).
+  archivos dentro del juego están **en investigación** (aún no verificada en el juego en ejecución aquí).
 
 ## Fuentes
 

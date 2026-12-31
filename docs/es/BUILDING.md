@@ -55,15 +55,15 @@ El AppImage abre el editor sin argumentos y también ejecuta directamente la CLI
 servidores MCP incluidos (el despachador carga el entorno empaquetado sin extraer):
 
 ```bash
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage              # editor GTK 3
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage cli --help   # uni2-sprite
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage audit --help # uni2-sprite-audit
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage mcp --list-tools
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage uni2-mcp-variations --list-tools
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage --help       # uso del despachador
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage              # editor GTK 3
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage cli --help   # uni2-sprite
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage audit --help # uni2-sprite-audit
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage mcp --list-tools
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage uni2-mcp-variations --list-tools
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage --help       # uso del despachador
 
 # AppDir completo (también expone usr/share/doc/uni2-modsprites-addon/{docs,skills,knowledge,characters})
-./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage --appimage-extract
+./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage --appimage-extract
 ```
 
 El AppImage usa el editor GTK en modo oscuro de forma predeterminada cuando el escritorio no informa preferencia

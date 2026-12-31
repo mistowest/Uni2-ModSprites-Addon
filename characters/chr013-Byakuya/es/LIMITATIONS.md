@@ -4,5 +4,5 @@
 2. **Dimensiones fijas**: ancho/alto no pueden cambiar y no se pueden crear nuevos spans; el arte nuevo debe caber en los spans existentes (vea `limitation-sparse-spans`).
 3. **Solo 8bpp typeId 0**: las imágenes con otro `typeId`, `bpp`, `copyFlag` o spans superpuestos/fuera de límites se bloquearían (en este personaje: 0 no soportadas, 0 superpuestos, 0 fuera de límites).
 4. **`.ha6`/`.pat` solo lectura**: nunca se escriben; nombres Shift-JIS no decodificados; semántica de `PPTP` desconocida.
-5. **Conflicto P1/P2**: una variación de sprite instala un `chr013.cg` en `Mods/data/chr013/`; si ambos jugadores eligen Byakuya con variaciones de sprite distintas, gana la última selección.
-6. **Recarga**: el `.cg` se carga en la selección de personaje; aplicar/quitar una variación surte efecto en la próxima carga del personaje.
+5. **Intercambio solo en batalla**: los sprites modificados se muestran solo en batalla mediante un shadow palette owner en memoria, solo para cada lado cuya paleta generada está activa (P1 y P2 pueden usar variaciones distintas de Byakuya; selección, selección de personaje, lobby y vista previa del picker siguen originales, y no se escribe ningún `.cg` en `Mods/`).
+6. **Recarga de partida**: cambiar de variación surte efecto cuando se reconstruye el palette owner de la batalla; salga y vuelva a entrar en la partida tras cambiar la selección si ya estaba cargada.

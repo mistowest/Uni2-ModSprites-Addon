@@ -9,8 +9,8 @@ instalaciones requieren `confirm=true`.
 ## 1. Obtener los binarios
 
 - **AppImage de Linux**: descargue `Uni2-ModSprites-Addon-<version>-x86_64.AppImage` y ejecute el servidor MCP
-  incluido directamente con el argumento `mcp` (`./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage mcp --list-tools`),
-  o ejecute un servidor de dominio con `./Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage uni2-mcp-variations --list-tools`.
+  incluido directamente con el argumento `mcp` (`./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage mcp --list-tools`),
+  o ejecute un servidor de dominio con `./Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage uni2-mcp-variations --list-tools`.
   Si su cliente no puede ejecutar dentro del AppImage, extráigalo una vez con `--appimage-extract` y apunte el cliente
   a `squashfs-root/usr/bin/uni2-mcp` (o compile desde el código fuente). La documentación, las skills y la base de
   conocimiento están en `usr/share/doc/uni2-modsprites-addon/` dentro del AppDir extraído y el servidor MCP las
@@ -78,7 +78,7 @@ En el AppImage de Linux, invoque el despachador con `mcp` (o el nombre de un bin
 {
   "mcpServers": {
     "uni2-modsprites-addon": {
-      "command": "/home/you/Uni2-ModSprites-Addon-0.2.0-x86_64.AppImage",
+      "command": "/home/you/Uni2-ModSprites-Addon-0.3.0-x86_64.AppImage",
       "args": ["mcp"]
     }
   }

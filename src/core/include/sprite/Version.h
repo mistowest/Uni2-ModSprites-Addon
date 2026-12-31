@@ -3,8 +3,8 @@
 namespace uni2 {
 
 constexpr const char* kProjectName = "Uni2-ModSprites-Addon";
-constexpr const char* kVersion = "0.2.0";
-constexpr const char* kGenerator = "Uni2-ModSprites-Addon 0.2.0";
+constexpr const char* kVersion = "0.3.0";
+constexpr const char* kGenerator = "Uni2-ModSprites-Addon 0.3.0";
 
 constexpr int kProjectFormat = 1;
 // Current packages embed only full .cg assets and sprite metadata; legacy

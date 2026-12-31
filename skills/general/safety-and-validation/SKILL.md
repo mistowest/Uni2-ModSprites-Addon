@@ -29,8 +29,11 @@ validate before claiming success.
   per-sprite issue against a project, including RGBA diagnostics, outside-span pixels and the `.cg` write probe,
   without modifying the project, bundle or game files. Fact `workflow-bundle-validation`.
 - Installs require explicit `confirm=true` and create timestamped backups under the state directory.
-- Automated tests, the hybrid add-on unit/smoke tests (including the `menu.lua` contract) and static PE checks
-  are **not** in-game validation; in-game status stays *Under investigation*.
+- The native add-on never writes `.cg` or `.pal` files under `UNI2-IM/Mods/`; selected variations are rendered
+  only in battle through in-memory per-side shadow palette owners, and package `csel`/`ava` assets are validated
+  but never materialized. Unrelated `Mods/` files are never overwritten or removed.
+- Automated tests, the hybrid add-on unit/smoke tests (including the `menu.lua` contract and csel/ava asset tests)
+  and static PE checks are **not** in-game validation; in-game status stays *Under investigation*.
 
 ## MCP Tools
 
@@ -75,8 +78,9 @@ validate before claiming success.
 
 - The sandbox cannot prevent a user with filesystem access from editing project files outside the tools.
 - Backup/restore covers installed variation folders, not arbitrary files.
-- In-game behavior (hybrid add-on loading, local palette selection hooks, in-game palette pickup, online
-  suppression, `Mods/data` override pickup, reload timing, P1/P2 conflict) is not verified in this environment.
+- In-game behavior (hybrid add-on loading, background worker responsiveness, local palette selection hooks,
+  battle shadow palette owner rendering/pre-creation, per-side P1/P2 swap, selection/lobby original previews,
+  online suppression, reload timing) is not verified in this environment.
 
 ## Error Handling
 

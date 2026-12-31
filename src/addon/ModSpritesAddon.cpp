@@ -87,6 +87,15 @@ struct PaletteRecord
 	std::string sha256;
 	uint64_t size = 0;
 	std::string source;
+	// Optional battle-archive metadata (added in format 2 without bumping the
+	// format so existing state files keep loading). The .cg itself is never
+	// installed in Mods/; the native runtime loads it from package + battleSource
+	// only for battle rendering while this generated palette is active.
+	std::string battleTarget;
+	std::string battleSource;
+	std::string battleSha256;
+	uint64_t battleSize = 0;
+	bool active = false;
 };
 
 struct State
@@ -302,6 +311,12 @@ bool parseSize(const JsonValue& item, uint64_t& out)
 	return true;
 }
 
+bool hasBattleMetadata(const PaletteRecord& record)
+{
+	return isModsCgTarget(record.battleTarget) && isSafeRelativePath(record.battleSource) &&
+		endsWith(record.battleSource, ".cg") && isHexDigest(record.battleSha256) && record.battleSize > 0;
+}
+
 bool loadState(const std::string& statePath, State& out, bool& wasLegacy, std::string* error)
 {
 	out = State{};
@@ -385,6 +400,24 @@ bool loadState(const std::string& statePath, State& out, bool& wasLegacy, std::s
 			record.package = item.stringOr("package");
 			record.sha256 = item.stringOr("sha256");
 			record.source = item.stringOr("source");
+			record.battleTarget = item.stringOr("battleTarget");
+			record.battleSource = item.stringOr("battleSource");
+			record.battleSha256 = item.stringOr("battleSha256");
+			record.active = item.boolOr("active", false);
+			const JsonValue* const battleSizeValue = item.find("battleSize");
+			const bool hasAnyBattle = !record.battleTarget.empty() || !record.battleSource.empty() ||
+				!record.battleSha256.empty() || battleSizeValue != nullptr;
+			if (battleSizeValue != nullptr)
+			{
+				if (!battleSizeValue->isNumber() || battleSizeValue->number < 0 ||
+					battleSizeValue->number > 9007199254740992.0 ||
+					static_cast<double>(static_cast<uint64_t>(battleSizeValue->number)) != battleSizeValue->number)
+				{
+					setError(error, "state.json contains an invalid battle archive size");
+					return false;
+				}
+				record.battleSize = static_cast<uint64_t>(battleSizeValue->number);
+			}
 			if (!isPaletteTarget(record.target) || record.character.empty() || record.variation.empty() ||
 				!isSafeRelativePath(record.package) || !isHexDigest(record.sha256) ||
 				!parseSize(item, record.size) || record.source.empty())
@@ -392,6 +425,13 @@ bool loadState(const std::string& statePath, State& out, bool& wasLegacy, std::s
 				setError(error, "state.json contains an invalid palette entry");
 				return false;
 			}
+			if (hasAnyBattle && !hasBattleMetadata(record))
+			{
+				setError(error, "state.json contains invalid battle archive metadata");
+				return false;
+			}
+			if (!hasAnyBattle && record.active)
+				record.active = false;
 			if (!out.palettes.emplace(record.target, record).second)
 			{
 				setError(error, "state.json lists palette '" + record.target + "' more than once");
@@ -434,6 +474,11 @@ bool saveState(const std::string& addonDir, const State& state, std::string* err
 		writer.field("sha256", record.sha256);
 		writer.field("size", record.size);
 		writer.field("source", record.source);
+		writer.field("battleTarget", record.battleTarget);
+		writer.field("battleSource", record.battleSource);
+		writer.field("battleSha256", record.battleSha256);
+		writer.field("battleSize", record.battleSize);
+		writer.field("active", record.active);
 		writer.endObject();
 	}
 	writer.endArray();
@@ -490,7 +535,9 @@ bool stateEquals(const State& a, const State& b)
 			const PaletteRecord& y = right->second;
 			if (left->first != right->first || x.character != y.character || x.characterId != y.characterId ||
 				x.variation != y.variation || x.package != y.package || x.sha256 != y.sha256 ||
-				x.size != y.size || x.source != y.source)
+				x.size != y.size || x.source != y.source || x.battleTarget != y.battleTarget ||
+				x.battleSource != y.battleSource || x.battleSha256 != y.battleSha256 ||
+				x.battleSize != y.battleSize || x.active != y.active)
 				return false;
 		}
 	}
@@ -784,18 +831,18 @@ void addUnique(std::vector<std::string>& list, const std::string& value)
 		list.push_back(value);
 }
 
-bool cleanupLegacyPaletteFiles(const std::string& modRoot, State& state, State& oldState,
-	size_t& removedCount, bool& touchedMods, LogFn log, const std::string& detail)
+// Removes every file override previously managed by the add-on from Mods/
+// (legacy .cg sprite overrides, .pal overrides, and any older managed files),
+// verifying the recorded SHA-256 first. The sprite archives are never written
+// to Mods/ again: battle rendering swaps the selected variation archive from
+// Packs/ModSprites/ in memory instead.
+bool cleanupManagedModsFiles(const std::string& modRoot, State& state, State& oldState,
+	size_t& removedCount, bool& touchedMods, LogFn log)
 {
-	std::string ignored = detail;
+	(void)oldState;
 	for (auto it = state.files.begin(); it != state.files.end();)
 	{
 		const StateEntry& entry = it->second;
-		if (!endsWith(entry.target, ".pal"))
-		{
-			++it;
-			continue;
-		}
 		const std::string destination = fs::join(modRoot, "Mods", entry.target);
 		bool removed = false;
 		std::string errorDetail;
@@ -806,18 +853,19 @@ bool cleanupLegacyPaletteFiles(const std::string& modRoot, State& state, State& 
 				++removedCount;
 				touchedMods = true;
 				logMessage(log, LogLevel::Info,
-					"removed legacy managed palette override Mods/" + entry.target);
+					std::string(endsWith(entry.target, ".pal") ?
+						"removed legacy managed palette override Mods/" :
+						"removed managed sprite override Mods/") + entry.target);
 			}
 			it = state.files.erase(it);
 		}
 		else
 		{
-			// External change or I/O failure: never keep claiming a file we do
-			// not own unchanged; preserve it on disk.
+			// External change or I/O failure: preserve the file on disk and
+			// forget ownership instead of leaving a stale ledger entry.
 			it = state.files.erase(it);
 		}
 	}
-	(void)oldState;
 	return true;
 }
 
@@ -1044,6 +1092,11 @@ bool applyVariations(const ApplyOptions& options, LogFn log, ToastFn toast, Appl
 		record.sha256 = candidate.generatedPaletteSha256;
 		record.size = candidate.generatedPaletteSize;
 		record.source = candidate.paletteSource;
+		record.battleTarget = candidate.target;
+		record.battleSource = candidate.sourceRel;
+		record.battleSha256 = candidate.sha256;
+		record.battleSize = candidate.size;
+		record.active = false;
 
 		const std::string destination = fs::join(modRoot, candidate.paletteTarget);
 		if (plan.state == PalettePlan::State::Current)
@@ -1198,220 +1251,25 @@ bool applyVariations(const ApplyOptions& options, LogFn log, ToastFn toast, Appl
 	}
 
 	// ------------------------------------------------------------------
-	// Managed Mods .cg overrides
+	// Managed Mods overrides (cleanup only; .cg is never installed)
 	// ------------------------------------------------------------------
-	cleanupLegacyPaletteFiles(modRoot, newState, oldState, out.removed, out.touchedMods, log, detail);
+	cleanupManagedModsFiles(modRoot, newState, oldState, out.removed, out.touchedMods, log);
 
-	std::set<std::string> desiredCgTargets;
-	for (const SelectedCandidate& item : selected)
-	{
-		for (const AssetRef& asset : candidates[item.index].assets)
-			desiredCgTargets.insert(asset.target);
-	}
-
-	// Remove managed .cg files that are no longer selected (or legacy .pal).
-	for (auto it = newState.files.begin(); it != newState.files.end();)
-	{
-		const StateEntry& entry = it->second;
-		if (desiredCgTargets.count(entry.target) != 0)
-		{
-			++it;
-			continue;
-		}
-		if (endsWith(entry.target, ".pal"))
-		{
-			++it;
-			continue; // handled by cleanupLegacyPaletteFiles
-		}
-		const std::string destination = fs::join(modRoot, "Mods", entry.target);
-		bool removed = false;
-		std::string removeDetail;
-		if (removeManagedFile(destination, "Mods/" + entry.target, entry.sha256, log, &removeDetail, removed))
-		{
-			if (removed)
-			{
-				out.removed += 1;
-				out.touchedMods = true;
-				logMessage(log, LogLevel::Info,
-					"removed managed sprite override Mods/" + entry.target);
-			}
-			it = newState.files.erase(it);
-		}
-		else
-		{
-			it = newState.files.erase(it);
-		}
-	}
-
-	struct CgPlan
-	{
-		enum class State { Install, Current, Blocked };
-		State state = State::Install;
-		bool hadOldRecord = false;
-		bool dropOldRecord = false;
-		std::vector<uint8_t> bytes;
-		std::string problem;
-	};
-
+	// Mark selected generated palettes active for battle sprite swapping.
+	for (auto& pair : newState.palettes)
+		pair.second.active = false;
 	for (const SelectedCandidate& item : selected)
 	{
 		const Candidate& candidate = candidates[item.index];
-		struct AssetPlan
-		{
-			const AssetRef* asset = nullptr;
-			CgPlan plan;
-		};
-		std::vector<AssetPlan> plans;
-		bool blocked = false;
-		for (const AssetRef& asset : candidate.assets)
-		{
-			AssetPlan ap;
-			ap.asset = &asset;
-			CgPlan& plan = ap.plan;
-			const auto oldIt = oldState.files.find(asset.target);
-			if (oldIt != oldState.files.end() && endsWith(oldIt->first, ".cg"))
-				plan.hadOldRecord = true;
-			const std::string destination = fs::join(modRoot, "Mods", asset.target);
-			if (fs::exists(destination))
-			{
-				std::string digest;
-				uint64_t size = 0;
-				if (!hashFile(destination, digest, size, &detail))
-				{
-					plan.state = CgPlan::State::Blocked;
-					plan.problem = "cannot inspect existing Mods/" + asset.target + ": " + detail;
-				}
-				else if (digest == asset.sha256 && size == asset.size)
-				{
-					plan.state = CgPlan::State::Current;
-				}
-				else if (plan.hadOldRecord)
-				{
-					if (digest != oldIt->second.sha256)
-					{
-						plan.state = CgPlan::State::Blocked;
-						plan.problem = "Mods/" + asset.target +
-							" was changed outside the add-on; not overwriting it";
-						plan.dropOldRecord = true;
-					}
-					else
-					{
-						plan.state = CgPlan::State::Install;
-					}
-				}
-				else
-				{
-					plan.state = CgPlan::State::Blocked;
-					plan.problem = "pre-existing Mods/" + asset.target +
-						" is not managed by this add-on; leaving it untouched";
-				}
-			}
-			if (plan.state == CgPlan::State::Install)
-			{
-				// Only read (and re-verify) the package archive when it is about
-				// to be materialised. A destination that already matches the
-				// validated candidate hash needs no second read of the archive.
-				if (!fs::readFile(fs::join(candidate.packageDir, asset.sourceRel), plan.bytes, &detail))
-				{
-					plan.state = CgPlan::State::Blocked;
-					plan.problem = "cannot read package asset: " + detail;
-				}
-				else if (plan.bytes.size() != asset.size || sha256Hex(plan.bytes) != asset.sha256)
-				{
-					plan.state = CgPlan::State::Blocked;
-					plan.problem = "package asset changed during scanning; not installing";
-				}
-			}
-			if (plan.dropOldRecord)
-				newState.files.erase(asset.target);
-			if (plan.state == CgPlan::State::Blocked)
-			{
-				blocked = true;
-				logMessage(log, LogLevel::Warn,
-					"skipping " + candidate.label + ": " + plan.problem);
-			}
-			plans.push_back(std::move(ap));
-		}
-		if (blocked)
-		{
-			out.skipped += 1;
+		auto record = newState.palettes.find(candidate.paletteTarget);
+		if (record == newState.palettes.end())
 			continue;
-		}
-
-		bool anyInstall = false;
-		for (const AssetPlan& ap : plans)
-			if (ap.plan.state == CgPlan::State::Install)
-				anyInstall = true;
-		if (!anyInstall)
-		{
-			for (const AssetPlan& ap : plans)
-			{
-				const AssetRef& asset = *ap.asset;
-				out.alreadyCurrent += 1;
-				const auto oldIt = oldState.files.find(asset.target);
-				if (ap.plan.hadOldRecord)
-				{
-					StateEntry updated = oldIt->second;
-					updated.sha256 = asset.sha256;
-					updated.size = asset.size;
-					updated.variant = candidate.label;
-					newState.files[asset.target] = updated;
-				}
-			}
-			addUnique(out.activeVariations, candidate.label);
-			logMessage(log, LogLevel::Info,
-				"variation '" + candidate.label + "' (manifest format " +
-				std::to_string(candidate.manifestFormat) + ") is already active at Mods/" + candidate.target +
-				" for selected palette " + candidate.paletteTarget);
-			continue;
-		}
-
-		bool failed = false;
-		for (AssetPlan& ap : plans)
-		{
-			const AssetRef& asset = *ap.asset;
-			if (ap.plan.state == CgPlan::State::Current)
-			{
-				out.alreadyCurrent += 1;
-				const auto oldIt = oldState.files.find(asset.target);
-				if (ap.plan.hadOldRecord)
-				{
-					StateEntry updated = oldIt->second;
-					updated.sha256 = asset.sha256;
-					updated.size = asset.size;
-					updated.variant = candidate.label;
-					newState.files[asset.target] = updated;
-				}
-				continue;
-			}
-			const std::string destination = fs::join(modRoot, "Mods", asset.target);
-			if (!replaceFile(destination, ap.plan.bytes, &detail))
-			{
-				logMessage(log, LogLevel::Error,
-					"cannot install Mods/" + asset.target + ": " + detail);
-				failed = true;
-				break;
-			}
-			StateEntry entry;
-			entry.target = asset.target;
-			entry.sha256 = asset.sha256;
-			entry.size = asset.size;
-			entry.variant = candidate.label;
-			newState.files[asset.target] = entry;
-			out.installed += 1;
-			out.touchedMods = true;
-			logMessage(log, LogLevel::Info,
-				"installed variation '" + candidate.label + "' (manifest format " +
-				std::to_string(candidate.manifestFormat) + ") as Mods/" + asset.target +
-				" for selected palette " + candidate.paletteTarget +
-				" (sha256 " + asset.sha256.substr(0, 12) + "...)");
-		}
-		if (failed)
-		{
-			out.skipped += 1;
-			continue;
-		}
+		record->second.active = true;
 		addUnique(out.activeVariations, candidate.label);
+		logMessage(log, LogLevel::Info,
+			"variation '" + candidate.label + "' (manifest format " +
+			std::to_string(candidate.manifestFormat) + ") is active in battle for selected palette " +
+			candidate.paletteTarget + " (loaded in memory, no Mods/ override)");
 	}
 
 	// Save state in format 2 whenever ownership changed or a legacy state
@@ -1513,6 +1371,8 @@ bool listGeneratedPalettes(const std::string& modRoot, const std::string& addonD
 	for (const auto& pair : state.palettes)
 	{
 		const PaletteRecord& record = pair.second;
+		if (!hasBattleMetadata(record))
+			continue;
 		const std::string path = fs::join(root, record.target);
 		std::vector<uint8_t> bytes;
 		if (!fs::readFile(path, bytes, &detail))
@@ -1531,6 +1391,13 @@ bool listGeneratedPalettes(const std::string& modRoot, const std::string& addonD
 		info.sha256 = record.sha256;
 		info.size = record.size;
 		info.source = record.source;
+		info.label = record.character + "/" + record.variation;
+		info.package = record.package;
+		info.battleTarget = record.battleTarget;
+		info.battleSource = record.battleSource;
+		info.battleSha256 = record.battleSha256;
+		info.battleSize = record.battleSize;
+		info.active = record.active;
 		info.fileName = fs::fileName(record.target);
 		if (endsWith(info.fileName, ".pal"))
 			info.stem = info.fileName.substr(0, info.fileName.size() - 4);
@@ -1758,13 +1625,12 @@ bool writeVariationCatalog(const std::string& modRoot, const std::string& addonD
 						}
 					}
 				}
-				for (const auto& filePair : state.files)
+				const auto statePalette = state.palettes.find(candidate.paletteTarget);
+				if (statePalette != state.palettes.end() && statePalette->second.active &&
+					statePalette->second.sha256 == candidate.generatedPaletteSha256 &&
+					hasBattleMetadata(statePalette->second))
 				{
-					if (filePair.second.variant == entry.label)
-					{
-						entry.active = true;
-						break;
-					}
+					entry.active = true;
 				}
 			}
 			else
